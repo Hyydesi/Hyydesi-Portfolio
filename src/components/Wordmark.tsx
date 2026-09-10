@@ -6,26 +6,33 @@ import { useEffect, useRef, useState } from "react";
 const MIN_WEIGHT = 200;
 const MAX_WEIGHT = 900;
 /**
- * How far the crest swings either side of the design weight.
+ * How far the crest swings either side of the anchor weight.
  *
- * This is not a free choice, and it is much smaller than it looks. Holding
- * the line's width fixed pins the balanced weights to an average of
- * REST_WEIGHT, and Inter's axis stops at 900 — only 200 units above it. The
- * balancing offset spends most of that: Inter's width does not grow evenly
- * along the axis (about 14.6px per 100 units at either end of the line's
- * total, but only 11.0px through the 400-700 middle), so as the crest travels
- * it keeps crossing that kink and the offset has to swing +/-0.75 * WAVE_AMP
- * to keep the sum right. Peak weight therefore lands near
- * REST_WEIGHT + 1.86 * WAVE_AMP, and anything past 900 does not swing wider,
- * it flattens against the ceiling and stops moving.
+ * Bounded by whichever end of Inter's axis the crest reaches first, and the
+ * balancing offset eats into that: Inter's width does not grow evenly along
+ * the axis (about 14.6px per 100 units at either end of the line's total, but
+ * only 11.0px through the 400-700 middle), so as the crest travels it keeps
+ * crossing that kink and the offset swings +/-0.75 * WAVE_AMP to keep the sum
+ * right. Peak weight lands near ANCHOR_WEIGHT + 1.86 * WAVE_AMP, and anything
+ * past 900 does not swing wider — it flattens against the ceiling and stops
+ * moving, which is what "not moving" looks like.
  *
- * Measured over a full period: 105 clips nothing and renders roughly 510-885,
- * with up to ~135 units between neighbouring letters. 175 pinned a quarter of
- * the line to 900 half the time, which is what "not moving" looked like.
+ * Swept over a full period against the measured table: 180 reaches 253-882
+ * without touching either limit.
  */
-const WAVE_AMP = 105;
-/** The weight the design specifies, and the width the line must keep. */
-const REST_WEIGHT = 700;
+const WAVE_AMP = 180;
+/**
+ * The weight whose width the line keeps, and the weight the crest is centred
+ * on. Deliberately below the Bold the design draws: what the design asks for
+ * is a width that never changes, not a width equal to Bold's. Anchoring at
+ * Bold pins the balanced weights to an average of 700, and with the axis
+ * ending at 900 that leaves only 200 units of headroom above while some 500
+ * go unused below — the crest then has nowhere to swing. Anchoring at 550
+ * centres it in the axis and roughly doubles the contrast between neighbours
+ * for the same fixed width. The line sets 1.2% narrower than it would at Bold,
+ * which the type size in `HeroSection` puts back.
+ */
+const ANCHOR_WEIGHT = 550;
 /** Seconds for the wave to travel the whole line. */
 const PERIOD = 4;
 /**
@@ -65,7 +72,7 @@ export function Wordmark({
 }) {
   const chars = [...text];
   const ref = useRef<HTMLParagraphElement>(null);
-  const [weights, setWeights] = useState<number[]>(() => chars.map(() => REST_WEIGHT));
+  const [weights, setWeights] = useState<number[]>(() => chars.map(() => ANCHOR_WEIGHT));
 
   useEffect(() => {
     const host = ref.current;
@@ -83,7 +90,7 @@ export function Wordmark({
 
       const table = measure(ref.current, chars);
       if (!table) return;
-      const target = chars.reduce((sum, _, i) => sum + widthAt(table[i], REST_WEIGHT), 0);
+      const target = chars.reduce((sum, _, i) => sum + widthAt(table[i], ANCHOR_WEIGHT), 0);
 
       const t0 = performance.now();
       const tick = (now: number) => {
@@ -119,7 +126,7 @@ export function Wordmark({
 }
 
 /**
- * The crest across the whole line, in weight units, centred on REST_WEIGHT.
+ * The crest across the whole line, in weight units, centred on ANCHOR_WEIGHT.
  *
  * The cosines are de-meaned across the characters before they are scaled.
  * Twelve characters at 4.5 to a crest is 2.67 crests, so they do not cancel:
@@ -134,7 +141,7 @@ function crest(phase: number, count: number) {
     Math.cos(2 * Math.PI * (phase - i / WAVELENGTH)),
   );
   const mean = cos.reduce((sum, c) => sum + c, 0) / count;
-  return cos.map((c) => REST_WEIGHT + WAVE_AMP * (c - mean));
+  return cos.map((c) => ANCHOR_WEIGHT + WAVE_AMP * (c - mean));
 }
 
 /** Width of one character at an arbitrary weight, from its measured steps. */

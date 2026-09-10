@@ -83,12 +83,14 @@ function Bio() {
  * the frame. A weight wave travels across it on a loop; see `Wordmark`, which
  * holds the line's width fixed while the weights move.
  *
- * Figma sets 198px and measures the line at 1408, but web Inter Bold sets
- * narrower than Figma's rendering at the same size, so the size here is
- * derived from the width instead: 13.259cqw is whatever it takes for the
- * uppercase line to span the 1408 the design asks for. `top` is the em-box top
- * rather than Figma's text box top, since this uses `leading-none` where Figma
- * uses normal leading.
+ * Figma sets 198px and measures the line at 1408, but web Inter sets narrower
+ * than Figma's rendering at the same size, so the size here is derived from
+ * the width instead: whatever it takes for the uppercase line to span the 1408
+ * the design asks for. `Wordmark` anchors the line's width at weight 550 to
+ * give the crest room to swing, and the line sets 1.2% narrower there than it
+ * does at Bold, so 13.259cqw becomes 13.418cqw to land on the same 1408.
+ * `top` is the em-box top rather than Figma's text box top, since this uses
+ * `leading-none` where Figma uses normal leading.
  */
 function Wordmark({
   className = "",
@@ -144,7 +146,7 @@ export function HeroSection() {
         <ScatterNotes />
 
         <Wordmark
-          className="intro-fade w-full text-[13.259vw] leading-none lg:absolute lg:top-[73.85%] lg:left-[1.1111%] lg:w-auto lg:text-[13.259cqw]"
+          className="intro-fade w-full text-[13.418vw] leading-none lg:absolute lg:top-[73.85%] lg:left-[1.1111%] lg:w-auto lg:text-[13.418cqw]"
           style={{ ["--intro-delay" as string]: "320ms" }}
         />
       </div>
