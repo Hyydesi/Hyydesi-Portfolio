@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #171717;
+  --color-graphite: #353535;
+  --color-grey: #969696;
+  --color-sand: #d3b394;
+  --color-line: #ececec;
+  --color-canvas: #f0f0f0;
+  --color-navy: #321ae0;
+
+  /* Figma "text/*" variables — the label/heading ramp on Home and Menu. */
+  --color-strong: #1c1c1c;
+  --color-muted: #5d5d5d;
+  --color-faint: #c1c1c1;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
+  --font-serif: var(--font-noto-serif), Georgia, "Times New Roman", serif;
+  --font-hand: var(--font-schoolbell), "Comic Sans MS", cursive;
+  --font-display: var(--font-archivo), system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+
+  /* The lettering is the one element the intro and the home page share, so
+     both place it from these. The intro shows it a ninth larger and settles to
+     this size — the "100% down to 90%" of the handoff — and because both
+     screens use a 1440/750 stage anchored to the top of the viewport, the two
+     coincide exactly at any width and the crossfade gives nothing away.
+     Resize the home lettering here. */
+  --lettering-left: 37.26%;
+  --lettering-top: 29.64%;
+  --lettering-width: 25.47%;
+  --lettering-height: 36.82%;
+}
+
+/* Inert below `lg`, where the hero stacks in flow and the wrapper sizes it. */
+.lettering-slot {
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 64rem) {
+  .lettering-slot {
+    position: absolute;
+    left: var(--lettering-left);
+    top: var(--lettering-top);
+    width: var(--lettering-width);
+    height: var(--lettering-height);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-graphite);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The design's headline face (Figma: "1FTV Akira Expanded — Super Bold") is a
+   licensed font and isn't available to ship. Archivo stands in permanently,
+   pushed to its widest / heaviest cut via the variable-font width axis, with
+   uppercase forced since Akira is a caps-only face. */
+.font-display {
+  font-variation-settings: "wdth" 125;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+/* Hide the native scrollbar — the sand/navy rail on the right replaces it. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Everything on the home page except the lettering waits behind the intro and
+   then eases in. The default is visible, so a repeat visit — where the intro
+   never mounts — needs no JavaScript to look right; `data-intro` is set only
+   while it plays, under the backdrop, and removed on handover. */
+.intro-fade {
+  transition:
+    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    translate 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--intro-delay, 0ms);
+}
+
+[data-intro="playing"] .intro-fade {
+  opacity: 0;
+  translate: 0 14px;
+  transition-duration: 0ms;
+  transition-delay: 0ms;
+}
+
+/* The nav's audio-lines mark. The reference morphs each bar between two
+   vertical lines sharing a centre, so each is a Y scale: 3/11, 5/18, 11/7 and
+   9/13, at the reference's own durations. The outer two bars never move. */
+.audio-lines line {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes audio-bar-a {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.273);
+  }
+}
+
+@keyframes audio-bar-b {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.278);
+  }
+}
+
+@keyframes audio-bar-c {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.571);
+  }
+}
+
+@keyframes audio-bar-d {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.692);
+  }
+}
+
+/* The four durations are deliberately not multiples of one another, so the
+   bars drift out of step and the figure never repeats on a short loop. */
+.audio-lines line:nth-of-type(2) {
+  animation: audio-bar-a 1.5s ease-in-out infinite;
+}
+.audio-lines line:nth-of-type(3) {
+  animation: audio-bar-b 1s ease-in-out infinite;
+}
+.audio-lines line:nth-of-type(4) {
+  animation: audio-bar-c 0.8s ease-in-out infinite;
+}
+.audio-lines line:nth-of-type(5) {
+  animation: audio-bar-d 1.5s ease-in-out infinite;
+}
+
+/* Left alone these would cycle at 0.01ms and blur; stop them outright. */
+@media (prefers-reduced-motion: reduce) {
+  .audio-lines line {
+    animation-name: none;
+  }
+}
+
+/* The lettering writes itself on: each stroke's pen path is a mask whose dash
+   grows from nothing to its full length, then the stroke's own shape fades in
+   behind it to catch the corners the pen path sweeps past. `forwards` holds
+   the finished state, and under reduced motion the clamped duration lands
+   there immediately. */
+@keyframes write-on {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes settle-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.lettering-pen {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation-name: write-on;
+  animation-fill-mode: forwards;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+.lettering-settle {
+  opacity: 0;
+  animation-name: settle-in;
+  animation-fill-mode: forwards;
+  animation-timing-function: linear;
+}
+
+/* Footer reel: the track renders the image set twice back-to-back, so -50% is
+   pixel-identical to 0% and the loop has no seam — content drifts right-to-left
+   (translateX toward the left) and wraps invisibly. */
+@keyframes marquee-left {
+  from {
+    transform: translateX(0%);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  /* The nav swap and the menu stagger their pieces, so the delays have to go
+     too — clamping duration alone would just make everything appear late. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
