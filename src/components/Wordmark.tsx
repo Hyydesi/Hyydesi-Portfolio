@@ -6,12 +6,24 @@ import { useEffect, useRef, useState } from "react";
 const MIN_WEIGHT = 200;
 const MAX_WEIGHT = 900;
 /**
- * The range the crest itself swings through, kept inside the axis so the
- * balancing offset has somewhere to go. Let the wave use the full axis and the
- * offset pushes half the line into the limits, flattening the crest.
+ * How far the crest swings either side of the design weight.
+ *
+ * This is not a free choice, and it is much smaller than it looks. Holding
+ * the line's width fixed pins the balanced weights to an average of
+ * REST_WEIGHT, and Inter's axis stops at 900 — only 200 units above it. The
+ * balancing offset spends most of that: Inter's width does not grow evenly
+ * along the axis (about 14.6px per 100 units at either end of the line's
+ * total, but only 11.0px through the 400-700 middle), so as the crest travels
+ * it keeps crossing that kink and the offset has to swing +/-0.75 * WAVE_AMP
+ * to keep the sum right. Peak weight therefore lands near
+ * REST_WEIGHT + 1.86 * WAVE_AMP, and anything past 900 does not swing wider,
+ * it flattens against the ceiling and stops moving.
+ *
+ * Measured over a full period: 105 clips nothing and renders roughly 510-885,
+ * with up to ~135 units between neighbouring letters. 175 pinned a quarter of
+ * the line to 900 half the time, which is what "not moving" looked like.
  */
-const WAVE_MIN = 250;
-const WAVE_MAX = 880;
+const WAVE_AMP = 105;
 /** The weight the design specifies, and the width the line must keep. */
 const REST_WEIGHT = 700;
 /** Seconds for the wave to travel the whole line. */
@@ -76,9 +88,7 @@ export function Wordmark({
       const t0 = performance.now();
       const tick = (now: number) => {
         const phase = ((now - t0) / 1000 / PERIOD) % 1;
-        const raw = chars.map((_, i) =>
-          wave(phase - i / WAVELENGTH),
-        );
+        const raw = crest(phase, chars.length);
         setWeights(balance(raw, table, target));
         frame = requestAnimationFrame(tick);
       };
@@ -108,11 +118,23 @@ export function Wordmark({
   );
 }
 
-/** A cosine crest, in weight units. */
-function wave(phase: number) {
-  const mid = (WAVE_MIN + WAVE_MAX) / 2;
-  const amp = (WAVE_MAX - WAVE_MIN) / 2;
-  return mid + amp * Math.cos(2 * Math.PI * phase);
+/**
+ * The crest across the whole line, in weight units, centred on REST_WEIGHT.
+ *
+ * The cosines are de-meaned across the characters before they are scaled.
+ * Twelve characters at 4.5 to a crest is 2.67 crests, so they do not cancel:
+ * their average swings by ~35 weight units, which reads as the entire wordmark
+ * breathing lighter and heavier all at once, on top of the crest that is meant
+ * to travel along it. Removing the line's own mean each frame leaves only the
+ * travelling part, and holds the balancing offset near zero so no character is
+ * driven into the ends of the axis.
+ */
+function crest(phase: number, count: number) {
+  const cos = Array.from({ length: count }, (_, i) =>
+    Math.cos(2 * Math.PI * (phase - i / WAVELENGTH)),
+  );
+  const mean = cos.reduce((sum, c) => sum + c, 0) / count;
+  return cos.map((c) => REST_WEIGHT + WAVE_AMP * (c - mean));
 }
 
 /** Width of one character at an arbitrary weight, from its measured steps. */
