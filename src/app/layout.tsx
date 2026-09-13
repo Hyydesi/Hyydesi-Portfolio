@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Archivo, Inter, JetBrains_Mono, Noto_Serif, Schoolbell } from "next/font/google";
+import { Inter, JetBrains_Mono, Noto_Serif, Schoolbell } from "next/font/google";
+import localFont from "next/font/local";
 import { SiteChrome } from "@/components/SiteChrome";
 import { site } from "@/data/site";
 import "./globals.css";
@@ -31,12 +32,21 @@ const schoolbell = Schoolbell({
   display: "swap",
 });
 
-// Permanent stand-in for the Figma design's licensed "1FTV Akira Expanded" —
-// see the .font-display rule in globals.css.
-const archivo = Archivo({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-archivo",
+// The design's headline face — see the .font-display rule in globals.css.
+const polestar = localFont({
+  src: [
+    { path: "../fonts/polestar-unica77-tt.woff2" },
+    { path: "../fonts/polestar-unica77-tt.woff" },
+  ],
+  variable: "--font-polestar",
+  display: "swap",
+});
+
+// The text face on the About stage, and the discipline list the brackets open
+// onto — both set in Unica77 LL in Figma.
+const unica = localFont({
+  src: [{ path: "../fonts/unica77-ll.woff2" }, { path: "../fonts/unica77-ll.woff" }],
+  variable: "--font-unica",
   display: "swap",
 });
 
@@ -54,7 +64,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrains.variable} ${notoSerif.variable} ${schoolbell.variable} ${archivo.variable}`}
+      className={`${inter.variable} ${jetbrains.variable} ${notoSerif.variable} ${schoolbell.variable} ${polestar.variable} ${unica.variable}`}
     >
       <body className="bg-canvas font-mono antialiased">
         <SiteChrome />

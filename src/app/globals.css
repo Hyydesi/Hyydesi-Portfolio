@@ -18,7 +18,8 @@
   --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
   --font-serif: var(--font-noto-serif), Georgia, "Times New Roman", serif;
   --font-hand: var(--font-schoolbell), "Comic Sans MS", cursive;
-  --font-display: var(--font-archivo), system-ui, sans-serif;
+  --font-display: var(--font-polestar), system-ui, sans-serif;
+  --font-text: var(--font-unica), var(--font-inter), system-ui, sans-serif;
 }
 
 :root {
@@ -30,10 +31,10 @@
      screens use a 1440/750 stage anchored to the top of the viewport, the two
      coincide exactly at any width and the crossfade gives nothing away.
      Resize the home lettering here. */
-  --lettering-left: 37.26%;
-  --lettering-top: 29.64%;
-  --lettering-width: 25.47%;
-  --lettering-height: 36.82%;
+  --lettering-left: 37.083%;
+  --lettering-top: 25.6%;
+  --lettering-width: 25.833%;
+  --lettering-height: 36.267%;
 }
 
 /* Inert below `lg`, where the hero stacks in flow and the wrapper sizes it. */
@@ -62,14 +63,19 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* The design's headline face (Figma: "1FTV Akira Expanded — Super Bold") is a
-   licensed font and isn't available to ship. Archivo stands in permanently,
-   pushed to its widest / heaviest cut via the variable-font width axis, with
-   uppercase forced since Akira is a caps-only face. */
+/* The design's headline face: Polestar Unica77 TT. Everywhere it appears in
+   Figma it is set in caps, so that is the default here rather than a per-use
+   `uppercase`. */
 .font-display {
-  font-variation-settings: "wdth" 125;
-  font-weight: 900;
   text-transform: uppercase;
+}
+
+/* The face does carry a lowercase, and /work's card headlines are the one
+   place the design uses it. Tailwind's own `normal-case` sits in the utilities
+   layer and so loses to the rule above; pairing the two class names wins on
+   specificity instead. */
+.font-display.normal-case {
+  text-transform: none;
 }
 
 /* Hide the native scrollbar — the sand/navy rail on the right replaces it. */
@@ -207,15 +213,12 @@ body {
   animation-timing-function: linear;
 }
 
-/* Footer reel: the track renders the image set twice back-to-back, so -50% is
-   pixel-identical to 0% and the loop has no seam — content drifts right-to-left
-   (translateX toward the left) and wraps invisibly. */
-@keyframes marquee-left {
-  from {
-    transform: translateX(0%);
-  }
+/* The dial behind the discipline list turns for as long as it is on screen.
+   Authored here rather than reached for as `animate-spin`, whose keyframes
+   Tailwind only emits for its own named animation. */
+@keyframes o-rotate {
   to {
-    transform: translateX(-50%);
+    transform: rotate(360deg);
   }
 }
 
@@ -232,5 +235,159 @@ body {
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
+  }
+}
+
+/* Over the navy footer the nav goes white, as Figma 150:10530 draws it. The
+   footer sets `data-nav-tone` on <html> once its window has opened past the
+   bar, and the colour utilities the nav is built from are overridden here
+   rather than threaded through every component in it. */
+[data-site-nav] :is(.text-strong, .text-muted, .text-faint, .text-ink) {
+  transition: color 400ms ease;
+}
+[data-site-nav] img,
+[data-site-nav] .bg-navy {
+  transition:
+    filter 400ms ease,
+    background-color 400ms ease,
+    scale 300ms ease;
+}
+[data-nav-tone="light"] [data-site-nav] :is(.text-strong, .text-muted, .text-faint, .text-ink),
+[data-nav-tone="light"] [data-site-nav] :is(a, button):hover {
+  color: #fff;
+}
+[data-nav-tone="light"] [data-site-nav] img {
+  filter: brightness(0) invert(1);
+}
+/* The menu square is navy itself, so on the navy it would vanish. */
+[data-nav-tone="light"] [data-site-nav] .bg-navy {
+  background-color: #fff;
+}
+
+/* The /work entrance. A block reveal: the bar grows leftward from the line's
+   right end for 400ms, then draws back to the left for 250ms, and the words
+   underneath switch on the moment it is full (400 of 650 = 61.5%). Both
+   curves are fits to the reference recording. */
+@keyframes block-bar {
+  0% {
+    clip-path: inset(0 0 0 100%);
+    animation-timing-function: cubic-bezier(0.85, 0.15, 0.8, 1);
+  }
+  61.5% {
+    clip-path: inset(0 0 0 0);
+    animation-timing-function: cubic-bezier(0.75, 0.95, 0, 0.6);
+  }
+  100% {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes block-text {
+  0%,
+  61.49% {
+    opacity: 0;
+  }
+  61.5%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* And the pictures: a mask anchored to the top edge opens downward while the
+   picture slides up into it. */
+@keyframes mask-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes slide-up-in {
+  from {
+    transform: translateY(8%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* The home rails' first appearance: the cluster rises from 40% of its own
+   height below its place while its resting box is uncovered from the bottom
+   edge up. */
+@keyframes rail-mask {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes rail-rise {
+  from {
+    transform: translateY(40%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* The menu sheet (Figma 198:19947). It starts as the nav's menu square — its box
+   measured as the menu opens and handed over in the --sq-* properties — runs
+   out sideways into a strip the width of the sheet at the square's height,
+   then opens downward to the sheet itself:
+   16px in from the top and sides, 44px short of the foot. Corners stay at 4px
+   the whole way. Closing folds it back the same way round. */
+@keyframes menu-open {
+  0% {
+    clip-path: inset(var(--sq-top) var(--sq-right) var(--sq-bottom) var(--sq-left) round 4px);
+    animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  45% {
+    clip-path: inset(var(--sq-top) 16px var(--sq-bottom) 16px round 4px);
+    animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  100% {
+    clip-path: inset(16px 16px 44px 16px round 4px);
+  }
+}
+@keyframes menu-close {
+  0% {
+    clip-path: inset(16px 16px 44px 16px round 4px);
+    animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  50% {
+    clip-path: inset(var(--sq-top) 16px var(--sq-bottom) 16px round 4px);
+    animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  100% {
+    clip-path: inset(var(--sq-top) var(--sq-right) var(--sq-bottom) var(--sq-left) round 4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-sheet {
+    animation-duration: 1ms !important;
+  }
+}
+
+/* The hand-over between pages (PageTransition). Each strip is drawn across
+   from the left edge on the same slow-then-fast curve as the /work headline
+   bars; the finished sheet then lifts off the new page, its bottom edge
+   rising under a mask. */
+@keyframes page-strip {
+  from {
+    clip-path: inset(0 100% 0 0);
+    animation-timing-function: cubic-bezier(0.85, 0.15, 0.8, 1);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes page-reveal {
+  from {
+    clip-path: inset(0 0 0 0);
+    animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
   }
 }

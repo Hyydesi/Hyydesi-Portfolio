@@ -1,0 +1,126 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * A line-by-line block reveal, timed off the reference recording. Over each
+ * rendered line a navy bar starts as a hairline at the line's right end and
+ * grows leftward — slowly, then faster — until it covers the line. The words
+ * switch on underneath it the moment it does, with no hold, and the bar snaps
+ * back to the left, uncovering the line from its right end first. Each line
+ * starts a beat after the one above it.
+ *
+ * The lines are found by setting the words out exactly as the heading wraps
+ * them and grouping them by where they land, so every bar fits the text that
+ * is actually on screen. Once it has played, the element goes back to being
+ * the plain string.
+ */
+
+/**
+ * One line's whole run: 400ms growing and 250ms drawing back, as measured.
+ * The split lives in the `block-bar` keyframes in globals.css.
+ */
+export const BLOCK_MS = 650;
+/** How far behind the line above it each line starts. */
+export const BLOCK_STAGGER_MS = 100;
+
+export function BlockReveal({
+  text,
+  play,
+  delay = 0,
+  barClassName = "bg-navy",
+}: {
+  text: string;
+  /**
+   * `null` for no entrance — just the text. `false` while it waits its turn,
+   * hidden. `true` to play.
+   */
+  play: boolean | null;
+  delay?: number;
+  /** The bar's colour, for text set on a ground the navy wouldn't show on. */
+  barClassName?: string;
+}) {
+  const measureRef = useRef<HTMLSpanElement>(null);
+  const [lines, setLines] = useState<string[] | null>(null);
+  const [done, setDone] = useState(false);
+
+  // Measured once the words are on the page in their real face, so a font
+  // arriving late cannot move a break after the bars have been cut to fit.
+  useEffect(() => {
+    if (play === null || lines) return;
+    let cancelled = false;
+    document.fonts.ready.then(() => {
+      const el = measureRef.current;
+      if (cancelled || !el) return;
+      const rows: string[][] = [];
+      let top = Number.NaN;
+      for (const word of el.children as HTMLCollectionOf<HTMLElement>) {
+        if (word.offsetTop !== top) {
+          rows.push([]);
+          top = word.offsetTop;
+        }
+        rows[rows.length - 1].push((word.textContent ?? "").trim());
+      }
+      setLines(rows.map((row) => row.join(" ")));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [play, lines]);
+
+  // A scrubbed page can take a reveal back: put the bars back in place,
+  // hidden, so the next play runs from the start again.
+  useEffect(() => {
+    if (play === false && done) setDone(false);
+  }, [play, done]);
+
+  if (play === null || done) return <>{text}</>;
+
+  if (!lines) {
+    const words = text.split(" ");
+    return (
+      <span ref={measureRef} className="opacity-0">
+        {words.map((word, i) => (
+          <span key={i}>
+            {word}
+            {i < words.length - 1 ? " " : null}
+          </span>
+        ))}
+      </span>
+    );
+  }
+
+  return (
+    <>
+      {lines.map((line, i) => {
+        const start = delay + i * BLOCK_STAGGER_MS;
+        const last = i === lines.length - 1;
+        return (
+          <span key={i} className="relative block w-fit whitespace-nowrap">
+            <span
+              style={
+                play
+                  ? { animation: `block-text ${BLOCK_MS}ms linear ${start}ms both` }
+                  : { opacity: 0 }
+              }
+            >
+              {line}
+            </span>
+            {/* Cut to the glyphs rather than the whole line box, which carries
+                the line-height's air above and below. */}
+            <span
+              aria-hidden
+              className={`absolute inset-x-0 top-1/2 h-[0.92em] -translate-y-1/2 ${barClassName}`}
+              style={
+                play
+                  ? { animation: `block-bar ${BLOCK_MS}ms ${start}ms both` }
+                  : { clipPath: "inset(0 0 0 100%)" }
+              }
+              onAnimationEnd={last ? () => setDone(true) : undefined}
+            />
+          </span>
+        );
+      })}
+    </>
+  );
+}

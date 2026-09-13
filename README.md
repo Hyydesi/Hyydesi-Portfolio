@@ -78,7 +78,6 @@ Figma variables map to Tailwind theme colors in `src/app/globals.css`:
 | Name, project titles | `font-serif` | Noto Serif |
 | Handwritten copy | `font-hand` | Schoolbell |
 | Menu headings | `font-display` | Archivo (stand-in for Akira) |
-| Hero wordmark | `font-sans` bold | Inter Variable |
 
 The Figma file sets headlines in **1FTV Akira Expanded — Super Bold**, a
 licensed font that isn't available to ship. `font-display` renders Archivo at
@@ -144,31 +143,6 @@ JavaScript to look right.
 It plays once per browser session — `sessionStorage`, guarded, since a
 locked-down browser throws and failing to remember only means it plays again.
 
-## The wordmark
-
-`HYYDESI PHAN` is Inter Variable Bold (Figma `143:8971`), and a weight crest
-travels across it on a loop — `src/components/Wordmark.tsx`.
-
-Each character carries its own weight, so at any moment some are heavy and
-others light. Inter is 7.5% wider at 900 than at 200, which left alone would
-pump the line's width; instead the whole wave is nudged up or down by a single
-offset each frame, found by bisection, so the widths still add up to what the
-line measures at the design weight. Nothing is scaled or distorted — only the
-weights move, and they move by whatever it takes to hold the sum. Measured over
-90 frames the width varies by 0.04px in 1393, and the right edge with it.
-
-Every character is measured at each step of the axis once on mount, after
-`document.fonts.ready`: how much a glyph widens with weight depends on the
-glyph, so a correction computed from an average would drift. The crest swings
-between `WAVE_MIN` and `WAVE_MAX`, both kept inside the axis limits so the
-balancing offset has room — let the wave use the full axis and the offset
-pushes half the line into the limits, flattening the crest.
-
-The size is derived from the width rather than copied from Figma — web Inter
-Bold sets narrower than Figma's rendering at the same size, so 198px came out
-139px short of the 1408 the design asks for. `13.259cqw` is what actually spans
-it.
-
 ## The audio-lines mark
 
 `src/components/AudioLines.tsx` is the reference component ported off Motion,
@@ -192,21 +166,18 @@ taken away is held lighter than the rest. Within a cluster the lines advance by
 the same fraction rather than the same number of characters, so a long line and
 a short one start and finish together.
 
-Everything on the stage that is not the artwork — the wordmark, the bio, the
-notes — is sized in `cqw` rather than pixels. The gaps these sit in are
-percentages of the frame, so fixed pixels would stay put while the gap narrowed
-and the text would run under the artwork; in `cqw` the geometry is identical at
-every width, at the cost of small type on a narrow desktop (the notes are 11px
-at 1440 and 7.7px at 1024).
+Everything on the stage — the bio and the notes — is sized in `cqw` rather
+than pixels. Both are placed as percentages of the frame, so fixed pixels would
+stay put while the frame narrowed and the text would run into the lettering; in
+`cqw` the geometry is identical at every width, at the cost of small type on a
+narrow desktop (the notes are 11px at 1440 and 7.7px at 1024).
 
-Copy and placement live in `scatterClusters` in `src/data/site.ts`. Ten
-clusters sit in three lanes — the column left of the face, the channel between
-the lettering and the birthday photo, and the open band under the lettering. The
-coordinates are percentages of the 1440x750 frame and sit in the gaps the
-artwork leaves; the gap on the left is 146px and the one between the lettering
-and the birthday photo is 138px, which at this size and tracking is about
-sixteen characters. They drop out below `lg`, where the hero stacks in flow and
-there are no gaps to sit in.
+Copy and placement live in `scatterClusters` in `src/data/site.ts`. Nine
+clusters sit in spots marked out around the lettering — three above it, four
+beside it, two below. The coordinates are the top-left corner of each cluster
+as percentages of the 1440x750 frame; each spot is about twenty characters wide
+at this size and tracking, so a longer line runs past it. They drop out below
+`lg`, where the hero stacks in flow and there is no frame to place them in.
 
 ## Not-yet-built destinations
 

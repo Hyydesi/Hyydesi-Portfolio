@@ -1,0 +1,170 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { navLinks } from "@/data/site";
+import { BLOCK_MS, BlockReveal } from "./BlockReveal";
+
+/**
+ * The hand-over between pages (Figma 198:20141).
+ *
+ * Following a link to another page doesn't cut: the window is first covered
+ * by strips of navy, each drawn across from the left edge to the right a beat
+ * after the one above it — the same movement the /work headlines use — until
+ * together they are one solid sheet. The name of the page on its way comes up
+ * in the bottom-left corner of that sheet with the headline block reveal, and
+ * the route changes behind it. Once the new page is on screen and the name has
+ * finished arriving, the sheet slides up off the page under a mask, its bottom
+ * edge rising, and takes the name with it.
+ *
+ * While any of that is happening `data-page-transition="playing"` is set on
+ * <html>. A page's own entrance waits for it to come down (see
+ * `useIntroSettled`), so the /work reveal starts after the sheet has gone
+ * rather than playing unseen underneath it.
+ *
+ * Only plain clicks on links to a different page of this site are taken over.
+ * Hash links on the current page, other sites, new tabs, downloads, the back
+ * button and reduced motion all behave as they always did.
+ */
+
+/** How many strips the cover is drawn in, and their timing. */
+const STRIPS = 6;
+const STRIP_MS = 520;
+const STRIP_STAGGER = 60;
+const COVER_MS = STRIP_MS + (STRIPS - 1) * STRIP_STAGGER;
+
+/** The least the new page gets to paint under the sheet before it lifts. */
+const SETTLE_MS = 150;
+/** How long the sheet takes to slide away. */
+const REVEAL_MS = 750;
+/** If the route never lands, lift the sheet anyway rather than strand the reader. */
+const GIVE_UP_MS = 6000;
+
+type Phase = "idle" | "covering" | "covered" | "revealing";
+
+/** What the sheet calls a page: the nav's own label for it, or its last path segment. */
+function pageName(pathname: string) {
+  if (pathname === "/") return "home";
+  const link = navLinks.find((l) => !l.href.includes("#") && l.href === pathname);
+  if (link) return link.label;
+  const segment = pathname.split("/").filter(Boolean).at(-1) ?? "";
+  return decodeURIComponent(segment).replace(/[-_]+/g, " ");
+}
+
+export function PageTransition() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [name, setName] = useState("");
+  const phaseRef = useRef<Phase>("idle");
+  const target = useRef<URL | null>(null);
+  /** When the name will have finished arriving; the sheet holds at least until then. */
+  const nameDoneAt = useRef(0);
+
+  phaseRef.current = phase;
+
+  // Take over plain clicks on links to another page of the site. Listening in
+  // the capture phase gets there before Next's own link handler, which stands
+  // down when it finds the event already handled.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = e.target instanceof Element ? e.target.closest("a") : null;
+      if (!link || !link.href) return;
+      if ((link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      e.preventDefault();
+      if (phaseRef.current !== "idle") return;
+      target.current = url;
+      setName(pageName(url.pathname));
+      setPhase("covering");
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  // The flag pages wait on, up for the whole run.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (phase === "idle") delete root.dataset.pageTransition;
+    else root.dataset.pageTransition = "playing";
+  }, [phase]);
+
+  useEffect(
+    () => () => {
+      delete document.documentElement.dataset.pageTransition;
+    },
+    [],
+  );
+
+  // Covered: the name starts arriving, and the route changes behind it.
+  useEffect(() => {
+    if (phase !== "covering") return;
+    const id = window.setTimeout(() => {
+      nameDoneAt.current = performance.now() + BLOCK_MS;
+      const url = target.current;
+      if (url) router.push(url.pathname + url.search + url.hash);
+      setPhase("covered");
+    }, COVER_MS);
+    return () => window.clearTimeout(id);
+  }, [phase, router]);
+
+  // Arrived: once the page has had a moment to paint and the name is up, lift
+  // the sheet.
+  useEffect(() => {
+    if (phase !== "covered") return;
+    const arrived = target.current?.pathname === pathname;
+    const wait = arrived
+      ? Math.max(SETTLE_MS, nameDoneAt.current - performance.now())
+      : GIVE_UP_MS;
+    const id = window.setTimeout(() => setPhase("revealing"), wait);
+    return () => window.clearTimeout(id);
+  }, [phase, pathname]);
+
+  useEffect(() => {
+    if (phase !== "revealing") return;
+    const id = window.setTimeout(() => setPhase("idle"), REVEAL_MS);
+    return () => window.clearTimeout(id);
+  }, [phase]);
+
+  if (phase === "idle") return null;
+
+  const lifting = phase === "revealing" ? { animation: `page-reveal ${REVEAL_MS}ms both` } : undefined;
+
+  return (
+    <div aria-hidden className="fixed inset-0 z-[70] cursor-wait [container-type:inline-size]">
+      {phase === "covering" ? (
+        Array.from({ length: STRIPS }, (_, i) => (
+          <div
+            key={i}
+            className="absolute inset-x-0 bg-navy"
+            style={{
+              top: `${(i * 100) / STRIPS}%`,
+              // A pixel of overlap, so no hairline of page shows between strips.
+              height: `calc(${100 / STRIPS}% + 1px)`,
+              animation: `page-strip ${STRIP_MS}ms ${i * STRIP_STAGGER}ms both`,
+            }}
+          />
+        ))
+      ) : (
+        <div className="absolute inset-0 bg-navy" style={lifting} />
+      )}
+
+      {/* The page on its way (198:20583) — 120px, white, bottom left. Mounted
+          with the strips so its lines are measured by the time it plays, and
+          clipped with the sheet so it leaves with it. Anchored by its left
+          edge rather than centred as in the file, so a longer name runs on
+          across the sheet instead of off its left side. */}
+      <div className="absolute inset-0" style={lifting}>
+        <p className="absolute top-[74.267%] left-[4.375cqw] font-display text-[max(56px,8.333cqw)] leading-none whitespace-nowrap text-white">
+          <BlockReveal text={name} play={phase !== "covering"} barClassName="bg-white" />
+        </p>
+      </div>
+    </div>
+  );
+}
