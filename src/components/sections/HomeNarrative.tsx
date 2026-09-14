@@ -111,7 +111,7 @@ const RAIL_WIDTH = 13.194; // 190 wide
  * over this long while a mask cut to its resting box opens upward over it.
  * How far below it starts lives in the `rail-rise` keyframes in globals.css.
  */
-const RISE_MS = 1200;
+const RISE_MS = 1800;
 const RISE_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 /**
  * The dial (Figma 165:13151), pulled the 8px onto true centre that the Figma
