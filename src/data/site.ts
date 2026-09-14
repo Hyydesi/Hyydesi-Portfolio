@@ -66,6 +66,14 @@ export const navLinks: NavLink[] = [
   { label: "contact", href: "/#contact", ready: true },
 ];
 
+/**
+ * The screensaver (IdleScreen): the words it drifts between and the colours
+ * it cuts through on each bounce — the palette sampled off the reference
+ * recording. Add words freely; a phrase over eight characters is set smaller.
+ */
+export const idleWords = ["Hyydesi", "Phan", "Product Designer", "Visual Narrator"];
+export const idleColors = ["#8fd6f2", "#8f8cf2", "#e08ae8", "#f2908e", "#f2dc9a", "#a8ee7a"];
+
 /** The role line in the nav (Figma 150:10265). */
 export const navRole = "Product Designer, Brand Designer";
 

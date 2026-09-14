@@ -369,6 +369,20 @@ body {
   }
 }
 
+/* The screensaver (IdleScreen) fades up out of the page and back into it. */
+@keyframes idle-in {
+  from {
+    opacity: 0;
+  }
+}
+.idle-screen {
+  animation: idle-in 600ms ease both;
+  transition: opacity 600ms ease;
+}
+.idle-screen[data-leaving] {
+  opacity: 0;
+}
+
 /* The hand-over between pages (PageTransition). Each strip is drawn across
    from the left edge on the same slow-then-fast curve as the /work headline
    bars; the finished sheet then lifts off the new page, its bottom edge

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { IdleScreen } from "./IdleScreen";
 import { LoadingScreen } from "./LoadingScreen";
 import { MenuOverlay } from "./MenuOverlay";
 import { Nav } from "./Nav";
@@ -19,6 +20,7 @@ export function SiteChrome() {
       <Nav onOpenMenu={() => setMenuOpen(true)} />
       <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} />
       <PageTransition />
+      <IdleScreen />
     </>
   );
 }
