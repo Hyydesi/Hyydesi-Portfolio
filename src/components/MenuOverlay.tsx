@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { workProjects } from "@/data/projects";
 import { navLinks, site } from "@/data/site";
 import { BlockReveal } from "./BlockReveal";
@@ -18,8 +18,8 @@ import { SocialIcons } from "./SocialIcons";
  * The sheet grows out of the navy square in the nav that opens it. It first
  * runs out sideways into a strip the width of the sheet, at the square's own
  * height, and then opens downward to its full size; closing folds it back the
- * other way. That is all one clip — see `menu-open` and `menu-close` in
- * globals.css, which start from the square's box and end on the sheet's.
+ * other way. That is all one clip, set frame by frame from the square's box to
+ * the sheet's — see the layout effect in the component.
  *
  * Once the sheet is open the words arrive with the same block reveal as the
  * /work headlines, one after another. Closing takes the words away at once and
@@ -30,11 +30,11 @@ import { SocialIcons } from "./SocialIcons";
  * out and the rest stacks.
  */
 
-const OPEN_MS = 1100;
-const CLOSE_MS = 800;
+const OPEN_MS = 1300;
+const CLOSE_MS = 1000;
 
 /** When the first words start, as the sheet finishes opening… */
-const WORDS_AT = 950;
+const WORDS_AT = 1150;
 /** …and how far behind the one before it each next piece starts. */
 const WORDS_STAGGER = 70;
 
@@ -51,6 +51,9 @@ type Phase = "closed" | "opening" | "closing";
 type Frame = { top: number; right: number; bottom: number; left: number };
 const NO_FRAME: Frame = { top: 18, right: 18, bottom: 0, left: 0 };
 
+/** The sheet itself: 16 in from the window's top and sides, 44 short of its foot. */
+const SHEET: Frame = { top: 16, right: 16, bottom: 44, left: 16 };
+
 function measureFrame(): Frame {
   const width = document.documentElement.clientWidth;
   const height = window.innerHeight;
@@ -62,6 +65,59 @@ function measureFrame(): Frame {
     bottom: height - box.bottom,
     left: box.left,
   };
+}
+
+/**
+ * A cubic-bezier timing function, solved the way CSS solves one: find the
+ * curve's parameter for the elapsed fraction, then read off its progress.
+ */
+function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
+  const along = (a: number, b: number, t: number) =>
+    3 * a * (1 - t) ** 2 * t + 3 * b * (1 - t) * t ** 2 + t ** 3;
+  const slope = (a: number, b: number, t: number) =>
+    3 * a * (1 - t) ** 2 + 6 * (b - a) * (1 - t) * t + 3 * (1 - b) * t ** 2;
+  return (x: number) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i++) {
+      const d = slope(x1, x2, t);
+      if (Math.abs(d) < 1e-6) break;
+      t = Math.min(1, Math.max(0, t - (along(x1, x2, t) - x) / d));
+    }
+    return along(y1, y2, t);
+  };
+}
+
+/**
+ * Each leg eases in only a little and out a long way. A steep in-out curve held
+ * the square still for its first beat and then whipped the strip across the
+ * window in a handful of frames, so it read as a bar appearing from nowhere
+ * rather than the square stretching; this one is moving from the first frame.
+ */
+const EASE = cubicBezier(0.4, 0, 0.2, 1);
+
+/**
+ * The clip's clock never moves on more than about one frame per frame drawn.
+ * The page is at its busiest the moment the menu opens or closes — every word
+ * in it is being set up or taken down — and a clock that kept real time would
+ * spend that stall invisibly, so the first frame anyone saw would already be a
+ * wide strip. Held to this, a stall slows the stretch down instead of skipping it.
+ */
+const MAX_STEP_MS = 34;
+
+/**
+ * The clip `ms` into a run through three boxes — the first half of the time
+ * from the first to the second, the rest from the second to the third.
+ */
+function clipAt(legs: readonly [Frame, Frame, Frame], ms: number, duration: number) {
+  const half = duration / 2;
+  const leg = ms < half ? 0 : 1;
+  const k = EASE(Math.min(1, (ms - leg * half) / half));
+  const from = legs[leg];
+  const to = legs[leg + 1];
+  const edge = (side: keyof Frame) => `${from[side] + (to[side] - from[side]) * k}px`;
+  return `inset(${edge("top")} ${edge("right")} ${edge("bottom")} ${edge("left")} round 4px)`;
 }
 
 export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -77,12 +133,6 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
     }
     setPhase((current) => (current === "closed" ? current : "closing"));
   }, [open]);
-
-  useEffect(() => {
-    if (phase !== "closing") return;
-    const id = window.setTimeout(() => setPhase("closed"), CLOSE_MS);
-    return () => window.clearTimeout(id);
-  }, [phase]);
 
   // The page stays put while the menu is up. It is held by refusing the ways it
   // would scroll rather than with `overflow: hidden`, which takes the scrollbar
@@ -122,21 +172,54 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
     };
   }, [open, onClose]);
 
-  // The square's box, for the keyframes to start from and fold back to.
-  const squareBox = {
-    "--sq-top": `${frame.top}px`,
-    "--sq-right": `${frame.right}px`,
-    "--sq-bottom": `${frame.bottom}px`,
-    "--sq-left": `${frame.left}px`,
-  } as unknown as CSSProperties;
-  const sheet: CSSProperties = {
-    ...squareBox,
-    ...(phase === "opening"
-      ? { animation: `menu-open ${OPEN_MS}ms both` }
-      : phase === "closing"
-        ? { animation: `menu-close ${CLOSE_MS}ms both` }
-        : { visibility: "hidden" }),
-  };
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  // The clip, written straight onto the sheet every frame. The first one is
+  // laid on here, before the browser paints the render that shows the sheet,
+  // so the first thing anyone sees is the square itself. Opening runs out
+  // sideways into a strip at the square's height and then down to the sheet;
+  // closing folds up to the strip and then back in to the square.
+  useLayoutEffect(() => {
+    const el = sheetRef.current;
+    if (!el || phase === "closed") return;
+    const strip: Frame = {
+      top: frame.top,
+      right: SHEET.right,
+      bottom: frame.bottom,
+      left: SHEET.left,
+    };
+    const legs = phase === "opening" ? ([frame, strip, SHEET] as const) : ([SHEET, strip, frame] as const);
+    const duration = phase === "opening" ? OPEN_MS : CLOSE_MS;
+
+    // Closing is over when the fold is, not after a fixed time. The clock
+    // above can run slow, and a timer keeping real time would hide the sheet
+    // before it had folded back into the square.
+    const finish = () => {
+      if (phase === "closing") setPhase("closed");
+    };
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.style.clipPath = clipAt(legs, duration, duration);
+      finish();
+      return;
+    }
+
+    let ms = 0;
+    let last = 0;
+    let raf = 0;
+    el.style.clipPath = clipAt(legs, 0, duration);
+    const tick = (now: number) => {
+      ms = Math.min(duration, ms + (last ? Math.min(now - last, MAX_STEP_MS) : 0));
+      last = now;
+      el.style.clipPath = clipAt(legs, ms, duration);
+      if (ms < duration) raf = requestAnimationFrame(tick);
+      else finish();
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [phase, frame]);
+
+  const sheet: CSSProperties = phase === "closed" ? { visibility: "hidden" } : {};
 
   const at = (step: number) => WORDS_AT + step * WORDS_STAGGER;
   /** For the pieces that fade rather than reveal: the swatches, rules, clock and icons. */
@@ -153,6 +236,7 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
       className={`fixed inset-0 z-50 [container-type:inline-size] ${phase === "closed" ? "pointer-events-none" : ""}`}
     >
       <div
+        ref={sheetRef}
         className="menu-sheet absolute inset-0 overflow-y-auto overscroll-contain bg-navy text-white"
         style={sheet}
       >

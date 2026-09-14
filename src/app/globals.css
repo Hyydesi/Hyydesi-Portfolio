@@ -331,44 +331,6 @@ body {
   }
 }
 
-/* The menu sheet (Figma 198:19947). It starts as the nav's menu square — its box
-   measured as the menu opens and handed over in the --sq-* properties — runs
-   out sideways into a strip the width of the sheet at the square's height,
-   then opens downward to the sheet itself:
-   16px in from the top and sides, 44px short of the foot. Corners stay at 4px
-   the whole way. Closing folds it back the same way round. */
-@keyframes menu-open {
-  0% {
-    clip-path: inset(var(--sq-top) var(--sq-right) var(--sq-bottom) var(--sq-left) round 4px);
-    animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
-  }
-  45% {
-    clip-path: inset(var(--sq-top) 16px var(--sq-bottom) 16px round 4px);
-    animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
-  }
-  100% {
-    clip-path: inset(16px 16px 44px 16px round 4px);
-  }
-}
-@keyframes menu-close {
-  0% {
-    clip-path: inset(16px 16px 44px 16px round 4px);
-    animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
-  }
-  50% {
-    clip-path: inset(var(--sq-top) 16px var(--sq-bottom) 16px round 4px);
-    animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
-  }
-  100% {
-    clip-path: inset(var(--sq-top) var(--sq-right) var(--sq-bottom) var(--sq-left) round 4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .menu-sheet {
-    animation-duration: 1ms !important;
-  }
-}
-
 /* The screensaver (IdleScreen) fades up out of the page and back into it. */
 @keyframes idle-in {
   from {
