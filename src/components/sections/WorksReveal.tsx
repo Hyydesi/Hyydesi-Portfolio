@@ -420,15 +420,16 @@ export function WorksReveal({
                   >
                     <BlockReveal text={project.title} play={head >= HEAD_TRIGGER} />
                   </p>
+                  {/* Figma 205:20646 — white, with the dot and the words in ink. */}
                   <span
-                    className="flex items-center gap-[0.556cqw] bg-graphite px-[1.111cqw] py-[0.556cqw]"
+                    className="flex items-center gap-[0.556cqw] bg-white px-[1.111cqw] py-[0.556cqw]"
                     style={{ opacity: open }}
                   >
                     <span
                       aria-hidden
-                      className="size-[0.347cqw] rounded-full bg-white"
+                      className="size-[0.347cqw] rounded-full bg-strong"
                     />
-                    <span className="font-text text-[0.972cqw] leading-none whitespace-nowrap text-white uppercase">
+                    <span className="font-text text-[0.972cqw] leading-none whitespace-nowrap text-strong uppercase">
                       View project
                     </span>
                   </span>
@@ -522,18 +523,30 @@ export function WorksReveal({
         </p>
       </div>
 
-      {/* Figma 184:18285 — 140 wide at 1268,659, so it breaks after "ALL". */}
-      <p
-        className="absolute font-display text-[1.667cqw] leading-[2.083cqw] text-navy"
+      {/* Figma 205:20630 — 156×41 at 1268,670: "VIEW ALL" on a navy block, and
+          the arrow in a 30-wide graphite square on its right end. */}
+      <div
+        className="absolute flex"
         style={{
           left: "88.056%",
-          top: "87.867%",
-          width: "9.722%",
+          top: "89.333%",
+          width: "10.833cqw",
+          height: "2.847cqw",
           opacity: story,
         }}
       >
-        View all projects
-      </p>
+        <span className="flex flex-1 items-center gap-[0.556cqw] bg-navy px-[1.111cqw] py-[0.556cqw]">
+          <span aria-hidden className="size-[0.347cqw] rounded-full bg-white" />
+          <span className="font-text text-[0.972cqw] leading-none whitespace-nowrap text-white uppercase">
+            View all
+          </span>
+        </span>
+        <span aria-hidden className="relative w-[2.083cqw] shrink-0 overflow-clip bg-graphite">
+          <span className="absolute inset-[26.67%_20%_26.67%_16.67%]">
+            <Image src="/assets/icon-arrow-right.svg" alt="" fill sizes="20px" />
+          </span>
+        </span>
+      </div>
 
       {/* Nothing above is reachable — the whole act is a scrubbed animation —
           so the roll call is spelled out once for anything not reading it. */}
