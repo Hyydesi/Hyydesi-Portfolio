@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { BlockReveal } from "@/components/BlockReveal";
 import { ParallaxImage } from "@/components/ParallaxImage";
+import { PlateOpener } from "@/components/PlateOpener";
 import { workCards, workNames, workStories } from "@/data/projects";
 
 /**
@@ -79,12 +81,27 @@ const BLOCK_STEP_PCT = asHeight(BLOCK_STEP_CQW);
 const PLATE_TOP_PCT = asHeight(TITLE_CQW + PLATE_GAP_CQW);
 
 /**
- * A plate reveals as it rises: the mask opens upward from the bottom edge over
- * this much of the stage's height, starting the moment the plate's top edge
- * reaches the bottom of the frame.
+ * A plate reveals once, on a clock of its own, as it rises into frame: when its
+ * top edge climbs past REVEAL_AT of the stage's height, the mask opens upward
+ * from the plate's bottom edge while the picture slides up into it
+ * (`rail-mask` and `plate-rise` in globals.css).
+ *
+ * It used to be scrubbed off the scroll, and finished while the plate's bottom
+ * edge — the one the mask opens from — was still below the frame, so the wipe
+ * played out where nobody could see it and a wheel step carried it past in a
+ * frame or two. Played on its own clock from a point where more than half the
+ * plate is already in frame, on a curve that doesn't spend its speed in the
+ * part still hidden, the wipe is seen climbing the picture.
+ *
+ * Scrolled back down below REVEAL_RESET, the plate closes again so the next
+ * pass plays it again. The gap between the two lines is what keeps a plate
+ * resting on the first one from flickering.
  */
-const REVEAL_SPAN = 45;
-/** And the picture slides up into the opening mask rather than sitting behind it. */
+const REVEAL_AT = 70;
+const REVEAL_RESET = 100;
+const REVEAL_MS = 1200;
+const REVEAL_EASE = "cubic-bezier(0.33, 1, 0.68, 1)";
+/** The first plate's picture settles this far as the card lands on it. */
 const SLIDE_CQW = 4;
 
 /**
@@ -245,6 +262,22 @@ export function WorksReveal({
    */
   const notesFade = clamp01(1 - 2 * Math.abs(depth - active));
 
+  /**
+   * Which plates have risen far enough to play their reveal. Held in state
+   * rather than read straight off `depth` so that each one flips once on the
+   * way up and once on the way back, instead of at every frame near the line.
+   */
+  const [risen, setRisen] = useState<boolean[]>(() => workStories.map(() => false));
+  useEffect(() => {
+    setRisen((prev) => {
+      const next = prev.map((was, i) => {
+        const plateTop = COLUMN.y + (i - depth) * BLOCK_STEP_PCT + PLATE_TOP_PCT;
+        return was ? plateTop < REVEAL_RESET : plateTop <= REVEAL_AT;
+      });
+      return next.some((value, i) => value !== prev[i]) ? next : prev;
+    });
+  }, [depth]);
+
   /** Which card of the run the cursor is over, if the run is still a run. */
   const [lifted, setLifted] = useState<number | null>(null);
   const liftable = story === 0;
@@ -390,14 +423,9 @@ export function WorksReveal({
           }}
         >
           {workStories.map((project, i) => {
-            // Where this plate's top edge sits on the stage, and so how much of
-            // its reveal has run: nothing until it reaches the bottom of the
-            // frame, complete once it has climbed REVEAL_SPAN past it. The first
-            // one is uncovered by the card landing on it instead.
-            const plateTop =
-              COLUMN.y + (i - depth) * BLOCK_STEP_PCT + PLATE_TOP_PCT;
-            const open =
-              i === 0 ? landed : clamp01((100 - plateTop) / REVEAL_SPAN);
+            // Whether this plate is up. The first one is uncovered by the card
+            // landing on it; the rest play their own reveal as they rise.
+            const shown = i === 0 ? landed === 1 : risen[i];
 
             const headTop = COLUMN.y + (i - depth) * BLOCK_STEP_PCT;
             const head =
@@ -420,10 +448,17 @@ export function WorksReveal({
                   >
                     <BlockReveal text={project.title} play={head >= HEAD_TRIGGER} />
                   </p>
-                  {/* Figma 205:20646 — white, with the dot and the words in ink. */}
-                  <span
-                    className="flex items-center gap-[0.556cqw] bg-white px-[1.111cqw] py-[0.556cqw]"
-                    style={{ opacity: open }}
+                  {/* Figma 205:20646 — white, with the dot and the words in ink.
+                      It leads to the project page too, for anyone not using
+                      the plate's own cursor to get there. */}
+                  <Link
+                    href={`/work/${project.slug}`}
+                    tabIndex={shown && landed === 1 ? undefined : -1}
+                    className="flex items-center gap-[0.556cqw] bg-white px-[1.111cqw] py-[0.556cqw] transition-opacity duration-[600ms]"
+                    style={{
+                      opacity: shown ? 1 : 0,
+                      pointerEvents: shown && landed === 1 ? "auto" : "none",
+                    }}
                   >
                     <span
                       aria-hidden
@@ -432,25 +467,34 @@ export function WorksReveal({
                     <span className="font-text text-[0.972cqw] leading-none whitespace-nowrap text-strong uppercase">
                       View project
                     </span>
-                  </span>
+                  </Link>
                 </div>
 
                 {/* The mask opens upward from the plate's bottom edge while the
                   picture slides up into it — the two together are what make a
-                  wipe read as the image arriving rather than being uncovered. */}
+                  wipe read as the image arriving rather than being uncovered.
+                  Until then it is shut, and the picture sits low, ready. */}
                 <div
                   className="relative overflow-hidden bg-[#f8f7f2]"
                   style={{
                     marginTop: `${PLATE_GAP_CQW}cqw`,
                     height: `${PLATE_CQW}cqw`,
-                    clipPath: `inset(${(1 - open) * 100}% 0 0 0)`,
+                    ...(i === 0
+                      ? { clipPath: `inset(${(1 - landed) * 100}% 0 0 0)` }
+                      : shown
+                        ? { animation: `rail-mask ${REVEAL_MS}ms ${REVEAL_EASE} both` }
+                        : { clipPath: "inset(100% 0 0 0)" }),
                   }}
                 >
                   <div
                     className="absolute inset-0"
-                    style={{
-                      transform: `translateY(${(1 - open) * SLIDE_CQW}cqw)`,
-                    }}
+                    style={
+                      i === 0
+                        ? { transform: `translateY(${(1 - landed) * SLIDE_CQW}cqw)` }
+                        : shown
+                          ? { animation: `plate-rise ${REVEAL_MS}ms ${REVEAL_EASE} both` }
+                          : { transform: "translateY(20%)" }
+                    }
                   >
                     <ParallaxImage
                       src={project.hero}
@@ -459,6 +503,7 @@ export function WorksReveal({
                       band={PLATE_BAND}
                     />
                   </div>
+                  <PlateOpener story={project} enabled={shown && landed === 1} />
                 </div>
               </div>
             );
@@ -524,15 +569,21 @@ export function WorksReveal({
       </div>
 
       {/* Figma 205:20630 — 156×41 at 1268,670: "VIEW ALL" on a navy block, and
-          the arrow in a 30-wide graphite square on its right end. */}
-      <div
-        className="absolute flex"
+          the arrow in a 30-wide graphite square on its right end. It leads to
+          /work, but only once it has come up: until then it can't be clicked
+          or tabbed to, since there is nothing on screen to show it is there. */}
+      <Link
+        href="/work"
+        aria-label="View all projects"
+        tabIndex={story > 0.9 ? undefined : -1}
+        className="absolute flex transition-[filter] duration-300 hover:brightness-110"
         style={{
           left: "88.056%",
           top: "89.333%",
           width: "10.833cqw",
           height: "2.847cqw",
           opacity: story,
+          pointerEvents: story > 0.9 ? "auto" : "none",
         }}
       >
         <span className="flex flex-1 items-center gap-[0.556cqw] bg-navy px-[1.111cqw] py-[0.556cqw]">
@@ -546,7 +597,7 @@ export function WorksReveal({
             <Image src="/assets/icon-arrow-right.svg" alt="" fill sizes="20px" />
           </span>
         </span>
-      </div>
+      </Link>
 
       {/* Nothing above is reachable — the whole act is a scrubbed animation —
           so the roll call is spelled out once for anything not reading it. */}

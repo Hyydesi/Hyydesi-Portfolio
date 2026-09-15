@@ -28,7 +28,9 @@ export function useIntroSettled() {
     };
 
     const covered = () =>
-      root.dataset.intro === "playing" || root.dataset.pageTransition === "playing";
+      root.dataset.intro === "playing" ||
+      root.dataset.pageTransition === "playing" ||
+      root.dataset.grow === "playing";
 
     const check = () => {
       if (!covered()) {
@@ -42,7 +44,7 @@ export function useIntroSettled() {
       });
       observer.observe(root, {
         attributes: true,
-        attributeFilter: ["data-intro", "data-page-transition"],
+        attributeFilter: ["data-intro", "data-page-transition", "data-grow"],
       });
     };
 

@@ -218,16 +218,44 @@ export const workCards: WorkCard[] = [
  * derived.
  */
 export type WorkStory = {
+  /** The project page it opens onto, /work/<slug> — the same slugs /work uses. */
+  slug: string;
   name: string;
   title: string;
   year: string;
   roles: string[];
   about: string;
   hero: string;
+  detail: WorkDetail;
+};
+
+/**
+ * The project page (Figma 209:20780). Only Echo Verse is drawn in full; the
+ * others carry what the file already says about them, and every optional field
+ * drops its row or block when it is missing.
+ */
+export type WorkDetail = {
+  /** The row pinned across the middle of the hero, left to right. */
+  facets: string[];
+  /** The heading over the write-up, one entry per line. */
+  headline?: string[];
+  body: string;
+  /** The app's own mark, set beside its name above the heading. */
+  logo?: string;
+  industries?: string[];
+  types?: string[];
+  tools?: string[];
+  /**
+   * The hero as Figma layers it — the photograph behind and the device in
+   * front. Without them the hero falls back to the plate's flattened picture.
+   */
+  backdrop?: string;
+  mockup?: { src: string; width: number; height: number };
 };
 
 export const workStories: WorkStory[] = [
   {
+    slug: "echo-verse",
     name: "Echo Verse",
     title: "Echo Verse",
     year: "2024",
@@ -235,8 +263,20 @@ export const workStories: WorkStory[] = [
     about:
       "Echo Verse is a next-generation social networking platform designed specifically for the Web3 era, where users can connect, create, and interact in an open, decentralized environment.",
     hero: "/assets/works/hero-echo.webp",
+    detail: {
+      facets: ["Product Design", "Mobile App", "2024", "Social Media"],
+      headline: ["Redefining Connections", "Welcome to the Web3 Friend Zone!"],
+      body: "Echo Verse is a next-generation social networking platform designed specifically for the Web3 era, where users can connect, create, and interact in an open, decentralized environment. With Echo Verse, users can go beyond traditional interactions, sharing experiences through video, participating in engaging quests, and even fostering closer connections between idols and their fans.",
+      logo: "/assets/works/detail/echo-logo.png",
+      industries: ["Social Media", "Blockchain"],
+      types: ["Product Design", "Visual Identity", "Mobile App"],
+      tools: ["Figma", "Adobe After Effect", "Rive"],
+      backdrop: "/assets/works/detail/echo-bg.jpg",
+      mockup: { src: "/assets/works/detail/echo-mockup.png", width: 1809, height: 1231 },
+    },
   },
   {
+    slug: "qash",
     name: "Qash",
     title: "Qash",
     year: "2025",
@@ -244,8 +284,13 @@ export const workStories: WorkStory[] = [
     about:
       "Qash is a business banking platform for crypto companies. It unifies payment, receive, earn, spend and banking access into a single self-custodial platform and replacing the fragmented toolchain of multisig wallets, centralized exchanges, spreadsheets, banking apps that crypto companies currently rely on.",
     hero: "/assets/works/hero-qash.webp",
+    detail: {
+      facets: ["Product Design", "Web App", "2025", "Finance"],
+      body: "Qash is a business banking platform for crypto companies. It unifies payment, receive, earn, spend and banking access into a single self-custodial platform and replacing the fragmented toolchain of multisig wallets, centralized exchanges, spreadsheets, banking apps that crypto companies currently rely on.",
+    },
   },
   {
+    slug: "surfcash",
     name: "SurfCash",
     title: "SurfCash",
     year: "2024",
@@ -259,8 +304,13 @@ export const workStories: WorkStory[] = [
     about:
       "SurfCash is a mobile app that gives you a dollar balance you can actually use. Open it, scan a QR code at any local merchant, and pay in about ten seconds. The shop receives their own currency; your balance is debited in dollars. No local bank account, no foreign card roulette.",
     hero: "/assets/works/hero-surfcash.webp",
+    detail: {
+      facets: ["Product Design", "Mobile App", "2024", "Finance"],
+      body: "SurfCash is a mobile app that gives you a dollar balance you can actually use. Open it, scan a QR code at any local merchant, and pay in about ten seconds. The shop receives their own currency; your balance is debited in dollars. No local bank account, no foreign card roulette.",
+    },
   },
   {
+    slug: "newpay-finance",
     name: "NewPay",
     title: "NewPay",
     year: "2024",
@@ -274,8 +324,13 @@ export const workStories: WorkStory[] = [
     about:
       "NewPay is the USDT Card for the Web3 World USDT-powered virtual/physical card for Web3\u2014spend crypto globally.",
     hero: "/assets/works/hero-newpay.webp",
+    detail: {
+      facets: ["Product Design", "Mobile App", "2024", "Finance"],
+      body: "NewPay is the USDT Card for the Web3 World USDT-powered virtual/physical card for Web3—spend crypto globally.",
+    },
   },
   {
+    slug: "klever",
     name: "Klever Finance",
     title: "Klever finance",
     year: "2025",
@@ -283,6 +338,10 @@ export const workStories: WorkStory[] = [
     about:
       "Kandle is a modular tool that streamlines the development of decentralized finance (DeFi) applications.",
     hero: "/assets/works/hero-klever.webp",
+    detail: {
+      facets: ["Branding", "Website", "2025", "Finance"],
+      body: "Kandle is a modular tool that streamlines the development of decentralized finance (DeFi) applications.",
+    },
   },
 ];
 

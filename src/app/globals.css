@@ -311,6 +311,18 @@ body {
   }
 }
 
+/* The home works plates open under the rails' mask (`rail-mask`, below) while
+   the picture climbs further than a /work card's does: a plate there is on
+   screen for less time, so the rise has to read at a glance. */
+@keyframes plate-rise {
+  from {
+    transform: translateY(20%);
+  }
+  to {
+    transform: none;
+  }
+}
+
 /* The home rails' first appearance: the cluster rises from 40% of its own
    height below its place while its resting box is uncovered from the bottom
    edge up. */

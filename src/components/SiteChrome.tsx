@@ -1,6 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { GrowLayer } from "./GrowLayer";
 import { IdleScreen } from "./IdleScreen";
 import { LoadingScreen } from "./LoadingScreen";
 import { MenuOverlay } from "./MenuOverlay";
@@ -13,13 +15,17 @@ import { PageTransition } from "./PageTransition";
  */
 export function SiteChrome() {
   const [menuOpen, setMenuOpen] = useState(false);
+  // A project page (Figma 209:20780) is drawn without the nav: its hero runs
+  // edge to edge with the project's name and thumbnails where the nav would be.
+  const onProject = usePathname().startsWith("/work/");
 
   return (
     <>
       <LoadingScreen />
-      <Nav onOpenMenu={() => setMenuOpen(true)} />
+      {onProject ? null : <Nav onOpenMenu={() => setMenuOpen(true)} />}
       <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} />
       <PageTransition />
+      <GrowLayer />
       <IdleScreen />
     </>
   );
