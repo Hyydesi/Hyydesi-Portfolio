@@ -5,7 +5,6 @@ import { CreatedToCreate } from "@/components/CreatedToCreate";
 import { introScale, timeline } from "@/data/lettering";
 import { site } from "@/data/site";
 
-const SEEN_KEY = "hyydesi:intro-seen";
 /** Beat between the last stroke landing and the screen clearing. */
 const HOLD = 0.45;
 
@@ -24,56 +23,43 @@ const HOLD = 0.45;
  * at mid-height. Below `lg` there is no room alongside, so it moves to the top
  * and "Visual Narrator" drops out entirely.
  *
- * It plays once per browser session: on a repeat visit the counter and the
- * write-on would be theatre over a warm cache, and the visitor has already
- * seen it. `sessionStorage` can throw in a locked-down browser, so both the
- * read and the write are guarded — failing to remember just means it plays
- * again, which is harmless.
+ * It plays on every full page load — a first visit and a refresh alike — and
+ * never on a move from one page to another, which keeps the layout, and this
+ * with it, mounted. It is rendered up from the server rather than switched on
+ * once the page's script has run, so the first thing painted is this screen and
+ * not a glimpse of the page it is about to cover.
  */
 export function LoadingScreen() {
   const { total } = timeline();
   const duration = total + HOLD;
 
-  // Assume it has been seen, so a visitor who blocks storage never gets a
-  // flash of the overlay before the effect decides.
-  const [phase, setPhase] = useState<"idle" | "playing" | "leaving" | "done">("idle");
+  const [phase, setPhase] = useState<"playing" | "leaving" | "done">("playing");
   const [progress, setProgress] = useState(0);
-  const startedAt = useRef(0);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let seen = false;
-    try {
-      seen = sessionStorage.getItem(SEEN_KEY) === "1";
-    } catch {
-      seen = false;
-    }
-    if (seen) {
-      setPhase("done");
-      return;
-    }
-    try {
-      sessionStorage.setItem(SEEN_KEY, "1");
-    } catch {
-      // Not remembering is fine; it simply plays again next time.
-    }
-
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       // The write-on collapses to nothing under reduced motion, so don't sit
       // on a finished screen — show it briefly and move on.
-      setPhase("playing");
       setProgress(100);
       const id = window.setTimeout(() => setPhase("leaving"), 600);
       return () => window.clearTimeout(id);
     }
 
-    setPhase("playing");
     document.body.style.overflow = "hidden";
-    startedAt.current = performance.now();
+
+    // The strokes are CSS animations and have been drawing since the screen was
+    // first painted, which is before this script ran. Count from when they
+    // actually started, so the counter reaches 100 as the last one lands rather
+    // than however long hydration took after it.
+    const started = (rootRef.current?.getAnimations({ subtree: true }) ?? [])
+      .map((animation) => animation.startTime)
+      .filter((time): time is number => typeof time === "number");
+    const startedAt = started.length ? Math.min(...started) : performance.now();
 
     let frame = 0;
     const tick = (now: number) => {
-      const t = (now - startedAt.current) / 1000;
+      const t = (now - startedAt) / 1000;
       setProgress(Math.min(100, Math.round((t / total) * 100)));
       if (t < duration) frame = requestAnimationFrame(tick);
       else setPhase("leaving");
@@ -85,9 +71,8 @@ export function LoadingScreen() {
   /**
    * Holds the home page back while the intro is up, and releases it the moment
    * the handover starts so the two movements overlap. Set from an effect
-   * rather than rendered, so the server-rendered page is the finished one and
-   * a repeat visit needs nothing; the frame before this runs is behind the
-   * intro's own backdrop.
+   * rather than rendered; until it lands, the intro's own backdrop is already
+   * covering the page.
    */
   useEffect(() => {
     const root = document.documentElement;
@@ -106,13 +91,14 @@ export function LoadingScreen() {
     return () => window.clearTimeout(id);
   }, [phase]);
 
-  if (phase === "idle" || phase === "done") return null;
+  if (phase === "done") return null;
 
   const leaving = phase === "leaving";
   const chrome = leaving ? "opacity-0" : "opacity-100";
 
   return (
     <div
+      ref={rootRef}
       role="status"
       aria-live="polite"
       aria-label={`Loading, ${progress} percent`}
