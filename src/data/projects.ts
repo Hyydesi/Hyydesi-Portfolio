@@ -31,8 +31,6 @@ export type WorkProject = {
    * carry. The card scrolls through it; `thumb` is its middle band.
    */
   thumbTall: string;
-  /** Which of the five discipline filters the project answers to. */
-  discipline: string;
   year: string;
   devices: WorkDevice[];
   /**
@@ -69,7 +67,6 @@ export const workProjects: WorkProject[] = [
       "Echo Verse is an innovative social networking platform designed for the Web3 era.",
     thumb: "/assets/works/thumb-echo.webp",
     thumbTall: "/assets/works/thumb-echo-tall.webp",
-    discipline: "Product Design",
     year: "2024",
     devices: ["mobile"],
     listName: "Echo Verse",
@@ -89,7 +86,6 @@ export const workProjects: WorkProject[] = [
     blurb: "SurfCash is a mobile app that gives you a dollar balance you can actually use.",
     thumb: "/assets/works/thumb-surfcash.webp",
     thumbTall: "/assets/works/thumb-surfcash-tall.webp",
-    discipline: "Product Design",
     year: "2024",
     devices: ["mobile"],
     listName: "SurfCash",
@@ -110,7 +106,6 @@ export const workProjects: WorkProject[] = [
       "Qash is a business banking platform for crypto companies. It unifies payment, receive, earn, spend and banking\u2026",
     thumb: "/assets/works/thumb-qash.webp",
     thumbTall: "/assets/works/thumb-qash-tall.webp",
-    discipline: "Product Design",
     year: "2025",
     devices: ["desktop"],
     listName: "Qash",
@@ -131,7 +126,6 @@ export const workProjects: WorkProject[] = [
       "Kandle is a modular tool that streamlines the development of decentralized finance (DeFi) applications.",
     thumb: "/assets/works/thumb-klever.webp",
     thumbTall: "/assets/works/thumb-klever-tall.webp",
-    discipline: "Product Design",
     year: "2025",
     devices: ["desktop"],
     listName: "Klever",
@@ -152,7 +146,6 @@ export const workProjects: WorkProject[] = [
       "The USDT Card for the Web3 World USDT-powered virtual/physical card for Web3\u2014spend crypto globally",
     thumb: "/assets/works/thumb-newpay.webp",
     thumbTall: "/assets/works/thumb-newpay-tall.webp",
-    discipline: "Product Design",
     year: "2025",
     devices: ["mobile", "desktop"],
     listName: "NewPay",
@@ -171,16 +164,29 @@ export const workProjects: WorkProject[] = [
 ];
 
 /**
- * The four filter groups. "All" is the first entry of each and is what the
- * design shows selected, so the lists double as their own initial state.
+ * The row across the top of the work pages (Figma 218:21417). It is not a
+ * filter over one list: each service is its own page, drawn as its own frame
+ * with its own left-hand rail — case studies filter by view/year/device, logos
+ * by industry/year — so the row navigates rather than narrows, and the page
+ * that owns a service is the one that shows it as the navy pill.
+ *
+ * The one that isn't built yet reads the same but doesn't go anywhere, the
+ * same way the nav handles a destination the site doesn't have (see Nav).
  */
-export const workDisciplines = [
-  "All projects",
-  "Product Design",
-  "Graphic design",
-  "Motion design",
-  "Illustration",
+export type WorkService = { label: string; href: string; ready: boolean };
+
+export const workServices: WorkService[] = [
+  { label: "Case study", href: "/work", ready: true },
+  { label: "Product design", href: "/work/product-design", ready: false },
+  { label: "Logo design", href: "/work/logo-design", ready: true },
+  { label: "Motion design", href: "/work/motion-design", ready: true },
+  { label: "Illustration", href: "/work/illustration", ready: true },
 ];
+
+/**
+ * The rail's three groups on /work. "All" is the first entry of each and is
+ * what the design shows selected, so the lists double as their own state.
+ */
 export const workViews = ["grid", "list"] as const;
 export const workYears = ["all", "2026", "2025", "2024"];
 export const workDeviceFilters = ["all", "mobile", "desktop"];

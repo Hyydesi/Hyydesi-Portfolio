@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { workServices } from "@/data/projects";
 import { GrowLayer } from "./GrowLayer";
 import { IdleScreen } from "./IdleScreen";
 import { LoadingScreen } from "./LoadingScreen";
@@ -17,12 +18,21 @@ export function SiteChrome() {
   const [menuOpen, setMenuOpen] = useState(false);
   // A project page (Figma 209:20780) is drawn without the nav: its hero runs
   // edge to edge with the project's name and thumbnails where the nav would be.
-  const onProject = usePathname().startsWith("/work/");
+  // The service pages live under /work/ too — they are the work list under
+  // another heading, and keep the nav — so they are named out of it.
+  const path = usePathname();
+  const onService = workServices.some((service) => service.href === path);
+  const onProject = path.startsWith("/work/") && !onService;
 
   return (
     <>
       <LoadingScreen />
-      {onProject ? null : <Nav onOpenMenu={() => setMenuOpen(true)} />}
+      {onProject ? null : (
+        <Nav
+          onOpenMenu={() => setMenuOpen(true)}
+          tuckOnScroll={onService}
+        />
+      )}
       <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} />
       <PageTransition />
       <GrowLayer />
