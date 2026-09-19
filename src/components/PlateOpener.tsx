@@ -8,21 +8,27 @@ import type { WorkStory } from "@/data/projects";
 import { startGrow } from "./growStore";
 
 /**
- * The way into a project from its plate on Home (Figma 209:20657 → 209:21260).
+ * The way into a project from its plate on Home: click and hold.
  *
- * With the mouse on the plate, the pointer becomes a ring (169 on the 1440
- * frame) that counts from 0 to 100 while a white arc runs round it from the
- * top. At 100 the picture dims by a fifth for a beat, and then the plate is
- * handed to GrowLayer, which grows it to fill the window and opens the page.
+ * With the mouse on the plate, the pointer becomes a crosshair with a broken
+ * ring trailing a little behind it and "Click & hold" underneath. Pressing
+ * closes the ring round the pointer, swaps the crosshair for "Hold", brings
+ * two arrows in against the ring and runs a white arc round it from the top
+ * while the picture darkens. Let go early and the arc drains back; hold until
+ * it closes and the plate is handed to GrowLayer, which grows it to fill the
+ * window and opens the page.
  *
- * Moving off the plate before then drops the count back to 0. A click or a tap
- * skips the count.
+ * A tap (no mouse) opens the project straight away.
  */
 
-/** From 0 to 100 while the cursor rests on the plate. */
-const COUNT_MS = 1400;
-/** A beat on the full, dimmed ring before the plate starts to grow. */
-const HOLD_MS = 350;
+/** How long the button has to be held for the arc to close. */
+const HOLD_MS = 1500;
+/** Letting go drains the arc this many times faster than it filled. */
+const DRAIN = 3;
+/** How far the trailing ring closes on the pointer each frame (at 60fps). */
+const TRAIL = 0.16;
+/** The most the picture darkens by as the arc closes. */
+const DIM = 0.45;
 
 /**
  * Warms the cache with the pictures the project page opens on, at the sizes it
@@ -47,12 +53,19 @@ export function PlateOpener({ story, enabled }: { story: WorkStory; enabled: boo
   const router = useRouter();
   const href = `/work/${story.slug}`;
   const boxRef = useRef<HTMLDivElement>(null);
-  const cursorRef = useRef<HTMLDivElement>(null);
+  const dimRef = useRef<HTMLDivElement>(null);
+  const aimRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const arcRef = useRef<SVGCircleElement>(null);
   const point = useRef({ x: 0, y: 0 });
+  const trail = useRef({ x: 0, y: 0 });
+  const progress = useRef(0);
+  const pressedRef = useRef(false);
+  const pointerType = useRef("mouse");
   const openedRef = useRef(false);
   const preloadedRef = useRef(false);
   const [hovering, setHovering] = useState(false);
-  const [count, setCount] = useState(0);
+  const [pressed, setPressed] = useState(false);
   const [opened, setOpened] = useState(false);
 
   const open = () => {
@@ -71,14 +84,35 @@ export function PlateOpener({ story, enabled }: { story: WorkStory; enabled: boo
     });
   };
 
+  const press = (down: boolean) => {
+    pressedRef.current = down;
+    setPressed(down);
+  };
+
   // A plate scrolled out of play can't be left hovering.
   useEffect(() => {
-    if (!enabled) setHovering(false);
+    if (!enabled) {
+      setHovering(false);
+      press(false);
+    }
   }, [enabled]);
 
-  // The count. It starts from nothing every time the cursor comes back, and
-  // once it is full the picture dims for a beat before the plate grows — leave
-  // during that beat and it never does.
+  // Letting go anywhere counts, not only over the plate.
+  useEffect(() => {
+    if (!pressed) return;
+    const release = () => press(false);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      window.removeEventListener("blur", release);
+    };
+  }, [pressed]);
+
+  // One loop while the cursor is on the plate: the ring trails the pointer,
+  // and the arc fills while the button is down and drains once it is up.
   useEffect(() => {
     if (!hovering || opened) return;
     router.prefetch(href);
@@ -86,37 +120,52 @@ export function PlateOpener({ story, enabled }: { story: WorkStory; enabled: boo
       preloadedRef.current = true;
       preloadHero(story);
     }
+    trail.current = { ...point.current };
     let frame = 0;
-    let hold = 0;
     let last = 0;
-    let progress = 0;
     const tick = (now: number) => {
-      progress = Math.min(100, progress + (last ? ((now - last) / COUNT_MS) * 100 : 0));
+      const dt = last ? Math.min(now - last, 64) : 0;
       last = now;
-      setCount(Math.floor(progress));
-      if (progress < 100) frame = requestAnimationFrame(tick);
-      else hold = window.setTimeout(open, HOLD_MS);
+
+      const step = pressedRef.current ? dt / HOLD_MS : (-dt / HOLD_MS) * DRAIN;
+      progress.current = Math.min(1, Math.max(0, progress.current + step));
+
+      const pull = 1 - Math.pow(1 - (pressedRef.current ? TRAIL * 2 : TRAIL), dt / 16.667);
+      trail.current.x += (point.current.x - trail.current.x) * pull;
+      trail.current.y += (point.current.y - trail.current.y) * pull;
+
+      const { x, y } = point.current;
+      if (aimRef.current) aimRef.current.style.translate = `${x}px ${y}px`;
+      if (ringRef.current) ringRef.current.style.translate = `${trail.current.x}px ${trail.current.y}px`;
+      if (arcRef.current) arcRef.current.style.strokeDashoffset = `${100 - progress.current * 100}`;
+      if (dimRef.current) dimRef.current.style.opacity = `${progress.current * DIM}`;
+
+      if (progress.current >= 1 && pressedRef.current) {
+        open();
+        return;
+      }
+      frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
-      window.clearTimeout(hold);
-      if (!openedRef.current) setCount(0);
+      if (!openedRef.current) {
+        progress.current = 0;
+        if (dimRef.current) dimRef.current.style.opacity = "0";
+      }
     };
     // `open` is left out of the list: it only reads refs.
   }, [hovering, opened, href, router, story]);
 
   const follow = (x: number, y: number) => {
     point.current = { x, y };
-    const cursor = cursorRef.current;
-    if (cursor) cursor.style.translate = `${x}px ${y}px`;
   };
 
   return (
     <>
       <div
         ref={boxRef}
-        className={`absolute inset-0 ${hovering ? "cursor-none" : "cursor-pointer"}`}
+        className={`absolute inset-0 select-none ${hovering ? "cursor-none" : "cursor-pointer"}`}
         style={{ pointerEvents: enabled && !opened ? "auto" : "none" }}
         onPointerEnter={(event) => {
           if (event.pointerType !== "mouse") return;
@@ -124,46 +173,120 @@ export function PlateOpener({ story, enabled }: { story: WorkStory; enabled: boo
           setHovering(true);
         }}
         onPointerMove={(event) => follow(event.clientX, event.clientY)}
-        onPointerLeave={() => setHovering(false)}
-        onClick={open}
+        onPointerLeave={() => {
+          setHovering(false);
+          press(false);
+        }}
+        onPointerDown={(event) => {
+          pointerType.current = event.pointerType;
+          if (event.pointerType !== "mouse" || event.button !== 0) return;
+          event.preventDefault();
+          press(true);
+        }}
+        onClick={() => {
+          // With a mouse the way in is to hold; a tap goes straight through.
+          if (pointerType.current !== "mouse") open();
+        }}
       >
-        {/* Figma 209:21367 — a fifth of black over the picture once the count is full. */}
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-black/20 transition-opacity duration-500"
-          style={{ opacity: count >= 100 ? 1 : 0 }}
-        />
+        {/* The picture darkens as the arc closes. */}
+        <div ref={dimRef} aria-hidden className="absolute inset-0 bg-black" style={{ opacity: 0 }} />
       </div>
 
       {hovering && !opened
         ? createPortal(
-            // Figma 209:20695 — the ring, the count and "View project".
-            <div
-              ref={cursorRef}
-              aria-hidden
-              className="pointer-events-none fixed top-0 left-0 z-[65] size-[max(11.736vw,120px)]"
-              style={{ translate: `${point.current.x}px ${point.current.y}px` }}
-            >
-              {/* The outer box is moved to the pointer; this centres the ring on it. */}
-              <div className="relative size-full -translate-x-1/2 -translate-y-1/2">
-                <svg viewBox="0 0 169 169" className="absolute inset-0 size-full -rotate-90">
-                  <circle cx="84.5" cy="84.5" r="83.5" fill="none" stroke="rgb(255 255 255 / 0.4)" strokeWidth="2" />
-                  <circle
-                    cx="84.5"
-                    cy="84.5"
-                    r="83.5"
-                    fill="none"
-                    stroke="#fff"
-                    strokeWidth="2"
-                    pathLength={100}
-                    strokeDasharray="100"
-                    strokeDashoffset={100 - count}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-[0.278vw] font-mono font-bold text-white uppercase">
-                  <span className="text-[max(1.667vw,18px)] leading-normal tabular-nums">{count}</span>
-                  <span className="text-[max(0.972vw,11px)] leading-normal whitespace-nowrap">
-                    View project
+            <div aria-hidden className="pointer-events-none fixed inset-0 z-[65] font-mono text-white uppercase">
+              {/* The crosshair, on the pointer itself. */}
+              <div
+                ref={aimRef}
+                className="absolute top-0 left-0"
+                style={{ translate: `${point.current.x}px ${point.current.y}px` }}
+              >
+                <div
+                  className="relative -translate-x-1/2 -translate-y-1/2 transition-[opacity,scale] duration-300 ease-out"
+                  style={{ opacity: pressed ? 0 : 1, scale: pressed ? 0.6 : 1 }}
+                >
+                  <svg viewBox="0 0 64 64" className="size-[max(4.444vw,48px)]" fill="none" stroke="#fff" strokeWidth="1.5">
+                    <circle cx="32" cy="32" r="6" />
+                    <path d="M0 32H26M38 32H64M32 0V26M32 38V64" />
+                  </svg>
+                </div>
+              </div>
+
+              {/* The ring, trailing the pointer. */}
+              <div
+                ref={ringRef}
+                className="absolute top-0 left-0"
+                style={{ translate: `${point.current.x}px ${point.current.y}px` }}
+              >
+                <div
+                  className="relative size-[max(10.417vw,112px)] -translate-x-1/2 -translate-y-1/2 transition-[scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={{ scale: pressed ? 0.86 : 1 }}
+                >
+                  <svg viewBox="0 0 200 200" className="absolute inset-0 size-full -rotate-90 overflow-visible" fill="none">
+                    {/* Broken while waiting, whole while held. */}
+                    <circle
+                      cx="100"
+                      cy="100"
+                      r="98"
+                      stroke="rgb(255 255 255 / 0.75)"
+                      strokeWidth="1.5"
+                      pathLength={100}
+                      className="transition-[stroke-dasharray,stroke-dashoffset,opacity] duration-500 ease-out"
+                      style={{
+                        strokeDasharray: pressed ? "50 0" : "40 10",
+                        strokeDashoffset: pressed ? 0 : -7,
+                        opacity: pressed ? 0.35 : 1,
+                      }}
+                    />
+                    <circle
+                      cx="100"
+                      cy="100"
+                      r="88"
+                      stroke="rgb(255 255 255 / 0.25)"
+                      strokeWidth="1.5"
+                      className="transition-opacity duration-500"
+                      style={{ opacity: pressed ? 1 : 0 }}
+                    />
+                    <circle
+                      ref={arcRef}
+                      cx="100"
+                      cy="100"
+                      r="93"
+                      stroke="#fff"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      pathLength={100}
+                      strokeDasharray="100"
+                      style={{ strokeDashoffset: 100 - progress.current * 100 }}
+                    />
+                  </svg>
+
+                  {/* The two arrows: resting inside the ring, then brought in against it. */}
+                  {([-1, 1] as const).map((side) => (
+                    <span
+                      key={side}
+                      className="absolute top-1/2 size-0 border-y-[max(0.347vw,4px)] border-y-transparent transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style={{
+                        [side < 0 ? "left" : "right"]: 0,
+                        [side < 0 ? "borderLeft" : "borderRight"]: "max(0.556vw, 6px) solid #fff",
+                        translate: `${pressed ? side * 180 : side * -120}% -50%`,
+                        opacity: pressed ? 1 : 0.45,
+                      }}
+                    />
+                  ))}
+
+                  <span
+                    className="absolute inset-0 flex items-center justify-center text-[max(0.972vw,11px)] leading-none tracking-[0.08em] transition-opacity duration-300"
+                    style={{ opacity: pressed ? 1 : 0 }}
+                  >
+                    Hold
+                  </span>
+
+                  <span
+                    className="absolute top-full left-1/2 mt-[max(0.833vw,9px)] -translate-x-1/2 text-[max(0.903vw,10px)] leading-none tracking-[0.12em] whitespace-nowrap transition-opacity duration-300"
+                    style={{ opacity: pressed ? 0 : 1 }}
+                  >
+                    Click &amp; hold
                   </span>
                 </div>
               </div>
