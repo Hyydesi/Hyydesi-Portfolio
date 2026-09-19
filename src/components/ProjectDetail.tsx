@@ -1,10 +1,18 @@
 import Image from "next/image";
-import Link from "next/link";
-import { type WorkStory, workStories } from "@/data/projects";
+import type { WorkStory } from "@/data/projects";
 import { BackToWork } from "./BackToWork";
 import { HeroParallax } from "./HeroParallax";
+import {
+  ABOUT_CLASS,
+  INSET,
+  ProjectFoot,
+  ProjectStrip,
+  ProjectTopBar,
+  ScrollPrompt,
+  TITLE_CLASS,
+} from "./ProjectChrome";
 import { ProjectHero } from "./ProjectHero";
-import { RevealBlock, RevealText } from "./Reveal";
+import { RevealText } from "./Reveal";
 
 /**
  * A project's page (Figma 209:20780).
@@ -28,60 +36,34 @@ import { RevealBlock, RevealText } from "./Reveal";
 
 type Fact = { label: string; values: string[] };
 
-const INSET = "max(4.167cqw,20px)";
-
 export function ProjectDetail({ story }: { story: WorkStory }) {
   const { detail } = story;
 
   const facts: Fact[] = [
-    { label: "Project name", values: [story.name] },
+    { label: "Project name", values: [detail.fullName ?? story.name] },
     ...(detail.industries ? [{ label: "Industries", values: detail.industries }] : []),
     { label: "Year", values: [story.year] },
-    { label: "Roles", values: story.roles },
+    { label: "Roles", values: detail.roles ?? story.roles },
     ...(detail.types ? [{ label: "Types", values: detail.types }] : []),
     ...(detail.tools ? [{ label: "Tools", values: detail.tools }] : []),
   ];
 
   return (
     <main className="relative [container-type:inline-size]">
-      <section className="relative h-screen bg-[#f8f7f2] text-white [clip-path:inset(0)]">
+      <section data-project-top className="relative h-screen bg-[#f8f7f2] text-white [clip-path:inset(0)]">
         <HeroParallax>
           <ProjectHero story={story} priority />
         </HeroParallax>
 
-        {/* The name, and every project as a thumbnail — this one outlined in
-            white, the rest held back until the cursor is on them. */}
-        <div
-          className="absolute inset-x-0 top-0 flex items-center justify-between gap-6"
-          style={{ paddingInline: INSET, paddingBlock: "max(1.389cqw,16px)" }}
-        >
-          <RevealText
-            as="h1"
-            text={story.title}
-            bar="bg-white"
-            className="font-display text-[max(2.778cqw,26px)] leading-normal"
-          />
-          <nav aria-label="Projects" className="hidden items-center gap-[1.111cqw] sm:flex">
-            {workStories.map((other, i) => {
-              const current = other.slug === story.slug;
-              return (
-                <RevealBlock key={other.slug} delay={120 + i * 70} className="h-[4.167cqw] w-[6.181cqw]">
-                  <Link
-                    href={`/work/${other.slug}`}
-                    aria-label={other.name}
-                    aria-current={current ? "page" : undefined}
-                    className={[
-                      "relative block size-full overflow-hidden bg-[#f8f7f2] transition-opacity duration-300",
-                      current ? "border-2 border-white" : "opacity-30 hover:opacity-100",
-                    ].join(" ")}
-                  >
-                    <Image src={other.hero} alt="" fill sizes="90px" className="object-cover" />
-                  </Link>
-                </RevealBlock>
-              );
-            })}
-          </nav>
-        </div>
+        {/* The name, and the strip of projects. The strip and the prompt
+            below stay on screen through a slide to another project, so a page
+            arrived at that way shows them without an entrance. */}
+        <ProjectTopBar>
+          <RevealText as="h1" text={story.title} bar="bg-white" className={TITLE_CLASS} />
+          <div data-slide-keep>
+            <ProjectStrip story={story} still="slide" />
+          </div>
+        </ProjectTopBar>
 
         {/* Figma 209:20874 — the facets, fixed across the middle of the window. */}
         <ul
@@ -93,25 +75,12 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
           ))}
         </ul>
 
-        {/* Figma 209:20954 — the paragraph bottom left (209:20807, 20 on 20),
-            the prompt bottom right; fixed to the foot of the window. */}
-        <div
-          className="fixed bottom-[9.333vh] flex items-end justify-between gap-6 font-text"
-          style={{ left: INSET, right: INSET }}
-        >
-          <RevealText
-            text={story.about}
-            bar="bg-white"
-            delay={550}
-            className="max-w-[max(26.875cqw,280px)] text-[max(1.389cqw,16px)] leading-[max(1.389cqw,16px)]"
-          />
-          <RevealText
-            text="(Scroll to explore)"
-            bar="bg-white"
-            delay={700}
-            className="shrink-0 text-[max(1.667cqw,16px)] leading-normal whitespace-nowrap"
-          />
-        </div>
+        <ProjectFoot>
+          <RevealText text={story.about} bar="bg-white" delay={550} className={ABOUT_CLASS} />
+          <div data-slide-keep className="shrink-0">
+            <ScrollPrompt still="slide" />
+          </div>
+        </ProjectFoot>
       </section>
 
       {/* Figma 209:21200 — the write-up, which rides up over the hero's fixed words. */}
@@ -120,23 +89,44 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
         className="relative flex min-h-screen flex-col gap-12 bg-canvas py-[max(8.333cqw,64px)] lg:flex-row lg:items-start lg:gap-[6.944cqw]"
         style={{ paddingInline: INSET }}
       >
-        <div className="flex flex-1 flex-col gap-[max(4.167cqw,32px)]">
+        {/* Held where it lands, at the section's top padding, while the facts
+            run on beside it; once they end, the two leave together. */}
+        <div className="flex flex-1 flex-col gap-[max(4.167cqw,32px)] lg:sticky lg:top-[max(8.333cqw,64px)]">
           <div className="flex flex-col gap-[max(1.111cqw,12px)]">
-            <div className="flex items-center gap-[max(0.88cqw,10px)]">
-              {detail.logo ? (
-                <Image
-                  src={detail.logo}
-                  alt=""
-                  width={36}
-                  height={36}
-                  className="size-[max(2.5cqw,28px)] shrink-0"
-                />
-              ) : null}
-              {/* SF Pro Display Semibold in Figma; Inter stands in for it. */}
-              <p className="font-sans text-[max(1.389cqw,16px)] leading-normal font-semibold text-[#3e3e3e]">
-                {story.name}
-              </p>
-            </div>
+            {detail.wordmark ? (
+              // At its own height on the 1440 frame (32 for most; a little
+              // more where the file leaves room for a shadow), floored at 13/16
+              // of that on a narrow window.
+              <Image
+                src={detail.wordmark.src}
+                alt={story.name}
+                width={detail.wordmark.width}
+                height={detail.wordmark.height}
+                className="w-auto self-start"
+                style={{
+                  height: `max(${((detail.wordmark.height / 1440) * 100).toFixed(3)}cqw, ${(
+                    (detail.wordmark.height * 13) /
+                    16
+                  ).toFixed(1)}px)`,
+                }}
+              />
+            ) : (
+              <div className="flex items-center gap-[max(0.88cqw,10px)]">
+                {detail.logo ? (
+                  <Image
+                    src={detail.logo}
+                    alt=""
+                    width={36}
+                    height={36}
+                    className="size-[max(2.5cqw,28px)] shrink-0"
+                  />
+                ) : null}
+                {/* SF Pro Display Semibold in Figma; Inter stands in for it. */}
+                <p className="font-sans text-[max(1.389cqw,16px)] leading-normal font-semibold text-[#3e3e3e]">
+                  {story.name}
+                </p>
+              </div>
+            )}
             {detail.headline ? (
               <h2 className="font-text text-[max(3.333cqw,30px)] leading-[1.29] text-strong capitalize">
                 {detail.headline.map((line) => (

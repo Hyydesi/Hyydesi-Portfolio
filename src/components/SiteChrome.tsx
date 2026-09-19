@@ -9,6 +9,7 @@ import { LoadingScreen } from "./LoadingScreen";
 import { MenuOverlay } from "./MenuOverlay";
 import { Nav } from "./Nav";
 import { PageTransition } from "./PageTransition";
+import { SlideLayer } from "./SlideLayer";
 
 /**
  * Nav, full-screen menu, the first-visit intro and the hand-over between
@@ -36,6 +37,7 @@ export function SiteChrome() {
       <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} />
       <PageTransition />
       <GrowLayer />
+      <SlideLayer />
       <IdleScreen />
     </>
   );

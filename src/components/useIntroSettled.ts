@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 
 /**
  * Whether a page is clear to start its own entrance: neither the first-visit
- * intro (LoadingScreen) nor the hand-over between pages (PageTransition) is
- * covering it, and the web fonts are in, so anything measured off rendered
- * text measures the real thing.
+ * intro (LoadingScreen) nor a hand-over between pages (PageTransition,
+ * GrowLayer, SlideLayer) is covering it, and the web fonts are in, so
+ * anything measured off rendered text measures the real thing.
  *
  * The intro decides whether to play from an effect of its own, so this gives
  * that a couple of frames to happen before reading the flag it sets on
@@ -30,7 +30,8 @@ export function useIntroSettled() {
     const covered = () =>
       root.dataset.intro === "playing" ||
       root.dataset.pageTransition === "playing" ||
-      root.dataset.grow === "playing";
+      root.dataset.grow === "playing" ||
+      root.dataset.slide === "playing";
 
     const check = () => {
       if (!covered()) {
@@ -44,7 +45,7 @@ export function useIntroSettled() {
       });
       observer.observe(root, {
         attributes: true,
-        attributeFilter: ["data-intro", "data-page-transition", "data-grow"],
+        attributeFilter: ["data-intro", "data-page-transition", "data-grow", "data-slide"],
       });
     };
 

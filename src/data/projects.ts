@@ -123,7 +123,7 @@ export const workProjects: WorkProject[] = [
     slug: "klever",
     title: "[KLEVER]",
     blurb:
-      "Kandle is a modular tool that streamlines the development of decentralized finance (DeFi) applications.",
+      "Klever is a modular tool that streamlines the development of decentralized finance (DeFi) applications.",
     thumb: "/assets/works/thumb-klever.webp",
     thumbTall: "/assets/works/thumb-klever-tall.webp",
     year: "2025",
@@ -248,6 +248,15 @@ export type WorkDetail = {
   body: string;
   /** The app's own mark, set beside its name above the heading. */
   logo?: string;
+  /**
+   * A mark that already spells the name out, set on its own in place of the
+   * logo and name. Sized by its height; the width follows.
+   */
+  wordmark?: { src: string; width: number; height: number };
+  /** The page's own spelling of the name, where it is longer than `name`. */
+  fullName?: string;
+  /** The page's roles, where they read differently from the Home notes. */
+  roles?: string[];
   industries?: string[];
   types?: string[];
   tools?: string[];
@@ -291,8 +300,17 @@ export const workStories: WorkStory[] = [
       "Qash is a business banking platform for crypto companies. It unifies payment, receive, earn, spend and banking access into a single self-custodial platform and replacing the fragmented toolchain of multisig wallets, centralized exchanges, spreadsheets, banking apps that crypto companies currently rely on.",
     hero: "/assets/works/hero-qash.webp",
     detail: {
-      facets: ["Product Design", "Web App", "2025", "Finance"],
+      // Figma 250:27349.
+      facets: ["Product Design", "Web App", "2025", "Fintech"],
+      headline: ["Stable coins banking for the next", "billion companies"],
       body: "Qash is a business banking platform for crypto companies. It unifies payment, receive, earn, spend and banking access into a single self-custodial platform and replacing the fragmented toolchain of multisig wallets, centralized exchanges, spreadsheets, banking apps that crypto companies currently rely on.",
+      wordmark: { src: "/assets/works/detail/qash-logo.svg", width: 87, height: 32.225 },
+      fullName: "Qash Finance",
+      roles: ["Product Designer", "Design Direction", "Graphic Designer", "UI Motion"],
+      industries: ["Fintech", "Blockchain"],
+      types: ["Product Design", "Visual Identity", "Web App", "Landing Page"],
+      tools: ["Figma", "Adobe After Effect", "Adobe Premiere Pro", "Capcut PC"],
+      backdrop: "/assets/works/detail/qash-bg.jpg",
     },
   },
   {
@@ -311,15 +329,47 @@ export const workStories: WorkStory[] = [
       "SurfCash is a mobile app that gives you a dollar balance you can actually use. Open it, scan a QR code at any local merchant, and pay in about ten seconds. The shop receives their own currency; your balance is debited in dollars. No local bank account, no foreign card roulette.",
     hero: "/assets/works/hero-surfcash.webp",
     detail: {
-      facets: ["Product Design", "Mobile App", "2024", "Finance"],
+      // Figma 250:27586.
+      facets: ["Product Design", "Mobile App", "2024", "Fintech"],
+      headline: ["SurfCash: Pay local QR codes", "without a local bank account"],
       body: "SurfCash is a mobile app that gives you a dollar balance you can actually use. Open it, scan a QR code at any local merchant, and pay in about ten seconds. The shop receives their own currency; your balance is debited in dollars. No local bank account, no foreign card roulette.",
+      wordmark: { src: "/assets/works/detail/surfcash-logo.svg", width: 140.02, height: 32 },
+      roles: ["Lead Designer", "Product Designer", "Brand Designer", "Graphic Designer", "UI Motion"],
+      industries: ["Fintech", "Blockchain"],
+      types: ["Product Design", "Visual Identity", "Mobile App", "Landing Page", "Pitchdeck"],
+      tools: ["Figma", "Claude Code", "Adobe After Effect", "Adobe Premiere Pro", "Capcut PC"],
+      // The backdrop and the hand holding the phone, flattened at Figma's placing.
+      backdrop: "/assets/works/detail/surfcash-bg.jpg",
+    },
+  },
+  {
+    slug: "klever",
+    name: "Klever Finance",
+    title: "Klever finance",
+    year: "2025",
+    roles: ["Lead Designer", "Web Designer", "Brand Designer", "Graphic Designer"],
+    about:
+      "Klever is a modular tool that streamlines the development of decentralized finance (DeFi) applications.",
+    hero: "/assets/works/hero-klever.webp",
+    detail: {
+      // Figma 251:27838.
+      facets: ["Product Design", "Branding", "2025", "Fintech"],
+      headline: ["Unified modular DeFi economy"],
+      body: "Klever is an innovative platform designed to transform knowledge management and sharing. It enables users to create, collaborate, and disseminate information easily, enhancing accessibility and engagement through interactive features. By fostering a community-driven environment, Klever empowers individuals and organizations to connect, share insights, and contribute to a collective knowledge base, promoting continuous learning and growth.",
+      wordmark: { src: "/assets/works/detail/klever-logo.svg", width: 101.644, height: 32 },
+      roles: ["Lead Designer", "Product Designer", "Brand Designer", "Graphic Designer"],
+      industries: ["Fintech", "Blockchain"],
+      types: ["Visual Identity", "Mobile App", "Landing Page", "Pitchdeck"],
+      tools: ["Figma", "Adobe After Effect", "Adobe Illustrator"],
+      // The backdrop, the Studio Display and its screen, flattened at Figma's placing.
+      backdrop: "/assets/works/detail/klever-bg.jpg",
     },
   },
   {
     slug: "newpay-finance",
     name: "NewPay",
     title: "NewPay",
-    year: "2024",
+    year: "2025",
     roles: [
       "Lead Designer",
       "Product Designer",
@@ -331,22 +381,24 @@ export const workStories: WorkStory[] = [
       "NewPay is the USDT Card for the Web3 World USDT-powered virtual/physical card for Web3\u2014spend crypto globally.",
     hero: "/assets/works/hero-newpay.webp",
     detail: {
-      facets: ["Product Design", "Mobile App", "2024", "Finance"],
-      body: "NewPay is the USDT Card for the Web3 World USDT-powered virtual/physical card for Web3—spend crypto globally.",
-    },
-  },
-  {
-    slug: "klever",
-    name: "Klever Finance",
-    title: "Klever finance",
-    year: "2025",
-    roles: ["Lead Designer", "Web Designer", "Brand Designer", "Graphic Designer"],
-    about:
-      "Kandle is a modular tool that streamlines the development of decentralized finance (DeFi) applications.",
-    hero: "/assets/works/hero-klever.webp",
-    detail: {
-      facets: ["Branding", "Website", "2025", "Finance"],
-      body: "Kandle is a modular tool that streamlines the development of decentralized finance (DeFi) applications.",
+      // Figma 251:28028.
+      facets: ["Product Design", "Mobile App", "2025", "Fintech"],
+      headline: ["Turning digital assets into real-", "world spending"],
+      body: "NewPay is the USDT card for Web3 World USDT, powered virtual/physical card for Web3 spend crypto globally. NewPay isn’t just building another payment channel — it’s creating a simpler, more direct, and more controlled way to use digital assets. USDT is no longer locked inside exchanges — it moves into daily spending, subscriptions, and global payments with ease.",
+      // 34 tall: the file's shadow under the 32 mark.
+      wordmark: { src: "/assets/works/detail/newpay-logo.svg", width: 155.833, height: 34 },
+      industries: ["Fintech", "Blockchain"],
+      types: [
+        "Product Design",
+        "Visual Identity",
+        "Mobile App",
+        "Website",
+        "Visa/MasterCard Design",
+        "Pitchdeck",
+      ],
+      tools: ["Figma", "Adobe After Effect", "Adobe Illustrator", "Jitter", "CapCut PC"],
+      // The backdrop, the phone and the cards on its screen, as Figma renders them at 2×.
+      backdrop: "/assets/works/detail/newpay-bg.jpg",
     },
   },
 ];
@@ -362,8 +414,8 @@ export const workNames = [
   "Echo Verse",
   "Qash",
   "SurfCash",
-  "NewPay",
   "Klever Finance",
+  "NewPay",
   "G-Club",
   "Gear Runner",
   "Scaffold Stylus",

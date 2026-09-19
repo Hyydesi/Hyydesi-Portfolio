@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { BlockReveal } from "./BlockReveal";
 import { useInView } from "./useInView";
 import { useIntroSettled } from "./useIntroSettled";
@@ -18,6 +18,24 @@ import { useIntroSettled } from "./useIntroSettled";
 
 type TextTag = "p" | "h1" | "h2" | "span" | "li" | "dt" | "dd";
 
+/**
+ * A piece that skips its entrance and is simply there: always (`true`), or
+ * only on a page that has just slid in from another project (`"slide"`),
+ * where the slide kept the piece on screen the whole way and an entrance
+ * would make it appear twice.
+ */
+export type Still = boolean | "slide";
+
+function useStill(still: Still | undefined) {
+  const [slid] = useState(
+    () =>
+      still === "slide" &&
+      typeof document !== "undefined" &&
+      document.documentElement.dataset.slide === "playing",
+  );
+  return still === true || slid;
+}
+
 export function RevealText({
   text,
   as = "p",
@@ -25,6 +43,7 @@ export function RevealText({
   style,
   delay = 0,
   bar = "bg-navy",
+  still,
 }: {
   text: string;
   as?: TextTag;
@@ -33,15 +52,21 @@ export function RevealText({
   delay?: number;
   /** The bar's colour — white over a picture, where navy would vanish. */
   bar?: string;
+  still?: Still;
 }) {
   const [ref, inView] = useInView<HTMLParagraphElement>();
   const settled = useIntroSettled();
+  const isStill = useStill(still);
   // Every tag in the union takes the same props; one stands in for the rest.
   const Tag = as as "p";
 
   return (
     <Tag ref={ref} className={className} style={style}>
-      <BlockReveal text={text} play={inView && settled} delay={delay} barClassName={bar} />
+      {isStill ? (
+        text
+      ) : (
+        <BlockReveal text={text} play={inView && settled} delay={delay} barClassName={bar} />
+      )}
     </Tag>
   );
 }
@@ -54,15 +79,26 @@ export function RevealBlock({
   className,
   style,
   delay = 0,
+  still,
 }: {
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
   delay?: number;
+  still?: Still;
 }) {
   const [ref, inView] = useInView<HTMLDivElement>();
   const settled = useIntroSettled();
+  const isStill = useStill(still);
   const play = inView && settled;
+
+  if (isStill) {
+    return (
+      <div ref={ref} className={className} style={style}>
+        <div className="size-full">{children}</div>
+      </div>
+    );
+  }
 
   return (
     <div

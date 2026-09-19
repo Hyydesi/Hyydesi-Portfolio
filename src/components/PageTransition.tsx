@@ -73,6 +73,8 @@ export function PageTransition() {
       const link = e.target instanceof Element ? e.target.closest("a") : null;
       if (!link || !link.href) return;
       if ((link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+      // A project's strip slides between projects instead (see SlideLayer).
+      if (link.hasAttribute("data-slide")) return;
       const url = new URL(link.href, window.location.href);
       if (url.origin !== window.location.origin) return;
       if (url.pathname === window.location.pathname) return;
