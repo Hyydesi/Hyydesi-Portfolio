@@ -38,7 +38,7 @@ export function Nav({
   return (
     <header
       data-site-nav
-      className={`intro-fade fixed top-0 left-0 z-40 flex w-full items-start justify-between gap-8 p-4 ${
+      className={`intro-rise fixed top-0 left-0 z-40 flex w-full items-start justify-between gap-8 p-4 ${
         tucked ? "pointer-events-none" : ""
       }`}
     >

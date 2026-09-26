@@ -8,6 +8,10 @@
   --color-line: #ececec;
   --color-canvas: #f0f0f0;
   --color-navy: #321ae0;
+  /* The rules across the home page, and the ground behind its portrait. */
+  --color-rule: #d9d9d9;
+  --color-azure: #335cff;
+  --color-tag: #d4d4d4;
 
   /* Figma "text/*" variables — the label/heading ramp on Home and Menu. */
   --color-strong: #1c1c1c;
@@ -25,19 +29,16 @@
 :root {
   color-scheme: light;
 
-  /* The lettering is the one element the intro and the home page share, so
-     both place it from these. The intro shows it a ninth larger and settles to
-     this size — the "100% down to 90%" of the handoff — and because both
-     screens use a 1440/750 stage anchored to the top of the viewport, the two
-     coincide exactly at any width and the crossfade gives nothing away.
-     Resize the home lettering here. */
+  /* Where the loading screen places its lettering on the 1440/750 stage. It
+     is shown a ninth larger than this box (`introScale`), which lands it on
+     Figma's 273:29198. */
   --lettering-left: 37.083%;
   --lettering-top: 25.6%;
   --lettering-width: 25.833%;
   --lettering-height: 36.267%;
 }
 
-/* Inert below `lg`, where the hero stacks in flow and the wrapper sizes it. */
+/* Inert below `lg`, where the loading screen centres the lettering itself. */
 .lettering-slot {
   width: 100%;
   height: 100%;
@@ -87,22 +88,73 @@ body {
   display: none;
 }
 
-/* Everything on the home page except the lettering waits behind the intro and
-   then eases in. The default is visible, so a repeat visit — where the intro
-   never mounts — needs no JavaScript to look right; `data-intro` is set only
-   while it plays, under the backdrop, and removed on handover. */
-.intro-fade {
-  transition:
-    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
-    translate 900ms cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: var(--intro-delay, 0ms);
+/* The intro hands over by the page rising up over it from the bottom edge
+   (Figma 273:29242), the nav riding on top of it. While the intro plays the
+   page waits a whole screen down, under the backdrop; on `rising` it slides
+   home while the intro's own bottom edge is drawn up at the same rate, so the
+   two meet along one line. The default is untouched, so a repeat visit —
+   where the intro never mounts — needs no JavaScript to look right.
+
+   Nothing is left behind once it is over: `data-intro` comes off, and with it
+   the translate. Any translate other than `none` would make the page wrapper
+   the containing block for everything fixed inside it. */
+:root {
+  --intro-rise-duration: 1100ms;
+  --intro-rise-ease: cubic-bezier(0.76, 0, 0.24, 1);
 }
 
-[data-intro="playing"] .intro-fade {
+[data-intro="playing"] .intro-rise {
+  translate: 0 100vh;
+}
+
+[data-intro="rising"] .intro-rise {
+  translate: 0 0;
+  transition: translate var(--intro-rise-duration) var(--intro-rise-ease);
+}
+
+/* Type that writes itself on (TypeOn), one character at a time, the one
+   being added held lighter for a beat. Every character is in place from the
+   start and only shown, so nothing reflows. It waits for `data-typing` on an
+   ancestor; `--enter` there shifts every delay under it at once. */
+.type-char {
   opacity: 0;
-  translate: 0 14px;
-  transition-duration: 0ms;
-  transition-delay: 0ms;
+}
+
+[data-typing] .type-char {
+  animation-name: type-char;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@keyframes type-char {
+  0% {
+    opacity: 0;
+  }
+  0.01%,
+  50% {
+    opacity: 0.35;
+  }
+  50.01%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* The home portrait and its labels come up under a mask the way the rails do
+   (`rail-mask`, below), the picture climbing into it. Held shut until the
+   page is clear to enter. */
+.enter-mask {
+  clip-path: inset(100% 0 0 0);
+}
+
+[data-typing] .enter-mask {
+  animation: rail-mask 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--enter, 0ms) + var(--mask-at, 0ms));
+}
+
+[data-typing] .enter-rise {
+  animation: plate-rise 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--enter, 0ms) + var(--mask-at, 0ms));
 }
 
 /* The nav's audio-lines mark. The reference morphs each bar between two
@@ -211,15 +263,6 @@ body {
   animation-name: settle-in;
   animation-fill-mode: forwards;
   animation-timing-function: linear;
-}
-
-/* The dial behind the discipline list turns for as long as it is on screen.
-   Authored here rather than reached for as `animate-spin`, whose keyframes
-   Tailwind only emits for its own named animation. */
-@keyframes o-rotate {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

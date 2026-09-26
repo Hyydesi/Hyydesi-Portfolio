@@ -1,24 +1,24 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ScrollRevealText } from "@/components/ScrollRevealText";
 import { TypedLines } from "@/components/TypedLines";
+import { HomeHero, PORTRAIT_LEFT, PORTRAIT_TRAVEL } from "@/components/sections/HomeHero";
 import { HEAD_IN, WorksReveal } from "@/components/sections/WorksReveal";
-import { about, aboutWords, disciplines } from "@/data/site";
+import { about, aboutWords } from "@/data/site";
 
 /**
- * Home, as one pinned sequence (Figma 156:13821 → 164:12875).
+ * Home, as one pinned sequence (Figma 272:28426 → 273:29050 → 164:12875).
  *
  * The stage holds still while the scrollbar runs down a tall empty track, and
  * everything on screen is driven from how far down that track we are:
  *
- *   1. the hero lettering zooms in until the ink fills the frame, and clears
- *   2. the stage sits empty for a beat
- *   3. the About copy rises through it from below, rails typing either side
- *   4. a closed `[]` settles in the middle and opens on the first discipline,
- *      the rest spreading out beneath it
- *   5. the navy bar holds still while the list rides up through it, each name
- *      taking the last one's place, and then the brackets close again
+ *   1. the home frame runs sideways: the copy leaves to the left and the
+ *      portrait trails it, then goes too
+ *   2. the About copy rises through the frame from below as the portrait
+ *      leaves, rails typing either side
+ *   3. a closed `[]` settles in the middle and opens out into the frame
+ *      around the works
  *
  * Every layer is positioned as a percentage of the same 1440×750 stage the
  * hero and the loading screen use, and type is sized in `cqw`, so the whole
@@ -30,41 +30,45 @@ import { about, aboutWords, disciplines } from "@/data/site";
  */
 
 /**
- * Scroll length of the pinned sequence. The works column needs four block
- * heights of travel at the end of it, so the track is longer than the acts
- * before it would need — and every boundary below is scaled by the same ratio,
- * which leaves each of those acts exactly as many pixels of scroll as it had.
+ * Scroll length of the pinned sequence, in `vh` of scrolling. The stage is
+ * pinned for all but the last viewport of the track, so the track is one
+ * viewport longer than this.
  */
-const TRACK_VH = 1500;
+const SCROLL_VH = 1183.5;
+const TRACK_VH = SCROLL_VH + 100;
 
-/** Phase boundaries as a fraction of the track. */
-const ZOOM_IN = [0.0, 0.0739] as const;
-const HERO_FADE = [0.0493, 0.0756] as const;
+/** A phase, given in `vh` of scrolling, as a fraction of the sequence. */
+const span = (from: number, to: number) => [from / SCROLL_VH, to / SCROLL_VH] as const;
+
 /**
- * The copy sets off while the ink is still clearing, so it is already climbing
- * into frame as the hero goes. Waiting for the frame to empty first left a
- * stretch of blank canvas with nothing to say anything was coming.
+ * The home frame's sideways run. The rule under the nav stays put for it and
+ * only goes once the portrait is on its way out.
  */
-const RAILS_IN = [0.0493, 0.0862] as const;
-const TEXT_RISE = [0.0394, 0.2875] as const;
-const BRACKETS_IN = [0.2875, 0.3204] as const;
-const OPEN = [0.3204, 0.3614] as const;
-const CAROUSEL = [0.3614, 0.4436] as const;
-/** The bar draws in to its own middle and goes… */
-const BAR_CLOSE = [0.4436, 0.4723] as const;
-/** …and only then do the brackets come back together, by now in ink. */
-const BRACKET_CLOSE = [0.4723, 0.5011] as const;
+const RUN_VH = 220;
+const RUN = span(0, RUN_VH);
+const RULE_OUT = span(160, RUN_VH);
 /**
- * A beat on the bare `[]`, and then it becomes the frame around the works:
- * the two halves travel apart, grow, and turn to sand, with the cascade
- * fanning in behind them before they have finished.
+ * The About copy sets off the moment the portrait reaches the left edge
+ * (Figma 273:28925) — the point where it is on its own — so the copy is
+ * climbing into the space it leaves while it goes. The rails wait for the
+ * portrait to be clear of the left one.
  */
-const WORKS_OPEN = [0.5216, 0.5914] as const;
-const WORKS_IN = [0.5586, 0.6407] as const;
+const ABOUT_VH = RUN_VH * (PORTRAIT_LEFT / PORTRAIT_TRAVEL);
+const TEXT_RISE = span(ABOUT_VH, ABOUT_VH + 347.5);
+const RAILS_IN = span(RUN_VH, RUN_VH + 40);
+/** As the copy clears the top, a closed `[]` settles in the middle… */
+const BRACKETS_IN = span(439.5, 485.5);
+/**
+ * …and after a beat on it, becomes the frame around the works: the two halves
+ * travel apart, grow, and turn to sand, with the cascade fanning in behind
+ * them before they have finished.
+ */
+const WORKS_OPEN = span(513.5, 611.5);
+const WORKS_IN = span(565.5, 680.5);
 /** And then the run gives way to the first project at full size… */
-const STORY_IN = [0.6736, 0.75] as const;
+const STORY_IN = span(726.5, 833.5);
 /** …and the column rides up through the rest of them, settling at the end. */
-const COLUMN = [0.75, 0.985] as const;
+const COLUMN = span(833.5, 1162.5);
 
 /**
  * The card growing into the first project is the one beat the reader is not
@@ -83,8 +87,6 @@ const LOCK_MS = 1200;
 /** However badly a frame is missed, the page is never held longer than this. */
 const LOCK_CEILING = 2500;
 
-/** How far the lettering is pushed before the ink covers the frame. */
-const MAX_ZOOM = 26;
 /**
  * Height of the copy block, in `cqw`. Every size in it is set in `cqw`, so its
  * height is a fixed multiple of the stage width rather than something that has
@@ -96,14 +98,8 @@ const MAX_ZOOM = 26;
  */
 const COPY_CQW = 26;
 
-/**
- * Stage geometry, as percentages of the 1440×750 frame. The rails and the bar
- * are placed from the same numbers that decide which rail rows the bar covers,
- * so the two can't drift apart.
- */
+/** The rails, as percentages of the 1440×750 frame. */
 const RAIL_TOP = 23.333; //  y 175
-const RAIL_STEP = 3.333; //  25 between rows
-const RAIL_TEXT = 2.8; //    21 tall
 const RAIL_LEFT = 1.111; //  x 16
 const RAIL_WIDTH = 13.194; // 190 wide
 /**
@@ -111,84 +107,13 @@ const RAIL_WIDTH = 13.194; // 190 wide
  * over this long while a mask cut to its resting box opens upward over it.
  * How far below it starts lives in the `rail-rise` keyframes in globals.css.
  */
-const RISE_MS = 1800;
+const RISE_MS = 900;
 const RISE_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-/**
- * The dial (Figma 165:13151), pulled the 8px onto true centre that the Figma
- * frame is off by. Everything below hangs off its middle, so the bar and the
- * list stay concentric with it.
- */
-const DIAL_LEFT = 29.167;
-const DIAL_TOP = 15.067;
-const DIAL_WIDTH = 41.667; //  600 over 1440
-const DIAL_HEIGHT = 80; //     600 over 750
-const DIAL_MIDDLE = DIAL_TOP + DIAL_HEIGHT / 2;
-
-const BAR_HEIGHT = 11.733; //  88 tall
-const BAR_TOP = DIAL_MIDDLE - BAR_HEIGHT / 2;
-
-/** One row of the list — 64 tall, as a share of the stage's height… */
-const LIST_ROW = 8.533;
-/** …and the same row and the gap below it, as a share of the stage's width. */
-const LIST_ROW_CQW = 4.444;
-const LIST_GAP_CQW = 2.361;
-const LIST_STEP_CQW = LIST_ROW_CQW + LIST_GAP_CQW;
-/** Puts the name on the bar, and so on the middle of the dial. */
-const LIST_TOP = DIAL_MIDDLE - LIST_ROW / 2;
-
-/**
- * The list never leaves the dial: it is four 64px rows and three 12px gaps,
- * so whichever name is on the bar, the block reaches at most 260px above or
- * below the middle — inside the dial's 300px radius.
- */
-
-/**
- * The list is read off a convex mirror. Barrel distortion is radial, so it is
- * strongest furthest from the middle and nothing at all in it — the name on
- * the bar is the one place the surface is flat, which is why it is left
- * straight and only the names around it bend.
- *
- * Per row, per step away from the bar: how far the ends of a line ride up
- * around the bulge, how much a character leans, how much the row shrinks, and
- * how much the row is drawn back toward the middle as the surface turns away.
- */
-const BULGE_CQW = 0.7;
-const LEAN_DEG = 1.2;
-const ROW_SHRINK = 0.08;
-const ROW_PULL_CQW = 0.3;
-/** Where the nearest unfocused name sits, and what each row past it keeps. */
-const GREY_OPACITY = 0.5;
-const ROW_FALLOFF = 0.62;
-
-/**
- * The list is set in caps, which have no descenders, so their ink sits high in
- * the line box and a row centred by its box reads as sitting above the bar.
- * Dropping the list by this much puts the ink itself on the middle instead.
- *
- * It is a fixed share of the type size, not a number found by eye: with the
- * face's own ascent and descent, the gap between the box's middle and the
- * ink's middle works out at 0.1168 of the font size, and the font size here is
- * 5.556cqw.
- */
-const CAPS_DROP_CQW = 0.649;
-
-/** Share of each step spent holding still before moving on to the next. */
-const STEP_HOLD = 0.65;
-
 const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
 /** Progress through `[a, b]`, clamped flat outside it. */
 const at = (p: number, [a, b]: readonly [number, number]) => clamp01((p - a) / (b - a));
-const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
-/** Spreads `t` over `steps` integer stops, waiting at each before travelling. */
-function stepped(t: number, steps: number) {
-  const raw = t * steps;
-  const index = Math.min(Math.floor(raw), steps - 1);
-  const within = raw - index;
-  return index + clamp01((within - STEP_HOLD) / (1 - STEP_HOLD));
-}
-
-export function HomeNarrative({ hero }: { hero: ReactNode }) {
+export function HomeNarrative() {
   const trackRef = useRef<HTMLDivElement>(null);
   const [p, setP] = useState(0);
 
@@ -197,8 +122,8 @@ export function HomeNarrative({ hero }: { hero: ReactNode }) {
     if (!el) return;
 
     // Matches the `lg` breakpoint the pinned layers are gated on. Below it the
-    // track is just the hero in flow, and reading scroll against it would zoom
-    // the hero on a phone.
+    // track is just the hero in flow, and reading scroll against it would run
+    // the hero sideways on a phone.
     const stage = window.matchMedia("(min-width: 64rem)");
 
     // Someone who has asked for less movement is never taken for a ride: the
@@ -309,31 +234,8 @@ export function HomeNarrative({ hero }: { hero: ReactNode }) {
     };
   }, []);
 
-  const zoom = mix(1, MAX_ZOOM, at(p, ZOOM_IN));
-  const heroOut = at(p, HERO_FADE);
   const rise = at(p, TEXT_RISE);
-  const bracketsIn = at(p, BRACKETS_IN);
-  const opened = at(p, OPEN);
-  /** The bar's vertical collapse at the end: 0 full height, 1 gone. */
-  const barGone = at(p, BAR_CLOSE);
-  /** The brackets stay wide until the bar has left, then come together. */
-  const nameOpen = clamp01(opened - at(p, BRACKET_CLOSE));
-  // How far the list has ridden up, in rows. Each name rests on the bar for
-  // most of its turn and then travels in the last third, rather than drifting
-  // the whole way — otherwise a name wears the brackets while visibly sliding
-  // off the bar they belong to.
-  const slide = stepped(at(p, CAROUSEL), disciplines.length - 1);
-
-  // The bar grows from the centre outwards, so it only reaches the rails at
-  // the very end of the opening — which is exactly when they should flip.
-  const barAtRails = opened * 50 >= 50 - RAIL_LEFT;
-
   const travel = at(p, WORKS_OPEN);
-  // The works brackets open from an exact copy of the closed `[]`, so the two
-  // are swapped outright rather than crossfaded: at `travel` 0 they are the
-  // same glyphs in the same place, and fading between them over any distance
-  // at all would only show the works pair ghosting away from the list's.
-  const handOver = travel > 0 ? 1 : 0;
 
   return (
     <>
@@ -343,29 +245,15 @@ export function HomeNarrative({ hero }: { hero: ReactNode }) {
         style={{ ["--track" as string]: `${TRACK_VH}vh` }}
       >
         <div className="lg:sticky lg:top-0 lg:h-screen lg:overflow-hidden">
-          {/* The hero, on the stage it already builds for itself. The origin is
-              the centre of the lettering box, so the push goes into the ink
-              rather than the middle of the frame. */}
-          <div
-            className="lg:absolute lg:inset-x-0 lg:top-0"
-            style={{
-              transform: `scale(${zoom})`,
-              transformOrigin: "50% 43.733%",
-              opacity: 1 - heroOut,
-            }}
-          >
-            {hero}
+          {/* The home frame, filling the window rather than the stage. */}
+          <div className="lg:absolute lg:inset-0">
+            <HomeHero shift={at(p, RUN)} ruleOut={at(p, RULE_OUT)} />
           </div>
 
           <div className="absolute inset-x-0 top-0 hidden aspect-[1440/750] w-full [container-type:inline-size] lg:block">
-            {/* The rails belong to the About and discipline acts; the works
-                frame has no room for them. */}
-            <Rails
-              show={at(p, RAILS_IN) > 0}
-              fade={1 - travel}
-              onBar={barAtRails}
-              shrink={barGone}
-            />
+            {/* The rails belong to the About act; the works frame has no
+                room for them. */}
+            <Rails show={at(p, RAILS_IN) > 0} fade={1 - travel} />
 
             {/* The copy travels the full height of the frame rather than
                 sitting in it, so the whole paragraph is read on the way past
@@ -388,18 +276,10 @@ export function HomeNarrative({ hero }: { hero: ReactNode }) {
               </div>
             </div>
 
-            <Disciplines
-              reveal={bracketsIn * (1 - handOver)}
-              opened={opened}
-              barGone={barGone}
-              nameOpen={nameOpen}
-              slide={slide}
-            />
-
             <WorksReveal
               travel={travel}
               reveal={at(p, WORKS_IN)}
-              show={handOver}
+              show={at(p, BRACKETS_IN)}
               story={at(p, STORY_IN)}
               column={at(p, COLUMN)}
             />
@@ -425,40 +305,13 @@ function stagger(word: string) {
 }
 
 /**
- * Whether row `i` of a rail still sits within the band the navy bar occupies.
- * `shrink` is the bar's closing collapse, so as it draws in to its own middle
- * the outermost rows hand their white back first.
- */
-function coveredByBar(i: number, shrink: number) {
-  const centre = RAIL_TOP + i * RAIL_STEP + RAIL_TEXT / 2;
-  const middle = BAR_TOP + BAR_HEIGHT / 2;
-  const reach = (BAR_HEIGHT / 2) * (1 - shrink);
-  return centre >= middle - reach && centre <= middle + reach;
-}
-
-/**
  * The word rails either side of the stage. They hold still for the whole
  * sequence — the middle is the only thing that moves — and each word runs the
  * hero's type/erase cycle on its own clock: the offsets scatter the starts,
  * and because the cycle length follows the word's length they keep drifting
  * apart instead of resynchronising.
- *
- * The rows the bar runs through are flipped to white. That is decided per row
- * rather than by clipping a second white copy of the rail: two copies would
- * each be running their own timers and would sooner or later fall out of step
- * with one another mid-word.
  */
-function Rails({
-  show,
-  fade,
-  onBar,
-  shrink,
-}: {
-  show: boolean;
-  fade: number;
-  onBar: boolean;
-  shrink: number;
-}) {
+function Rails({ show, fade }: { show: boolean; fade: number }) {
   // The first time the rails come up, the whole cluster starts low and rises
   // into place while a mask cut to its resting box opens upward over it, so
   // the words surface from the bottom edge as the column climbs. It plays
@@ -479,20 +332,11 @@ function Rails({
 
   return (
     <div aria-hidden style={{ opacity: show ? fade : 0 }}>
-      <Rail
-        className="text-left"
-        left={RAIL_LEFT}
-        offset={0}
-        onBar={onBar}
-        shrink={shrink}
-        phase={phase}
-      />
+      <Rail className="text-left" left={RAIL_LEFT} offset={0} phase={phase} />
       <Rail
         className="text-right"
         left={100 - RAIL_LEFT - RAIL_WIDTH}
         offset={1500}
-        onBar={onBar}
-        shrink={shrink}
         phase={phase}
       />
     </div>
@@ -505,15 +349,11 @@ function Rail({
   className,
   left,
   offset,
-  onBar,
-  shrink,
   phase,
 }: {
   className: string;
   left: number;
   offset: number;
-  onBar: boolean;
-  shrink: number;
   phase: RailPhase;
 }) {
   return (
@@ -539,7 +379,7 @@ function Rail({
             : undefined
         }
       >
-        {aboutWords.map((word, i) =>
+        {aboutWords.map((word) =>
           phase === "settled" ? (
             // Once in place, each word picks up the type/erase cycle from
             // full, so the handover shows nothing.
@@ -548,7 +388,7 @@ function Rail({
               lines={[word]}
               delay={offset + stagger(word)}
               startFull
-              lineClassName={onBar && coveredByBar(i, shrink) ? "text-white" : "text-navy"}
+              lineClassName="text-navy"
             />
           ) : (
             <p key={word} className="text-navy">
@@ -558,205 +398,6 @@ function Rail({
         )}
       </div>
     </div>
-  );
-}
-
-/**
- * The `[]` and the list it opens onto.
- *
- * Closed, the two brackets sit together in the middle of the stage. Opening
- * widens the grid column between them from nothing to the width of the name,
- * so the gap is measured from the text actually rendered rather than a width
- * hard-coded from Figma. The rest of the list spreads out below at the same
- * time.
- *
- * After that the bar never moves: `slide` rides the list up through it a row
- * at a time, so each name in turn lands between the brackets.
- */
-function Disciplines({
-  reveal,
-  opened,
-  barGone,
-  nameOpen,
-  slide,
-}: {
-  reveal: number;
-  opened: number;
-  barGone: number;
-  nameOpen: number;
-  slide: number;
-}) {
-  const active = Math.round(slide);
-  /** Everything that belongs to the bar leaves with it. */
-  const withBar = opened * (1 - barGone);
-
-  // The layer spans the stage and is invisible for most of the sequence, so
-  // without `pointer-events-none` it would swallow selection of the copy
-  // passing underneath it.
-  return (
-    <div className="pointer-events-none absolute inset-0" style={{ opacity: reveal }}>
-      <img
-        alt=""
-        src="/assets/o-rotate.png"
-        className="absolute animate-[o-rotate_44s_linear_infinite]"
-        style={{
-          top: `${DIAL_TOP}%`,
-          left: `${DIAL_LEFT}%`,
-          width: `${DIAL_WIDTH}%`,
-          height: `${DIAL_HEIGHT}%`,
-          opacity: withBar,
-        }}
-      />
-
-      {/* Grows sideways on the way in, and on the way out draws in to its own
-          middle instead — the brackets are left behind on bare canvas, which
-          is why they have to be in ink by the time it has gone. */}
-      <div
-        className="absolute inset-x-0 bg-navy"
-        style={{
-          top: `${BAR_TOP}%`,
-          height: `${BAR_HEIGHT}%`,
-          transform: `scaleX(${opened}) scaleY(${1 - barGone})`,
-        }}
-      />
-
-      {/* Sized by its own content rather than Figma's 419px column: that width
-          belongs to Bebas Neue, which the site doesn't carry, and Unica77 is
-          wider — a fixed column would wrap the list and clip the name between
-          the brackets. Uppercase is explicit here because Unica77 has a
-          lowercase, where the caps-only display face did not. */}
-      <div
-        // Spans the stage rather than being centred from `left: 50%`: an
-        // absolutely placed box is sized shrink-to-fit, and from the halfway
-        // mark that caps it at half the stage — narrower than the widest name,
-        // which is what was shaving the first and last glyph.
-        className="absolute inset-x-0 flex flex-col items-center text-center font-text leading-[4.444cqw] whitespace-nowrap uppercase"
-        style={{
-          gap: `${LIST_GAP_CQW}cqw`,
-          top: `${LIST_TOP}%`,
-          transform: `translateY(${CAPS_DROP_CQW - slide * LIST_STEP_CQW}cqw)`,
-        }}
-      >
-        {disciplines.map((name, i) =>
-          i === active ? (
-            <div
-              key={name}
-              className="flex items-center text-[5.556cqw]"
-              // Black while the bar isn't behind it — on the bare `[]` either
-              // side of the sequence, white text would be invisible. The bar
-              // grows from the centre, so it reaches the brackets almost at
-              // once and the handover is over before it can be noticed.
-              style={{
-                color: `color-mix(in srgb, #fff ${clamp01(withBar / 0.12) * 100}%, var(--color-ink))`,
-              }}
-            >
-              <span>[</span>
-              {/* `0fr` collapses the column to nothing; `1fr` gives it the
-                  name's own width, so the brackets meet in the middle. */}
-              <div
-                className="grid"
-                style={{
-                  gridTemplateColumns: `${nameOpen}fr`,
-                  paddingInline: `${nameOpen * 0.6}cqw`,
-                }}
-              >
-                {/* The name is set larger than the row's line box, so the
-                    padding lifts the clip edges off its ascenders and
-                    descenders and the negative margin takes that back out of
-                    the layout, leaving the row its Figma height.
-
-                    It is laid out twice on purpose. An overflow box anchors
-                    its content at the start edge — `text-center` doesn't
-                    survive the overflow — so a single copy would be eaten
-                    from the right only. Instead the invisible copy gives the
-                    `fr` track a width to close over, and the visible one is
-                    centred on whatever is left of it, so the mask closes in
-                    from both ends at once. */}
-                <span className="relative -my-[2cqw] block overflow-hidden py-[2cqw]">
-                  {/* The side padding leaves the open window a few pixels
-                      wider than the text, so a glyph that paints past the
-                      advance width this copy measures still has room. */}
-                  <span aria-hidden className="invisible px-[0.4cqw]">
-                    {name}
-                  </span>
-                  <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                    {name}
-                  </span>
-                </span>
-              </div>
-              <span>]</span>
-            </div>
-          ) : (
-            <p
-              key={name}
-              // Set smaller than the name on the bar — and than Figma's 64 —
-              // so the stack reads as one focused name among quieter ones and
-              // sits comfortably inside the dial.
-              className="text-[3.611cqw] text-faint"
-              style={{
-                // Each row keeps a fraction of the one before it, so the fall
-                // away from the bar compounds instead of stepping evenly —
-                // which is what the surface turning away actually looks like.
-                opacity:
-                  withBar * GREY_OPACITY * ROW_FALLOFF ** (Math.abs(i - active) - 1),
-                // The spread only bites while the list is opening; `opened` is
-                // 1 for the whole carousel, which leaves the rows where they
-                // belong. The pull is the surface turning away underneath them.
-                transform: [
-                  `translateY(${mix(-3, 0, opened) - Math.sign(i - active) * ROW_PULL_CQW * (i - active) ** 2}cqw)`,
-                  `scale(${1 - ROW_SHRINK * Math.abs(i - active)})`,
-                ].join(" "),
-              }}
-            >
-              <Curved name={name} depth={i - active} />
-            </p>
-          ),
-        )}
-      </div>
-    </div>
-  );
-}
-
-/**
- * One name, bent around the mirror. `depth` is how many rows it sits from the
- * bar, signed — rows below bow down through their middle and rows above bow
- * up, which is the way a bulge throws a straight line either side of its axis.
- *
- * The lift goes with the square of a character's distance from the middle of
- * the word, so the curve is a parabola rather than a tilt, and the characters
- * keep their own advance widths: the transforms are painted on afterwards and
- * the line still measures the same, so nothing reflows as the list rides up.
- *
- * The space between the words is a non-breaking one, and has to stay that way
- * — a plain space is trimmed away when it is the whole content of an
- * inline-block, which would run the two words together.
- */
-function Curved({ name, depth }: { name: string; depth: number }) {
-  if (depth === 0) return <>{name}</>;
-
-  const chars = [...name];
-  const middle = (chars.length - 1) / 2;
-
-  return (
-    <>
-      {chars.map((ch, i) => {
-        const u = middle === 0 ? 0 : (i - middle) / middle;
-        return (
-          <span
-            key={i}
-            className="inline-block"
-            style={{
-              transform: [
-                `translateY(${-BULGE_CQW * u * u * depth}cqw)`,
-                `rotate(${LEAN_DEG * u * depth}deg)`,
-              ].join(" "),
-            }}
-          >
-            {ch === " " ? " " : ch}
-          </span>
-        );
-      })}
-    </>
   );
 }
 
@@ -779,19 +420,6 @@ function FlowFallback() {
           <li key={word}>{word}</li>
         ))}
       </ul>
-
-      <div className="mt-12 font-text leading-[1.1] uppercase">
-        {disciplines.map((name, i) => (
-          <p
-            key={name}
-            className={
-              i === 0 ? "bg-navy text-[28px] text-white" : "text-[24px] text-faint"
-            }
-          >
-            {i === 0 ? `[ ${name} ]` : name}
-          </p>
-        ))}
-      </div>
     </div>
   );
 }

@@ -42,8 +42,7 @@ const polestar = localFont({
   display: "swap",
 });
 
-// The text face on the About stage, and the discipline list the brackets open
-// onto — both set in Unica77 LL in Figma.
+// The text face on the About stage — set in Unica77 LL in Figma.
 const unica = localFont({
   src: [{ path: "../fonts/unica77-ll.woff2" }, { path: "../fonts/unica77-ll.woff" }],
   variable: "--font-unica",
@@ -68,7 +67,9 @@ export default function RootLayout({
     >
       <body className="bg-canvas font-mono antialiased">
         <SiteChrome />
-        <div className="w-full">{children}</div>
+        {/* `intro-rise`: the page waits a screen down while the intro plays,
+            then slides up over it — see globals.css. */}
+        <div className="intro-rise w-full">{children}</div>
       </body>
     </html>
   );

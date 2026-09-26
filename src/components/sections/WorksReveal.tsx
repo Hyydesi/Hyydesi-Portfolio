@@ -12,10 +12,10 @@ import { workCards, workNames, workStories } from "@/data/projects";
  * Home-Works (Figma 171:13157) and the projects it opens onto
  * (175:10187 → 184:18746).
  *
- * The pair of brackets is the hinge between the acts. It arrives as the bare
- * black `[]` the discipline list closed down to, then travels apart on a
- * diagonal, grows to the size Figma draws it at, and turns from ink to sand,
- * ending as the frame around the works. The cascade fans in behind it.
+ * The pair of brackets is the hinge between the acts. It arrives as a bare
+ * black `[]` in the middle of the stage as the About copy clears, then travels
+ * apart on a diagonal, grows to the size Figma draws it at, and turns from ink
+ * to sand, ending as the frame around the works. The cascade fans in behind it.
  *
  * Scrolling on hands over once more: the cascade clears, the brackets go with
  * it, and the lead card flies out of its place in the run to become the first
@@ -25,16 +25,11 @@ import { workCards, workNames, workStories } from "@/data/projects";
  * built. The notes down the left and the highlight in the roll call follow
  * whichever project the column has brought to the top.
  *
- * The brackets are the same glyphs the list used, not the vectors Figma
- * exports: they have to start as an exact continuation of the closed `[]`, and
- * a swap to a different shape mid-journey would show.
+ * The brackets are set as type rather than the vectors Figma exports, so the
+ * closed `[]` and the open frame are the same glyphs all the way through.
  */
 
-/**
- * Where the closed `[]` sits when the discipline list hands over, measured off
- * the running page rather than taken from Figma — the whole point is to start
- * exactly where the other act stopped.
- */
+/** Where the closed `[]` settles in the middle of the stage before opening. */
 const FROM = {
   open: { x: 49.151, y: 56.311 },
   close: { x: 50.849, y: 56.311 },
@@ -231,11 +226,7 @@ export function WorksReveal({
 }: {
   travel: number;
   reveal: number;
-  /**
-   * Held at 0 until the discipline list hands over. Its own brackets are wide
-   * around whichever name is on the bar for most of that act, so a pair parked
-   * at the closed position would sit over the middle of it the whole time.
-   */
+  /** The closed `[]` settling in as the About copy clears. */
   show: number;
   /** The cascade giving way to the first project. */
   story: number;
@@ -465,7 +456,7 @@ export function WorksReveal({
                       className="size-[0.347cqw] rounded-full bg-strong"
                     />
                     <span className="font-text text-[0.972cqw] leading-none whitespace-nowrap text-strong uppercase">
-                      View project
+                      View detail
                     </span>
                   </Link>
                 </div>
