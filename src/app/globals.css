@@ -58,6 +58,30 @@
 
 html {
   scroll-behavior: smooth;
+  /* The page's own scrollbar is ScrollRail; the browser's is hidden. */
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
+/* ScrollRail: a grey hairline and an ink thumb, both going white over the
+   navy footer the way the nav does. */
+.scroll-rail-track {
+  background: var(--color-faint);
+}
+.scroll-rail-thumb {
+  background: var(--color-ink);
+}
+.scroll-rail-track,
+.scroll-rail-thumb {
+  transition: background-color 400ms ease;
+}
+[data-nav-tone="light"] .scroll-rail-track {
+  background: rgb(255 255 255 / 0.35);
+}
+[data-nav-tone="light"] .scroll-rail-thumb {
+  background: #fff;
 }
 
 body {

@@ -9,6 +9,7 @@ import { LoadingScreen } from "./LoadingScreen";
 import { MenuOverlay } from "./MenuOverlay";
 import { Nav } from "./Nav";
 import { PageTransition } from "./PageTransition";
+import { ScrollRail } from "./ScrollRail";
 import { SlideLayer } from "./SlideLayer";
 
 /**
@@ -39,6 +40,7 @@ export function SiteChrome() {
       <GrowLayer />
       <SlideLayer />
       <IdleScreen />
+      <ScrollRail />
     </>
   );
 }
