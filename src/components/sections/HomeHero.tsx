@@ -76,6 +76,12 @@ const PORTRAIT_AT = 350;
 
 /** Figma's two small caps sizes: 12 for the lists, 14 for the rest. */
 const LABEL = "font-sans text-[12px] leading-normal font-bold uppercase lg:text-[0.833cqw]";
+/**
+ * The lists down the left, a size under Figma's 12: at Figma's own the upper
+ * pair runs 300 tall, and in a window much under 800 high that reaches the
+ * rule across the middle.
+ */
+const LIST = "font-sans text-[11px] leading-normal font-bold uppercase lg:text-[0.764cqw]";
 const SMALL =
   "font-sans text-[14px] leading-normal font-bold tracking-[0.02em] uppercase lg:text-[0.972cqw]";
 
@@ -161,8 +167,10 @@ const Copy = memo(function Copy() {
     <>
       <div aria-hidden className="absolute inset-x-0 top-1/2 hidden h-px bg-rule lg:block" />
 
-      {/* Left, upper half. */}
-      <div className="flex flex-col gap-10 max-lg:order-4 lg:absolute lg:top-[1.875cqw] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[4.167cqw]">
+      {/* Left, upper half — hung from the bottom rather than the top, so its
+          last line sits level with the foot of Book a call across the page
+          and it grows upward, away from the rule, however short the window. */}
+      <div className="flex flex-col gap-10 max-lg:order-4 lg:absolute lg:bottom-[calc(50%+1.736cqw)] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.778cqw]">
         <List label="Services" items={home.services} at={150} />
         <List label="Main tools" items={home.tools} at={550} />
       </div>
@@ -170,10 +178,10 @@ const Copy = memo(function Copy() {
       {/* Left, lower half: the contacts, and the scroll cue at the foot. */}
       <div className="flex flex-col gap-8 max-lg:order-5 lg:absolute lg:bottom-[0.764cqw] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.222cqw]">
         <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
-          <p className={`${LABEL} tracking-[0.02em] text-faint`}>
+          <p className={`${LIST} tracking-[0.02em] text-faint`}>
             <TypeOn text="Contact" at={300} />
           </p>
-          <ul className={`${LABEL} flex flex-col gap-px text-strong`}>
+          <ul className={`${LIST} flex flex-col gap-px text-strong`}>
             {home.contact.map((item, i) => (
               <li key={item.label}>
                 <a
@@ -269,10 +277,10 @@ const Copy = memo(function Copy() {
 function List({ label, items, at }: { label: string; items: string[]; at: number }) {
   return (
     <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
-      <p className={`${LABEL} tracking-[0.02em] text-faint`}>
+      <p className={`${LIST} tracking-[0.02em] text-faint`}>
         <TypeOn text={label} at={at} />
       </p>
-      <ul className={`${LABEL} flex flex-col gap-px whitespace-nowrap text-strong`}>
+      <ul className={`${LIST} flex flex-col gap-px whitespace-nowrap text-strong`}>
         {items.map((item, i) => (
           <li key={item}>
             <TypeOn text={item} at={at + 100 + i * 70} step={22} />
