@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Per character-step, in ms. Erasing runs a little slower than typing. */
 const TYPE_MS = 60;
@@ -30,6 +30,8 @@ export function TypedLines({
   delay = 0,
   lineClassName,
   startFull = false,
+  pace = 1,
+  paused = false,
 }: {
   lines: string[];
   delay?: number;
@@ -40,6 +42,13 @@ export function TypedLines({
    * way and should carry straight on.
    */
   startFull?: boolean;
+  /** Stretches every beat of the cycle — 1.5 runs it half as slow again. */
+  pace?: number;
+  /**
+   * Stop the cycle with the lines written out, for as long as this is on.
+   * Let go, it carries on from there: a hold, then clearing.
+   */
+  paused?: boolean;
 }) {
   // The longest line sets the step count; every other line is interpolated
   // against it, which is what keeps them in step.
@@ -50,21 +59,31 @@ export function TypedLines({
     step: startFull ? steps : 0,
   });
 
+  /** Whether the cycle has been stopped before, so it picks up written out. */
+  const resumed = useRef(false);
+
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setState({ phase: "erase", step: 0 });
       return;
     }
+    if (paused) {
+      resumed.current = true;
+      setState({ phase: "type", step: steps });
+      return;
+    }
 
+    const TYPE = TYPE_MS * pace;
+    const ERASE = ERASE_MS * pace;
     let timer = 0;
     let current: Phase = "type";
-    let n = startFull ? steps : 0;
+    let n = startFull || resumed.current ? steps : 0;
 
     const tick = () => {
       if (n < steps) {
         n += 1;
         setState({ phase: current, step: n });
-        timer = window.setTimeout(tick, current === "type" ? TYPE_MS : ERASE_MS);
+        timer = window.setTimeout(tick, current === "type" ? TYPE : ERASE);
         return;
       }
       if (current === "type") {
@@ -72,21 +91,23 @@ export function TypedLines({
           current = "erase";
           n = 0;
           setState({ phase: current, step: 0 });
-          timer = window.setTimeout(tick, ERASE_MS);
-        }, HOLD_MS);
+          timer = window.setTimeout(tick, ERASE);
+        }, HOLD_MS * pace);
         return;
       }
       timer = window.setTimeout(() => {
         current = "type";
         n = 0;
         setState({ phase: current, step: 0 });
-        timer = window.setTimeout(tick, TYPE_MS);
-      }, PAUSE_MS);
+        timer = window.setTimeout(tick, TYPE);
+      }, PAUSE_MS * pace);
     };
 
-    timer = window.setTimeout(tick, delay);
+    // Picking up after a stop, the hold is the only wait; the scattered start
+    // was for the first time round.
+    timer = window.setTimeout(tick, resumed.current ? 0 : delay);
     return () => window.clearTimeout(timer);
-  }, [steps, delay, startFull]);
+  }, [steps, delay, startFull, pace, paused]);
 
   const fraction = step / steps;
 
@@ -101,7 +122,11 @@ export function TypedLines({
         // A line started full has nothing being added once it is written out,
         // so it holds at full strength and hands over from its feed unchanged.
         const active =
-          phase === "erase" ? edge : startFull && edge === line.length ? -1 : edge - 1;
+          phase === "erase"
+            ? edge
+            : (startFull || resumed.current) && edge === line.length
+              ? -1
+              : edge - 1;
 
         return (
           <p key={li} className={lineClassName}>

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { memo, useEffect, useRef, useState } from "react";
 import { TypeOn } from "@/components/TypeOn";
+import { TypedLines } from "@/components/TypedLines";
 import { useIntroSettled } from "@/components/useIntroSettled";
 import { home, site } from "@/data/site";
 
@@ -190,7 +191,7 @@ const Copy = memo(function Copy() {
                   rel="noreferrer"
                   className="transition-colors duration-300 hover:text-navy"
                 >
-                  <TypeOn text={item.label} at={400 + i * 60} step={24} />
+                  <Cycling text={item.label} at={400 + i * 60} step={24} />
                 </a>
               </li>
             ))}
@@ -274,6 +275,63 @@ const Copy = memo(function Copy() {
   );
 });
 
+/**
+ * A stable offset per entry, so the entries find their own beat rather than
+ * one column flashing in unison. Taken from the text rather than
+ * `Math.random`, which would differ between the server and client renders.
+ */
+function offsetFor(text: string) {
+  let hash = 0;
+  for (const ch of text) hash = (hash * 31 + ch.charCodeAt(0)) % 6007;
+  return hash;
+}
+
+/**
+ * A list entry that types on with the rest of the page and then carries on
+ * typing and clearing itself, the way the About rails do. Each starts from a
+ * scattered offset, and a cycle runs as long as its entry, so the entries
+ * drift further apart the longer they run instead of falling back into step.
+ *
+ * It runs a little slower than the rails, and stops written out while the
+ * pointer is on it, so an entry can be read — or a contact clicked — whole.
+ *
+ * It hands over when its own last character has landed: the type-on is all
+ * CSS, so that moment is its last animation ending.
+ */
+const LIST_PACE = 1.6;
+
+function Cycling({ text, at, step }: { text: string; at: number; step: number }) {
+  const [cycling, setCycling] = useState(false);
+  const [held, setHeld] = useState(false);
+  if (cycling) {
+    return (
+      <span
+        className="block"
+        onPointerEnter={() => setHeld(true)}
+        onPointerLeave={() => setHeld(false)}
+      >
+        <TypedLines
+          lines={[text]}
+          delay={offsetFor(text)}
+          startFull
+          pace={LIST_PACE}
+          paused={held}
+        />
+      </span>
+    );
+  }
+  return (
+    <span
+      onAnimationEnd={(e) => {
+        const char = e.target as HTMLElement;
+        if (char.classList.contains("type-char") && !char.nextElementSibling) setCycling(true);
+      }}
+    >
+      <TypeOn text={text} at={at} step={step} />
+    </span>
+  );
+}
+
 function List({ label, items, at }: { label: string; items: string[]; at: number }) {
   return (
     <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
@@ -283,7 +341,7 @@ function List({ label, items, at }: { label: string; items: string[]; at: number
       <ul className={`${LIST} flex flex-col gap-px whitespace-nowrap text-strong`}>
         {items.map((item, i) => (
           <li key={item}>
-            <TypeOn text={item} at={at + 100 + i * 70} step={22} />
+            <Cycling text={item} at={at + 100 + i * 70} step={22} />
           </li>
         ))}
       </ul>
