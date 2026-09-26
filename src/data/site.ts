@@ -40,13 +40,20 @@ export const socials: Social[] = [
   { label: "X", href: "https://x.com/", card: "/assets/icon-x-card.svg" },
 ];
 
+/** The menu's row (Figma 277:29491), which adds Instagram second. */
+export const menuSocials: Social[] = [
+  socials[0],
+  { label: "Instagram", href: "https://www.instagram.com/", card: "/assets/icon-instagram-card.svg" },
+  ...socials.slice(1),
+];
+
 export type NavLink = {
   label: string;
   href: string;
   /**
-   * `false` for the two destinations the design lists but the site doesn't
-   * have yet — they render in the same style but don't navigate. Flip to
-   * `true` once /blog and /playground exist.
+   * `false` for a destination the design lists but the site doesn't
+   * have yet — it renders in the same style but doesn't navigate. Flip to
+   * `true` once /blog exists.
    */
   ready: boolean;
 };
@@ -62,7 +69,7 @@ export const navLinks: NavLink[] = [
   { label: "work", href: "/work", ready: true },
   { label: "about hyy", href: "/#about", ready: true },
   { label: "blog", href: "/blog", ready: false },
-  { label: "playground", href: "/playground", ready: false },
+  { label: "playground", href: "/playground", ready: true },
   { label: "contact", href: "/#contact", ready: true },
 ];
 

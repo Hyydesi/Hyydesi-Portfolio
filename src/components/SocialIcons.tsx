@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { socials } from "@/data/site";
+import { type Social, socials } from "@/data/site";
 
 /**
  * The 56×56 social row. Two of the four icons were exported from Figma as a
@@ -7,16 +7,18 @@ import { socials } from "@/data/site";
  * glyphs that need the white rounded card drawn around them.
  */
 export function SocialIcons({
+  items = socials,
   className = "",
   gap = "gap-4",
 }: {
+  items?: Social[];
   className?: string;
   /** Figma spaces the row at 12px in the menu and 16px in the contact strip. */
   gap?: string;
 }) {
   return (
     <div className={`flex items-center ${gap} ${className}`}>
-      {socials.map((social) =>
+      {items.map((social) =>
         social.card ? (
           <a
             key={social.label}
