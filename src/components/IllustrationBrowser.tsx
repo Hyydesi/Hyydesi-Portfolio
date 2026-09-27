@@ -34,11 +34,6 @@ export function IllustrationBrowser() {
           src: `/assets/illustrations/${piece.slug}.webp`,
           alt: piece.name || "Illustration",
           ratio: piece.ratio,
-          tags: [
-            `No. ${piece.slug.replace("illo-", "")}`,
-            ...(piece.name ? [piece.name] : []),
-            ...(piece.year ? [piece.year] : []),
-          ],
         }))}
       />
     </WorkShell>

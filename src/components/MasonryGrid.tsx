@@ -6,8 +6,7 @@ import { RevealBlock } from "./Reveal";
 
 /**
  * The wall the logo and illustration pages share, laid like a Pinterest
- * board: columns of plates cut to different heights, each with a small tag
- * row under it.
+ * board: columns of plates cut to different heights.
  *
  * Every source is a flattened 2× square (about 754×752); `ratio` is the cut each
  * plate is shown at, taken from the middle of the square. Plates go in, in
@@ -23,17 +22,12 @@ export type MasonryPlate = {
   alt: string;
   /** Width over height of the cut, e.g. 3 / 4. */
   ratio: number;
-  /** The tags under the plate, left to right. */
-  tags: string[];
 };
 
 const SOURCE = { width: 754, height: 752 };
 
-/**
- * The tag row and the gap below it, as a share of a column's width — the
- * part of every plate's height that doesn't depend on its cut.
- */
-const CAPTION = 0.18;
+/** The gap between plates, as a share of a column's width. */
+const GAP = 0.06;
 
 /** Column counts by the smallest viewport width they apply from. */
 const COLUMNS: [minWidth: number, count: number, vw: number][] = [
@@ -79,7 +73,7 @@ export function MasonryGrid({ plates }: { plates: MasonryPlate[] }) {
     plates.forEach((plate, index) => {
       const shortest = heights.indexOf(Math.min(...heights));
       cols[shortest].push({ plate, index });
-      heights[shortest] += 1 / plate.ratio + CAPTION;
+      heights[shortest] += 1 / plate.ratio + GAP;
     });
     return cols;
   }, [plates, count]);
@@ -95,9 +89,9 @@ export function MasonryGrid({ plates }: { plates: MasonryPlate[] }) {
   return (
     <div className="mt-5 flex items-start gap-3 sm:gap-4">
       {columns.map((column, c) => (
-        <div key={c} className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-5">
+        <div key={c} className="flex min-w-0 flex-1 flex-col gap-3 sm:gap-4">
           {column.map(({ plate, index }) => (
-            <figure key={plate.key} className="group">
+            <div key={plate.key} className="group">
               <RevealBlock
                 className="relative w-full overflow-hidden rounded-[8px] bg-rule/40"
                 style={{ aspectRatio: plate.ratio }}
@@ -113,15 +107,7 @@ export function MasonryGrid({ plates }: { plates: MasonryPlate[] }) {
                   className="size-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                 />
               </RevealBlock>
-              <figcaption className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[11px] leading-none tracking-[0.22px] text-grey uppercase">
-                {plate.tags.map((tag, t) => (
-                  <span key={t} className="flex items-center gap-1.5">
-                    {t > 0 && <span aria-hidden>/</span>}
-                    <span className="rounded-full border border-grey/30 px-2 py-[5px]">{tag}</span>
-                  </span>
-                ))}
-              </figcaption>
-            </figure>
+            </div>
           ))}
         </div>
       ))}
