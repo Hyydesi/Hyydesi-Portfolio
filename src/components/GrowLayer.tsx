@@ -171,7 +171,7 @@ export function GrowLayer() {
       >
         {/* The plate's own flattened picture, already in cache, in case the
             layered art hasn't finished loading when the growth starts. */}
-        <Image src={grow.story.hero} alt="" fill sizes="53vw" className="object-cover" />
+        <Image src={grow.story.hero} alt="" fill sizes="53vw" quality={90} className="object-cover" />
         <HeroArt story={grow.story} frame="plate" />
       </div>
       {/* The plate's dimming at a full count, handing over to the page's. */}

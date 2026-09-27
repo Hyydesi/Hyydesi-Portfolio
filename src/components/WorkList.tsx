@@ -99,7 +99,8 @@ export function WorkList({ projects }: { projects: WorkProject[] }) {
             alt=""
             width={THUMB.width}
             height={THUMB.height}
-            sizes="250px"
+            sizes="22vw"
+            quality={90}
             className={[
               "h-auto w-full transition-opacity duration-200",
               index > 0 ? "absolute inset-x-0 top-0" : "",

@@ -326,6 +326,7 @@ export function WorksReveal({
               alt={workStories[0].name}
               fill
               sizes="53vw"
+              quality={90}
               className="object-cover"
             />
           </div>
@@ -383,6 +384,7 @@ export function WorksReveal({
                   alt=""
                   fill
                   sizes="20vw"
+                  quality={90}
                   className="object-cover"
                 />
               </div>

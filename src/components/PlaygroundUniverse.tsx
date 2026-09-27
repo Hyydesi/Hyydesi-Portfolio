@@ -660,6 +660,7 @@ export function PlaygroundUniverse() {
                 fill
                 draggable={false}
                 sizes={`${Math.ceil(Math.max(tile.w, tile.h) * 1.1)}px`}
+                quality={90}
                 className="pointer-events-none object-cover transition-transform duration-500 ease-out group-hover:scale-105"
               />
             </button>
@@ -708,6 +709,7 @@ export function PlaygroundUniverse() {
               alt={view.item.title}
               fill
               sizes="(min-width: 64rem) 50vw, 86vw"
+              quality={90}
               className="object-cover opacity-0 transition-opacity duration-300"
               onLoad={(e) => e.currentTarget.classList.remove("opacity-0")}
             />

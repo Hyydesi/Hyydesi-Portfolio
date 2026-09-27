@@ -486,7 +486,11 @@ const Portrait = memo(function Portrait() {
             alt="Hyydesi Phan, illustrated: a hooded figure in a blue cap, a bunch of flowers over the mouth, holding both hands out."
             fill
             priority
-            sizes="(min-width: 64rem) 26vw, 100vw"
+            // The frame is taller than the picture's own shape, so the picture
+          // is sized by the frame's height and cropped at the sides: the width
+          // it is drawn at follows the window's height, not its width.
+          sizes="(min-width: 64rem) 90vh, 100vw"
+          quality={90}
             className="object-cover"
           />
         </div>

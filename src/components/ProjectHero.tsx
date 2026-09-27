@@ -56,6 +56,7 @@ export function HeroArt({
           fill
           priority={priority}
           sizes="100vw"
+          quality={90}
           className="object-cover"
         />
       </div>
@@ -82,6 +83,7 @@ export function HeroArt({
             fill
             priority={priority}
             sizes="63vw"
+            quality={90}
             className="object-contain"
           />
         </div>

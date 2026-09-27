@@ -66,7 +66,7 @@ export function WorkCard({
           <div className="absolute inset-0" style={slide}>
             <ParallaxImage
               src={project.thumbTall}
-              sizes="(max-width: 1024px) 100vw, 574px"
+              sizes="(max-width: 1024px) 100vw, 50vw"
               priority={priority}
             />
           </div>
