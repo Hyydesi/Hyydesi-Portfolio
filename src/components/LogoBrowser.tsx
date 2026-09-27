@@ -7,14 +7,15 @@ import {
   logoYears,
   logos,
 } from "@/data/logos";
-import { PlateGrid } from "./PlateGrid";
+import { MasonryGrid } from "./MasonryGrid";
 import { FilterGroup, WorkShell } from "./WorkShell";
 import { useIntroSettled } from "./useIntroSettled";
 
 /**
  * /work/logo-design — the marks (Figma 218:21395). The same frame the case
  * studies are in, with the rail's groups swapped for industry and year and
- * the cards for a three-wide grid of square plates (see PlateGrid).
+ * the cards for a masonry wall of plates (see MasonryGrid), each tagged with
+ * what kind of mark it is, its industries and its year where known.
  */
 export function LogoBrowser() {
   const [industry, setIndustry] = useState<LogoIndustry>(logoIndustries[0]);
@@ -51,11 +52,13 @@ export function LogoBrowser() {
         </>
       }
     >
-      <PlateGrid
+      <MasonryGrid
         plates={visible.map((logo) => ({
           key: logo.slug,
           src: `/assets/logos/${logo.slug}.webp`,
           alt: logo.name || "Logo",
+          ratio: logo.ratio,
+          tags: [logo.kind, ...logo.industry, ...(logo.year ? [logo.year] : [])],
         }))}
       />
     </WorkShell>
