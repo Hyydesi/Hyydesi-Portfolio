@@ -107,7 +107,7 @@ export type HomeProject = {
 };
 
 /**
- * Home (Figma 272:28426). The bio is split so the studio name can be set on
+ * Home (Figma 283:29567). The bio is split so the studio name can be set on
  * its own; the rest of the copy is read straight off the frame.
  */
 export const home = {
@@ -117,8 +117,6 @@ export const home = {
     after: ". I mix art with technology — building brands, shaping interfaces and create big world.",
   },
   founded: "ninefive seven",
-  /** The two labels pinned over the portrait. */
-  role: "Product Designer",
   services: [
     "product design",
     "logo & branding",
@@ -128,8 +126,8 @@ export const home = {
     "no-code development",
   ],
   tools: ["figma", "after effect", "framer", "claude code"],
-  contact: [
-    { label: "email", href: `mailto:${site.email}` },
+  /** The "Media" list down the left; the email is on Book a call. */
+  media: [
     { label: "X", href: "https://x.com/Dehayshj" },
     { label: "behance", href: "https://www.behance.net/" },
     { label: "instagram", href: "https://www.instagram.com/" },
@@ -176,11 +174,11 @@ export const aboutWords = [
   "ship",
 ];
 
-/** Figma 175:10709 — the centre column of the About stage. */
-export const about = {
-  heading: "Xin chào, I’m Hyydesi, a designer with a passion for combining technology and art.",
-  body: "Designer with 3 years of experience in Graphic and Product design, primarily working in the blockchain space. I've collaborated with both local and international clients to design digital products that are widely used and deeply connected to brand identity.",
-};
+/** Figma 273:29055 — the centre column of the About stage, one entry a paragraph. */
+export const about = [
+  "Hyydesi Phan is a Product Designer with over three years of experience, specializing in Web3 and digital finance products. Beyond his core role, he works across Brand identity, Web design, Motion design, Basic 3D, Digital Illustration, carrying ideas from first sketch to finished product. He doesn't just design. He also builds real websites, using no-code tools like Framer or AI to turn his designs into live sites. He has worked on more than 60 projects, big and small, from Web3 products on Solana, Ethereum, BRC-20, Arbitrum, and Starknet to brands and businesses outside of blockchain.",
+  "He is the founder of 957, a design studio he started with close friends to help startups around the world with design and development. Hyydesi loves bringing technology and art together. He believes technology should feel easy and friendly, so he uses art to make it feel more human.",
+];
 
 /** Figma 150:10530 — the footer the navy window opens onto. */
 export const footer = {

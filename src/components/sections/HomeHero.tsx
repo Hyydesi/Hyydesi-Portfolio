@@ -9,87 +9,69 @@ import { useIntroSettled } from "@/components/useIntroSettled";
 import { home, site } from "@/data/site";
 
 /**
- * Home (Figma 272:28426): the portrait standing in a column of its own, the
- * services and contacts down the left, and the bio and the project list down
- * the right, split across the middle by a rule.
+ * Home (Figma 283:29567): the illustration in its turning ring, the services
+ * and media down the left, and the bio and the project list down the right.
  *
- * It enters once the page is clear (Figma 273:29316 → 272:28426): the rules
- * are there as the page rises, then the portrait comes up under a mask and
- * every line of copy types itself on.
+ * It enters once the page is clear (Figma 273:29316 → 283:29567): the
+ * illustration comes up under a mask and every line of copy types itself on.
  *
- * Scrolled, it runs sideways (Figma 273:28925): the copy leaves to the left at
- * a pace and the portrait trails it at a fraction of that, so it is left
- * standing alone at the left edge before it goes too. `shift` is that run,
- * 0 → 1, driven by HomeNarrative from the pinned track.
+ * Scrolled, the page goes up the way a page does, while the illustration
+ * stays: it shrinks a little into the top-left corner and holds there for the
+ * About act (Figma 273:28925). `lift` is the copy's climb and `settle` the
+ * illustration's move, both 0 → 1, driven by HomeNarrative from the pinned
+ * track.
  *
  * Across the width everything is a share of the 1440 frame and type is in
- * `cqw`, like the rest of the home stage. Down the height it fills the window
- * rather than a 750 frame: it starts under the nav, which is sized in pixels,
- * and the portrait runs to the bottom edge whatever the window's height.
+ * `cqw`, like the rest of the home stage. Down the height the top of the page
+ * is placed from the top, and the two rows at the foot from the bottom, but
+ * never lower than Figma draws them: a tall window leaves room under the
+ * page rather than stretching it apart.
  *
- * Below `lg` it stacks in flow and does not run sideways.
+ * Below `lg` it stacks in flow and nothing moves.
  */
 
-/** Figma x 261 and 363 wide, as shares of the 1440 frame. */
-export const PORTRAIT_LEFT = 18.125;
-const PORTRAIT_WIDTH = 25.208;
 /**
- * How far each layer travels over the run, in `cqw`. The portrait goes from
- * its place to just past the left edge. The copy is timed so that it has
- * cleared the frame — its right edge sits at 1417 — at the moment the
- * portrait reaches the left edge, which is Figma's 273:28925: that fixes its
- * speed against the portrait's, and it simply keeps going after that.
+ * The illustration's two boxes in the 1440 frame: 440 square at (209, 163) on
+ * the home frame, 268 square at (30, 155) once settled.
  */
-export const PORTRAIT_TRAVEL = PORTRAIT_LEFT + PORTRAIT_WIDTH;
-const COPY_TRAVEL = PORTRAIT_TRAVEL * (100 / PORTRAIT_LEFT);
-/**
- * The copy, and the two labels on the portrait with it, fade out over the
- * first stretch of the run, so the portrait is what the reader follows
- * sideways rather than a page of text sliding past.
- */
-const COPY_FADE = 0.12;
-/**
- * The parallax inside the portrait: the blue ground runs with the frame, and
- * the figure on it lags behind by this share of the frame's travel — it moves
- * at a little over half the frame's speed.
- *
- * It can lag that far without being enlarged because of how the picture is
- * cut: its left edge is clear, and the figure's left side is drawn outline,
- * so lagging just opens up more blue beside it. The one hard cut is down the
- * right edge, and lagging only takes that further out of the frame.
- */
-const DRIFT = 0.45;
+const ILLO = { left: 209, top: 163, size: 440 };
+const ILLO_SETTLED = { left: 30, top: 155, size: 268 };
+const cqw = (px: number) => (px / 1440) * 100;
 
 /**
  * Where the entrance starts counting from, in ms after the page is clear. Under
- * the intro that is the moment the page starts to rise, so the portrait waits
- * until the page is nearly home; arriving from another page there is nothing
- * to wait for.
+ * the intro that is the moment the page starts to rise, so the illustration
+ * waits until the page is nearly home; arriving from another page there is
+ * nothing to wait for.
  */
 const AFTER_INTRO = 700;
 const AFTER_NAVIGATION = 150;
 /**
- * The portrait follows the copy in rather than leading it: the first lines are
- * already typing when its mask starts to open. The labels on it keep their
- * places behind it.
+ * The illustration follows the copy in rather than leading it: the first
+ * lines are already typing when its mask starts to open.
  */
-const PORTRAIT_AT = 350;
+const ILLO_AT = 350;
 
-/** Figma's two small caps sizes: 12 for the lists, 14 for the rest. */
+/** Figma's small caps: Inter Medium 12 down the left, Bold 12 and 14 on the right. */
+const LIST = "font-sans text-[12px] leading-normal font-medium uppercase lg:text-[0.833cqw]";
 const LABEL = "font-sans text-[12px] leading-normal font-bold uppercase lg:text-[0.833cqw]";
-/**
- * The lists down the left, a size under Figma's 12: at Figma's own the upper
- * pair runs 300 tall, and in a window much under 800 high that reaches the
- * rule across the middle.
- */
-const LIST = "font-sans text-[11px] leading-normal font-bold uppercase lg:text-[0.764cqw]";
 const SMALL =
   "font-sans text-[14px] leading-normal font-bold tracking-[0.02em] uppercase lg:text-[0.972cqw]";
 
-export function HomeHero({ shift = 0, ruleOut = 0 }: { shift?: number; ruleOut?: number }) {
+export function HomeHero({
+  lift = 0,
+  settle = 0,
+  fade = 1,
+}: {
+  lift?: number;
+  settle?: number;
+  /** The illustration's opacity, for handing the stage over to the works. */
+  fade?: number;
+}) {
   const enter = useEnter();
-  // Eased out, so the copy is mostly gone within the first few steps.
-  const copyShown = (1 - Math.min(1, shift / COPY_FADE)) ** 2;
+  // Eased in and out, so the illustration drifts off its place and lands in
+  // the corner rather than setting off and stopping at a pace.
+  const e = settle < 0.5 ? 2 * settle * settle : 1 - (-2 * settle + 2) ** 2 / 2;
 
   return (
     <section
@@ -98,47 +80,30 @@ export function HomeHero({ shift = 0, ruleOut = 0 }: { shift?: number; ruleOut?:
       className="relative flex w-full flex-col gap-12 px-4 pt-[150px] pb-16 lg:block lg:h-screen lg:overflow-hidden lg:p-0 lg:[container-type:inline-size]"
       style={{ ["--enter" as string]: `${enter ?? 0}ms` }}
     >
-      {/* The nav's own bottom rule (Figma draws it on the Navigation
-          instance). It belongs to this page rather than the nav, which is
-          bare everywhere else, and it goes as the About copy comes in. */}
       <div
-        aria-hidden
-        className="absolute inset-x-0 top-[126px] hidden h-px bg-rule lg:block"
-        style={{ opacity: 1 - ruleOut }}
-      />
-
-      <div
-        className="max-lg:contents lg:absolute lg:inset-x-0 lg:top-[127px] lg:bottom-0"
-        style={{
-          transform: `translateX(${-shift * COPY_TRAVEL}cqw)`,
-          opacity: copyShown,
-          pointerEvents: copyShown < 1 ? "none" : undefined,
-        }}
+        className="max-lg:contents lg:absolute lg:inset-0"
+        style={{ transform: lift ? `translateY(${-lift * 100}vh)` : undefined }}
       >
         <Copy />
       </div>
 
+      {/* Sized and placed as the home frame draws it; the move into the corner
+          is a transform on top, so nothing reflows while it runs. */}
       <div
-        className="relative aspect-[363/560] w-full max-lg:order-first lg:absolute lg:top-[127px] lg:bottom-0 lg:left-[var(--left)] lg:w-[var(--width)] lg:aspect-auto"
+        className="relative mx-auto aspect-square w-full max-w-[440px] max-lg:order-first lg:absolute lg:mx-0 lg:max-w-none lg:origin-top-left lg:left-[var(--left)] lg:top-[var(--top)] lg:w-[var(--size)]"
         style={{
-          ["--left" as string]: `${PORTRAIT_LEFT}%`,
-          ["--width" as string]: `${PORTRAIT_WIDTH}%`,
-          transform: `translateX(${-shift * PORTRAIT_TRAVEL}cqw)`,
-          ["--drift" as string]: shift,
+          ["--left" as string]: `${cqw(ILLO.left)}%`,
+          ["--top" as string]: `${cqw(ILLO.top)}cqw`,
+          ["--size" as string]: `${cqw(ILLO.size)}cqw`,
+          transform: e
+            ? `translate(${e * cqw(ILLO_SETTLED.left - ILLO.left)}cqw, ${
+                e * cqw(ILLO_SETTLED.top - ILLO.top)
+              }cqw) scale(${1 - e * (1 - ILLO_SETTLED.size / ILLO.size)})`
+            : undefined,
+          opacity: fade,
         }}
       >
-        <Portrait />
-      </div>
-
-      {/* The two labels over the portrait travel and fade with the copy,
-          not the picture, so they are gone before it is (Figma 273:28925 has
-          the portrait on its own). */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 hidden lg:block"
-        style={{ transform: `translateX(${-shift * COPY_TRAVEL}cqw)`, opacity: copyShown }}
-      >
-        <Tags />
+        <Illustration />
       </div>
     </section>
   );
@@ -160,34 +125,32 @@ function useEnter() {
 }
 
 /**
- * Everything but the portrait. Memoised: the run re-renders the hero on every
- * scroll frame, and this is a thousand characters of spans that never change.
+ * Everything but the illustration. Memoised: the lift re-renders the hero on
+ * every scroll frame, and this is a thousand characters of spans that never
+ * change.
  */
 const Copy = memo(function Copy() {
   return (
     <>
-      <div aria-hidden className="absolute inset-x-0 top-1/2 hidden h-px bg-rule lg:block" />
-
-      {/* Left, upper half — hung from the bottom rather than the top, so its
-          last line sits level with the foot of Book a call across the page
-          and it grows upward, away from the rule, however short the window. */}
-      <div className="flex flex-col gap-10 max-lg:order-4 lg:absolute lg:bottom-[calc(50%+1.736cqw)] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.778cqw]">
+      {/* Left, top: services and tools (Figma y 155). */}
+      <div className="flex flex-col gap-10 max-lg:order-4 lg:absolute lg:top-[10.764cqw] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[4.167cqw]">
         <List label="Services" items={home.services} at={150} />
         <List label="Main tools" items={home.tools} at={550} />
       </div>
 
-      {/* Left, lower half: the contacts, and the scroll cue at the foot. */}
-      <div className="flex flex-col gap-8 max-lg:order-5 lg:absolute lg:bottom-[0.764cqw] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.222cqw]">
+      {/* Left, foot: the media links, and the scroll cue under them. Figma
+          ends it at y 723. */}
+      <div className="flex flex-col gap-8 max-lg:order-5 lg:absolute lg:bottom-[max(1.875cqw,calc(100%-50.208cqw))] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.222cqw]">
         <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
           <p className={`${LIST} tracking-[0.02em] text-faint`}>
-            <TypeOn text="Contact" at={300} />
+            <TypeOn text="Media" at={300} />
           </p>
           <ul className={`${LIST} flex flex-col gap-px text-strong`}>
-            {home.contact.map((item, i) => (
+            {home.media.map((item, i) => (
               <li key={item.label}>
                 <a
                   href={item.href}
-                  target={item.href.startsWith("http") ? "_blank" : undefined}
+                  target="_blank"
                   rel="noreferrer"
                   className="transition-colors duration-300 hover:text-navy"
                 >
@@ -197,13 +160,14 @@ const Copy = memo(function Copy() {
             ))}
           </ul>
         </div>
-        <p className="hidden font-sans text-[14px] leading-[15px] font-bold text-faint uppercase lg:block lg:text-[0.972cqw] lg:leading-[1.042cqw]">
+        <p className="hidden font-sans text-[14px] leading-[15px] font-semibold text-faint uppercase lg:block lg:text-[0.972cqw] lg:leading-[1.042cqw]">
           <TypeOn text="(Scroll)" at={900} />
         </p>
       </div>
 
-      {/* Right, upper half: the bio over the founded line and the call. */}
-      <div className="flex flex-col gap-8 max-lg:order-2 lg:absolute lg:top-[1.875cqw] lg:bottom-[calc(50%+1.736cqw)] lg:left-[47.778%] lg:w-[50.625%] lg:justify-between lg:gap-0">
+      {/* Right, top: the bio over the founded line and the call (Figma y 110,
+          260 tall). */}
+      <div className="flex flex-col gap-8 max-lg:order-2 lg:absolute lg:top-[7.639cqw] lg:left-[52.639%] lg:h-[18.056cqw] lg:w-[45%] lg:justify-between lg:gap-0">
         <div className="relative">
           <p className="absolute top-0 left-0 flex w-[60px] justify-center bg-tag py-px lg:w-[4.167cqw]">
             <span className={`${LABEL} tracking-[0.02em] text-muted`}>
@@ -212,7 +176,7 @@ const Copy = memo(function Copy() {
           </p>
           {/* Figma leaves room for the tag with a run of spaces; an indent
               does the same without depending on the width of a space. */}
-          <p className="font-sans text-[24px] leading-[1.04] font-semibold text-black indent-[76px] lg:w-[95.62%] lg:text-[2.222cqw] lg:leading-[2.292cqw] lg:indent-[7.778cqw]">
+          <p className="font-sans text-[24px] leading-[1.04] font-semibold text-black indent-[76px] lg:text-[2.222cqw] lg:leading-[2.292cqw] lg:indent-[7.778cqw]">
             <TypeOn text={home.bio.before} at={200} step={9} />
             <TypeOn
               text={home.bio.studio}
@@ -248,28 +212,29 @@ const Copy = memo(function Copy() {
         </div>
       </div>
 
-      {/* Right, lower half: the project list and the way through to /work. */}
-      <div className="flex flex-col gap-8 max-lg:order-3 lg:absolute lg:top-[calc(50%+2.431cqw)] lg:bottom-[0.764cqw] lg:left-[47.778%] lg:w-[50.625%] lg:justify-between lg:gap-0">
+      {/* Right: the project list (Figma y 424)… */}
+      <div className="max-lg:order-3 lg:absolute lg:top-[29.444cqw] lg:left-[52.639%] lg:w-[45%]">
         <Projects />
+      </div>
 
-        <div className="flex items-center justify-between">
-          <span className="enter-mask relative block size-5 lg:size-[1.389cqw]" style={{ ["--mask-at" as string]: "1100ms" }}>
-            <Image
-              src="/assets/home-arrow-right.gif"
-              alt=""
-              fill
-              sizes="20px"
-              unoptimized
-              className="object-cover"
-            />
-          </span>
-          <Link
-            href="/work"
-            className={`${SMALL} leading-[15px] tracking-normal text-strong underline decoration-from-font underline-offset-auto transition-colors duration-300 hover:text-navy lg:leading-[1.042cqw]`}
-          >
-            <TypeOn text="View all works" at={1100} />
-          </Link>
-        </div>
+      {/* …and at the foot, the way through to /work (Figma ends it at y 721). */}
+      <div className="flex items-center justify-between max-lg:order-3 lg:absolute lg:bottom-[max(2.014cqw,calc(100%-50.069cqw))] lg:left-[52.639%] lg:w-[45%]">
+        <span className="enter-mask relative block size-5 lg:size-[1.389cqw]" style={{ ["--mask-at" as string]: "1100ms" }}>
+          <Image
+            src="/assets/home-arrow-right.gif"
+            alt=""
+            fill
+            sizes="20px"
+            unoptimized
+            className="object-cover"
+          />
+        </span>
+        <Link
+          href="/work"
+          className={`${SMALL} leading-[15px] tracking-normal text-strong underline decoration-from-font underline-offset-auto transition-colors duration-300 hover:text-navy lg:leading-[1.042cqw]`}
+        >
+          <TypeOn text="View all works" at={1100} />
+        </Link>
       </div>
     </>
   );
@@ -357,7 +322,7 @@ const LIST_START_MS = 2400;
 const LIST_STEP_MS = 1200;
 
 /**
- * The project list (Figma 273:28726). One row at a time is lifted onto white
+ * The project list (Figma 283:29660). One row at a time is lifted onto white
  * in full ink — the state Figma draws on NewPay — and the lift runs down the
  * list on its own. Pointing at a row holds it there; leaving picks the run up
  * again from that row. The projects with a page of their own open it.
@@ -394,7 +359,7 @@ function Projects() {
   const row = "flex items-start justify-between px-2 lg:px-[0.556cqw]";
 
   return (
-    <div className={`${SMALL} flex flex-col gap-5 lg:gap-[1.389cqw]`}>
+    <div className={`${LABEL} flex flex-col gap-5 tracking-[0.02em] lg:gap-[1.389cqw]`}>
       <div className={`${row} text-faint`}>
         <div className={cols.group}>
           <p className={cols.no}>
@@ -463,70 +428,39 @@ function Projects() {
 }
 
 /**
- * The portrait on its blue ground (Figma 143:8965 over 273:28766), cropped to
- * its column. The ground rises with the picture, so the mask opens onto both.
+ * The illustration (Figma 289:30230): the figure standing in a ring of ticks
+ * that turns slowly behind it. The mask opens on both together.
  */
-const Portrait = memo(function Portrait() {
+const Illustration = memo(function Illustration() {
   return (
     <div
-      className="enter-mask absolute inset-0 overflow-hidden"
-      style={{ ["--mask-at" as string]: `${PORTRAIT_AT}ms` }}
+      className="enter-mask absolute inset-0"
+      style={{ ["--mask-at" as string]: `${ILLO_AT}ms` }}
     >
-      <div className="enter-rise absolute inset-0 bg-azure">
-        {/* `--drift` is the run, set on the frame, which keeps this
-            memoised. */}
-        <div
-          className="absolute inset-0 will-change-transform"
-          style={{
-            transform: `translateX(calc(var(--drift, 0) * ${PORTRAIT_TRAVEL * DRIFT}cqw))`,
-          }}
-        >
+      <div className="enter-rise absolute inset-0">
+        <div className="home-ring absolute inset-0">
           <Image
-            src="/assets/home-portrait.png"
-            alt="Hyydesi Phan, illustrated: a hooded figure in a blue cap, a bunch of flowers over the mouth, holding both hands out."
+            src="/assets/home-ring.png"
+            alt=""
             fill
             priority
-            // The frame is taller than the picture's own shape, so the picture
-          // is sized by the frame's height and cropped at the sides: the width
-          // it is drawn at follows the window's height, not its width.
-          sizes="(min-width: 64rem) 90vh, 100vw"
-          quality={90}
+            sizes="(min-width: 64rem) 31vw, 440px"
+            className="max-w-none"
+          />
+        </div>
+        {/* 371 × 426 inside the 440 ring, 7 down from its top. */}
+        <div className="absolute top-[1.591%] left-1/2 h-[96.818%] w-[84.318%] -translate-x-1/2">
+          <Image
+            src="/assets/home-illustration.png"
+            alt="Hyydesi Phan, illustrated: a figure in a red-brimmed cap, green hair falling over one eye, smoke curling off a cigarette."
+            fill
+            priority
+            sizes="(min-width: 64rem) 26vw, 371px"
+            quality={90}
             className="object-cover"
           />
         </div>
       </div>
-      <div className="absolute bottom-6 left-4 lg:hidden">
-        <Tags />
-      </div>
     </div>
-  );
-});
-
-/**
- * "Product Designer" on navy, tipped up, over the name lettered on graphite
- * (Figma 272:28583 over 272:28582). Placed on the frame at `lg`, and stacked in
- * the corner of the portrait below it.
- *
- * Figma sets the role in Tusker Grotesk, which the site doesn't carry; the
- * display face stands in, sized down to take roughly the same width.
- */
-const Tags = memo(function Tags() {
-  return (
-    <>
-      <div
-        className="enter-mask relative w-[240px] -rotate-[0.28deg] bg-graphite p-2 lg:absolute lg:bottom-[6.48cqw] lg:left-[14.363%] lg:w-[19.514cqw] lg:p-[0.694cqw]"
-        style={{ ["--mask-at" as string]: `${PORTRAIT_AT + 450}ms` }}
-      >
-        <span className="relative block aspect-[261/51] w-full">
-          <Image src="/assets/home-name-tag.svg" alt="" fill sizes="270px" className="max-w-none" />
-        </span>
-      </div>
-      <p
-        className="enter-mask absolute -top-9 left-0 rotate-[8.45deg] bg-navy p-2 font-display text-[18px] leading-none text-white lg:top-auto lg:bottom-[11.39cqw] lg:left-[13.97%] lg:p-[0.694cqw] lg:text-[1.389cqw]"
-        style={{ ["--mask-at" as string]: `${PORTRAIT_AT + 600}ms` }}
-      >
-        {home.role}
-      </p>
-    </>
   );
 });

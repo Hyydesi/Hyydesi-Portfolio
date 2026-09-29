@@ -3,20 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { ScrollRevealText } from "@/components/ScrollRevealText";
 import { TypedLines } from "@/components/TypedLines";
-import { HomeHero, PORTRAIT_LEFT, PORTRAIT_TRAVEL } from "@/components/sections/HomeHero";
+import { HomeHero } from "@/components/sections/HomeHero";
 import { HEAD_IN, WorksReveal } from "@/components/sections/WorksReveal";
 import { about, aboutWords } from "@/data/site";
 
 /**
- * Home, as one pinned sequence (Figma 272:28426 → 273:29050 → 164:12875).
+ * Home, as one pinned sequence (Figma 283:29567 → 273:28925 → 164:12875).
  *
  * The stage holds still while the scrollbar runs down a tall empty track, and
  * everything on screen is driven from how far down that track we are:
  *
- *   1. the home frame runs sideways: the copy leaves to the left and the
- *      portrait trails it, then goes too
- *   2. the About copy rises through the frame from below as the portrait
- *      leaves, rails typing either side
+ *   1. the home page goes up the way a page does, at the reader's own pace,
+ *      while the illustration shrinks into the top-left corner and stays
+ *   2. the About copy follows the page up from below, rails typing either
+ *      side of it
  *   3. a closed `[]` settles in the middle and opens out into the frame
  *      around the works
  *
@@ -30,45 +30,70 @@ import { about, aboutWords } from "@/data/site";
  */
 
 /**
+ * The home page's climb, in `vh` of scrolling: a screen's height over a
+ * screen of scroll, so it moves under the wheel exactly as a page would.
+ */
+const LIFT_VH = 100;
+/**
+ * The About copy comes up behind the page from the bottom edge, setting off
+ * with it but at a calmer pace than the page's own, so it is read on the way
+ * rather than scrolled past: the page runs ahead and clears, and the copy
+ * arrives into the space it leaves.
+ */
+const ABOUT_VH = 0;
+/**
+ * How long the copy takes to cross the frame, from its top at the bottom edge
+ * to its foot over the top. Its own height plus a screen over this is a
+ * little over half the reader's scroll.
+ */
+const COPY_VH = 320;
+/** Where the copy has cleared the top; everything after is timed from here. */
+const COPY_END = ABOUT_VH + COPY_VH;
+
+/**
  * Scroll length of the pinned sequence, in `vh` of scrolling. The stage is
  * pinned for all but the last viewport of the track, so the track is one
  * viewport longer than this.
  */
-const SCROLL_VH = 1183.5;
+const SCROLL_VH = COPY_END + 744;
 const TRACK_VH = SCROLL_VH + 100;
 
 /** A phase, given in `vh` of scrolling, as a fraction of the sequence. */
 const span = (from: number, to: number) => [from / SCROLL_VH, to / SCROLL_VH] as const;
 
+const LIFT = span(0, LIFT_VH);
 /**
- * The home frame's sideways run. The rule under the nav stays put for it and
- * only goes once the portrait is on its way out.
+ * The illustration's move into the corner. It waits a beat, so the page is
+ * seen to be scrolling before the picture answers, and lands as the page's
+ * last row goes.
  */
-const RUN_VH = 220;
-const RUN = span(0, RUN_VH);
-const RULE_OUT = span(160, RUN_VH);
+const SETTLE = span(15, LIFT_VH);
+const TEXT_RISE = span(ABOUT_VH, COPY_END);
 /**
- * The About copy sets off the moment the portrait reaches the left edge
- * (Figma 273:28925) — the point where it is on its own — so the copy is
- * climbing into the space it leaves while it goes. The rails wait for the
- * portrait to be clear of the left one.
+ * The rails come in once the illustration is clear of the left one and the
+ * page's right column has gone from under the right.
  */
-const ABOUT_VH = RUN_VH * (PORTRAIT_LEFT / PORTRAIT_TRAVEL);
-const TEXT_RISE = span(ABOUT_VH, ABOUT_VH + 347.5);
-const RAILS_IN = span(RUN_VH, RUN_VH + 40);
+const RAILS_IN = span(80, 120);
+/**
+ * The band under the nav comes up as the page starts under it — the bio sits
+ * just below the nav at rest, and would otherwise be washed out the moment
+ * the wheel moves — and goes as the copy clears the top.
+ */
+const VEIL_IN = span(0, 15);
+const VEIL_OUT = span(COPY_END - 15, COPY_END);
 /** As the copy clears the top, a closed `[]` settles in the middle… */
-const BRACKETS_IN = span(439.5, 485.5);
+const BRACKETS_IN = span(COPY_END, COPY_END + 46);
 /**
  * …and after a beat on it, becomes the frame around the works: the two halves
  * travel apart, grow, and turn to sand, with the cascade fanning in behind
  * them before they have finished.
  */
-const WORKS_OPEN = span(513.5, 611.5);
-const WORKS_IN = span(565.5, 680.5);
+const WORKS_OPEN = span(COPY_END + 74, COPY_END + 172);
+const WORKS_IN = span(COPY_END + 126, COPY_END + 241);
 /** And then the run gives way to the first project at full size… */
-const STORY_IN = span(726.5, 833.5);
+const STORY_IN = span(COPY_END + 287, COPY_END + 394);
 /** …and the column rides up through the rest of them, settling at the end. */
-const COLUMN = span(833.5, 1162.5);
+const COLUMN = span(COPY_END + 394, COPY_END + 723);
 
 /**
  * The card growing into the first project is the one beat the reader is not
@@ -88,19 +113,12 @@ const LOCK_MS = 1200;
 const LOCK_CEILING = 2500;
 
 /**
- * Height of the copy block, in `cqw`. Every size in it is set in `cqw`, so its
- * height is a fixed multiple of the stage width rather than something that has
- * to be measured — 344px against a 1440px stage, plus a little clearance.
- *
- * The travel is anchored in two different units on purpose: it starts a whole
- * viewport down, so the block is below the fold whatever the window's height,
- * and ends one block-height up, so its last line clears the top of the frame.
+ * The rails, as percentages of the 1440×750 frame (Figma 273:28925): either
+ * side of the copy rather than out at the edges, the illustration having
+ * taken the corner.
  */
-const COPY_CQW = 26;
-
-/** The rails, as percentages of the 1440×750 frame. */
-const RAIL_TOP = 23.333; //  y 175
-const RAIL_LEFT = 1.111; //  x 16
+const RAIL_TOP = 18.533; //  y 139
+const RAIL_LEFTS = [25.208, 86.042]; //  x 363 and 1239
 const RAIL_WIDTH = 13.194; // 190 wide
 /**
  * The first time the rails come up, each one starts low and rises into place
@@ -245,9 +263,11 @@ export function HomeNarrative() {
         style={{ ["--track" as string]: `${TRACK_VH}vh` }}
       >
         <div className="lg:sticky lg:top-0 lg:h-screen lg:overflow-hidden">
-          {/* The home frame, filling the window rather than the stage. */}
+          {/* The home frame, filling the window rather than the stage. The
+              illustration stays on through the About act and goes with the
+              rails, when the works take the stage. */}
           <div className="lg:absolute lg:inset-0">
-            <HomeHero shift={at(p, RUN)} ruleOut={at(p, RULE_OUT)} />
+            <HomeHero lift={at(p, LIFT)} settle={at(p, SETTLE)} fade={1 - travel} />
           </div>
 
           <div className="absolute inset-x-0 top-0 hidden aspect-[1440/750] w-full [container-type:inline-size] lg:block">
@@ -256,23 +276,26 @@ export function HomeNarrative() {
             <Rails show={at(p, RAILS_IN) > 0} fade={1 - travel} />
 
             {/* The copy travels the full height of the frame rather than
-                sitting in it, so the whole paragraph is read on the way past
-                instead of being clipped at the bottom edge. */}
+                sitting in it, so the whole of it is read on the way past
+                instead of being clipped at the bottom edge. The travel is
+                anchored in two units on purpose: it starts a whole viewport
+                down, so it is below the fold whatever the window's height, and
+                ends its own height up, so its last line clears the top. */}
             <div
-              className="absolute inset-x-0 top-0 text-center text-strong"
+              className="absolute inset-x-0 top-0"
               style={{
-                transform: `translateY(calc(${(1 - rise) * 100}vh - ${rise * COPY_CQW}cqw))`,
+                transform: `translateY(calc(${(1 - rise) * 100}vh - ${rise * 100}%))`,
               }}
             >
-              <div className="mx-auto w-[65.139%]">
-                {/* Figma sets the heading 856 wide inside the 938 column, which
-                    is what puts "a" at the end of the first line. */}
-                <p className="mx-auto w-[91.26%] font-display normal-case text-[4.167cqw] leading-[4.722cqw]">
-                  <ScrollRevealText text={about.heading} />
-                </p>
-                <p className="mt-[2.222cqw] font-text text-[1.667cqw] leading-[2.5cqw]">
-                  <ScrollRevealText text={about.body} />
-                </p>
+              {/* Figma 289:30280: the column between the rails, 634 wide at
+                  x 602, set 29.835/35.056 with a blank line between the
+                  paragraphs. */}
+              <div className="ml-[41.806%] w-[44.028%] font-display normal-case text-[2.072cqw] leading-[2.434cqw] text-strong [&>p+p]:mt-[2.434cqw]">
+                {about.map((paragraph) => (
+                  <p key={paragraph}>
+                    <ScrollRevealText text={paragraph} variant="ink" />
+                  </p>
+                ))}
               </div>
             </div>
 
@@ -284,11 +307,72 @@ export function HomeNarrative() {
               column={at(p, COLUMN)}
             />
           </div>
+
+          <NavVeil shown={Math.min(at(p, VEIL_IN), 1 - at(p, VEIL_OUT))} />
         </div>
       </div>
 
       <FlowFallback />
     </>
+  );
+}
+
+/**
+ * The page climbs right up under the nav, which is transparent, so while it is
+ * going past a band across the top of the window blurs it and washes it out
+ * into the canvas before it reaches the nav's lines. Both fall off down the
+ * band, so there is no edge where the copy goes soft.
+ *
+ * The blur is stacked in layers, each stronger than the last and masked to a
+ * shorter stretch from the top, which gives a blur that deepens towards the
+ * nav rather than one uniform frosted strip.
+ */
+/**
+ * The band runs this far past the bottom of the nav, which is measured: below
+ * `xl` its row wraps onto a second line and the nav grows. At 1440 that puts
+ * the end of it at the rails' first word, which it leaves alone.
+ */
+const VEIL_PAST = 12;
+const VEIL_LAYERS = [
+  { blur: 2, to: 100 },
+  { blur: 6, to: 70 },
+  { blur: 14, to: 45 },
+];
+
+function NavVeil({ shown }: { shown: number }) {
+  const [nav, setNav] = useState(126);
+
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>("[data-site-nav]");
+    if (!el) return;
+    const observer = new ResizeObserver(() => setNav(el.offsetHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 top-0"
+      style={{ height: nav + VEIL_PAST, opacity: shown }}
+    >
+      {VEIL_LAYERS.map(({ blur, to }) => {
+        const mask = `linear-gradient(to bottom, #000 ${to / 2}%, transparent ${to}%)`;
+        return (
+          <div
+            key={blur}
+            className="absolute inset-0"
+            style={{
+              backdropFilter: `blur(${blur}px)`,
+              WebkitBackdropFilter: `blur(${blur}px)`,
+              maskImage: mask,
+              WebkitMaskImage: mask,
+            }}
+          />
+        );
+      })}
+      <div className="absolute inset-0 bg-gradient-to-b from-canvas from-25% to-canvas/0" />
+    </div>
   );
 }
 
@@ -305,7 +389,7 @@ function stagger(word: string) {
 }
 
 /**
- * The word rails either side of the stage. They hold still for the whole
+ * The word rails either side of the copy. They hold still for the whole
  * sequence — the middle is the only thing that moves — and each word runs the
  * hero's type/erase cycle on its own clock: the offsets scatter the starts,
  * and because the cycle length follows the word's length they keep drifting
@@ -332,13 +416,8 @@ function Rails({ show, fade }: { show: boolean; fade: number }) {
 
   return (
     <div aria-hidden style={{ opacity: show ? fade : 0 }}>
-      <Rail className="text-left" left={RAIL_LEFT} offset={0} phase={phase} />
-      <Rail
-        className="text-right"
-        left={100 - RAIL_LEFT - RAIL_WIDTH}
-        offset={1500}
-        phase={phase}
-      />
+      <Rail className="text-left" left={RAIL_LEFTS[0]} offset={0} phase={phase} />
+      <Rail className="text-right" left={RAIL_LEFTS[1]} offset={1500} phase={phase} />
     </div>
   );
 }
@@ -405,12 +484,13 @@ function Rail({
 function FlowFallback() {
   return (
     <div className="px-4 py-20 lg:hidden">
-      <p className="font-display normal-case text-[32px] leading-[1.13] text-strong">
-        <ScrollRevealText text={about.heading} />
-      </p>
-      <p className="mt-6 font-text text-[18px] leading-[1.5] text-strong">
-        <ScrollRevealText text={about.body} />
-      </p>
+      <div className="font-display normal-case text-[24px] leading-[1.18] text-strong [&>p+p]:mt-[1.18em]">
+        {about.map((paragraph) => (
+          <p key={paragraph}>
+            <ScrollRevealText text={paragraph} variant="ink" />
+          </p>
+        ))}
+      </div>
 
       <ul
         aria-hidden

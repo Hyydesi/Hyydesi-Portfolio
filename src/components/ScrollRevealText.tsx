@@ -22,6 +22,23 @@ const FADE_FROM = 0.06;
 const FADE_TO = 0.5;
 
 /**
+ * The `ink` variant (Figma 273:29055) reveals word by word rather than by the
+ * line: the copy waits in `faint`, out of focus, and a front runs along each
+ * line left to right as it climbs, so the page fills in the way it is read. A
+ * word's place along its line is traded for a share of one line's rise, which
+ * makes the last word of a line and the first of the next go one after the
+ * other.
+ *
+ * The front is a hard line at INK_AT, not a ramp: each word it passes is
+ * flagged `data-inked` and comes into focus on its own short transition (in
+ * globals.css), so the words arrive one by one instead of a whole sentence
+ * sharing a half-lit gradient.
+ */
+const INK_AT = 0.5;
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/**
  * Every block on the page shares one scroll listener and one animation frame,
  * and each frame is then a rect read and an opacity write per word.
  */
@@ -38,11 +55,27 @@ let following = 0;
 
 function place(block: HTMLElement) {
   const view = window.innerHeight;
+  if (block.dataset.reveal === "ink") return ink(block, view);
   for (const word of block.children as HTMLCollectionOf<HTMLElement>) {
     const rise = (view - word.getBoundingClientRect().top) / view;
-    const t = Math.min(1, Math.max(0, (rise - FADE_FROM) / (FADE_TO - FADE_FROM)));
+    const t = clamp01((rise - FADE_FROM) / (FADE_TO - FADE_FROM));
     // Eased out, so a line arrives rather than stops.
     word.style.opacity = (1 - (1 - t) ** 2).toFixed(3);
+  }
+}
+
+function ink(block: HTMLElement, view: number) {
+  // The paragraph's box, not the inline run's, so every line is measured from
+  // the same left edge across the same width.
+  const column = (block.parentElement ?? block).getBoundingClientRect();
+  const line = parseFloat(getComputedStyle(block).lineHeight) / view;
+  for (const word of block.children as HTMLCollectionOf<HTMLElement>) {
+    const box = word.getBoundingClientRect();
+    const along = (box.left - column.left) / column.width;
+    const rise = (view - box.top) / view - along * line;
+    // Toggled rather than set every frame, so a word mid-transition is left
+    // to finish it.
+    word.toggleAttribute("data-inked", rise >= INK_AT);
   }
 }
 
@@ -66,9 +99,13 @@ function track(block: HTMLElement) {
     window.addEventListener("resize", schedule);
   }
   blocks.add(block);
+  // The ink variant's waiting grey is keyed off this, so copy that is never
+  // tracked — reduced motion, or before hydration — is simply the copy.
+  block.toggleAttribute("data-armed", true);
   place(block);
 
   return () => {
+    block.toggleAttribute("data-armed", false);
     blocks.delete(block);
     if (blocks.size === 0) {
       window.removeEventListener("scroll", schedule);
@@ -83,8 +120,17 @@ function track(block: HTMLElement) {
  * Drops inside any text element in place of its string. The words stay inline
  * with real spaces between them, so wrapping, selection and screen readers see
  * the same sentence the string was.
+ *
+ * `variant="ink"` turns the fade into the About stage's word-by-word grey to
+ * ink; see INK_AT. The element around it should set the settled colour.
  */
-export function ScrollRevealText({ text }: { text: string }) {
+export function ScrollRevealText({
+  text,
+  variant = "fade",
+}: {
+  text: string;
+  variant?: "fade" | "ink";
+}) {
   const block = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -97,7 +143,7 @@ export function ScrollRevealText({ text }: { text: string }) {
 
   const words = text.split(" ");
   return (
-    <span ref={block}>
+    <span ref={block} data-reveal={variant}>
       {words.map((word, i) => (
         <span key={i}>
           {word}
