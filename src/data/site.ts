@@ -61,13 +61,13 @@ export type NavLink = {
 /** The links in the nav (Figma 150:10275), beside the square that opens the menu. */
 export const compactNavLinks: NavLink[] = [
   { label: "work", href: "/work", ready: true },
-  { label: "info", href: "/#about", ready: true },
+  { label: "info", href: "/info", ready: true },
 ];
 
 /** The five-item list in the Home nav and in the full-screen menu. */
 export const navLinks: NavLink[] = [
   { label: "work", href: "/work", ready: true },
-  { label: "about hyy", href: "/#about", ready: true },
+  { label: "about hyy", href: "/info", ready: true },
   { label: "blog", href: "/blog", ready: false },
   { label: "playground", href: "/playground", ready: true },
   { label: "contact", href: "/#contact", ready: true },
@@ -179,6 +179,27 @@ export const about = [
   "Hyydesi Phan is a Product Designer with over three years of experience, specializing in Web3 and digital finance products. Beyond his core role, he works across Brand identity, Web design, Motion design, Basic 3D, Digital Illustration, carrying ideas from first sketch to finished product. He doesn't just design. He also builds real websites, using no-code tools like Framer or AI to turn his designs into live sites. He has worked on more than 60 projects, big and small, from Web3 products on Solana, Ethereum, BRC-20, Arbitrum, and Starknet to brands and businesses outside of blockchain.",
   "He is the founder of 957, a design studio he started with close friends to help startups around the world with design and development. Hyydesi loves bringing technology and art together. He believes technology should feel easy and friendly, so he uses art to make it feel more human.",
 ];
+
+/**
+ * The /info page (Figma 285:30122). Its own header row, and the index of its
+ * sections: only the first has been written, so the rest are listed but not
+ * yet reachable — flip `ready` as each one lands.
+ */
+export const info = {
+  links: [
+    { label: "home", href: "/" },
+    { label: "work", href: "/work" },
+    { label: "playground", href: "/playground" },
+    { label: "contact", href: "/#contact" },
+  ],
+  sections: [
+    { label: "about hyy", ready: true },
+    { label: "experiences", ready: false },
+    { label: "skills", ready: false },
+    { label: "tools use", ready: false },
+    { label: "when not in figma", ready: false },
+  ],
+};
 
 /** Figma 150:10530 — the footer the navy window opens onto. */
 export const footer = {

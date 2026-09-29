@@ -25,11 +25,13 @@ export function SiteChrome() {
   const path = usePathname();
   const onService = workServices.some((service) => service.href === path);
   const onProject = path.startsWith("/work/") && !onService;
+  // /info (Figma 285:30122) draws its own header: the name and a row of links.
+  const onInfo = path === "/info";
 
   return (
     <>
       <LoadingScreen />
-      {onProject ? null : (
+      {onProject || onInfo ? null : (
         <Nav
           onOpenMenu={() => setMenuOpen(true)}
           tuckOnScroll={onService}
