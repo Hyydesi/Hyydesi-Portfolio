@@ -192,31 +192,8 @@ export const workYears = ["all", "2026", "2025", "2024"];
 export const workDeviceFilters = ["all", "mobile", "desktop"];
 
 /**
- * Figma 171:13157 — the diagonal cascade the brackets open onto on Home.
- *
- * Each card is one flattened image rather than the stack of plates Figma
- * builds it from: the artwork is static, so compositing it once beats
- * shipping three overlapping layers and re-stacking them in the DOM.
- *
- * `x`/`y` are the card's top-left on the 1440×750 stage and `w` its width,
- * all as percentages, so the cascade holds its diagonal at any viewport.
- */
-export type WorkCard = { label: string; src: string; x: number; y: number; w: number };
-
-export const workCards: WorkCard[] = [
-  // The lead card is the one place `src` goes unused: the run and the plate it
-  // opens into are the same photograph, so WorksReveal holds the plate's own
-  // picture here and pulls back out of it rather than swapping pictures.
-  { label: "{Echo-2024}", src: "/assets/works/card-echo.webp", x: 20.764, y: 14.667, w: 19.34 },
-  { label: "{SurfCash-2024}", src: "/assets/works/card-surfcash.webp", x: 30.347, y: 22.667, w: 19.34 },
-  { label: "{NewPay-2025}", src: "/assets/works/card-newpay.webp", x: 41.458, y: 31.6, w: 19.444 },
-  { label: "{Qash-2025}", src: "/assets/works/card-qash.webp", x: 51.25, y: 39.6, w: 19.34 },
-  { label: "{Klever-2025}", src: "/assets/works/card-klever.webp", x: 60, y: 46.533, w: 19.236 },
-];
-
-/**
- * Figma 175:10187 → 184:18746 — the five projects the Home works act scrolls
- * through, one 750×420 plate each under its own title.
+ * Figma 309:30319 — the five projects the Home works act scrolls through, one
+ * 750×504 plate each under its own title.
  *
  * `title` is how the plate names the project and `name` how the notes column
  * and the roll call do; Figma sets them differently ("Klever finance" over the

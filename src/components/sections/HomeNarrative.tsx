@@ -1,24 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PixelWipe } from "@/components/PixelWipe";
+import { RollingText } from "@/components/RollingText";
 import { ScrollRevealText } from "@/components/ScrollRevealText";
 import { TypedLines } from "@/components/TypedLines";
 import { HomeHero } from "@/components/sections/HomeHero";
-import { HEAD_IN, WorksReveal } from "@/components/sections/WorksReveal";
+import { HomeWorks } from "@/components/sections/HomeWorks";
 import { about, aboutWords } from "@/data/site";
 
 /**
- * Home, as one pinned sequence (Figma 283:29567 → 273:28925 → 164:12875).
+ * Home, as one pinned sequence (Figma 283:29567 → 273:28925 → 309:30319).
  *
  * The stage holds still while the scrollbar runs down a tall empty track, and
  * everything on screen is driven from how far down that track we are:
  *
  *   1. the home page goes up the way a page does, at the reader's own pace,
- *      while the illustration shrinks up beside the left rail and stays
- *   2. the About copy follows the page up from below, rails typing either
- *      side of it
- *   3. a closed `[]` settles in the middle and opens out into the frame
- *      around the works
+ *      the illustration with it
+ *   2. the About copy follows the page up from below, inking in word by word,
+ *      the rails typing either side of it
+ *   3. a band of pixels climbs the window and hands it over to the "Selected
+ *      works" heading, which comes in once the band is through and then
+ *      keeps its letters rolling over one at a time
+ *   4. the heading goes up and the works come to rest under it, and the
+ *      column runs through the projects
  *
  * Every layer is positioned as a percentage of the same 1440×750 stage the
  * hero and the loading screen use, and type is sized in `cqw`, so the whole
@@ -42,33 +47,46 @@ const LIFT_VH = 100;
  */
 const ABOUT_VH = 0;
 /**
- * How long the copy takes to cross the frame, from its top at the bottom edge
- * to its foot over the top. Its own height plus a screen over this is a
- * little over half the reader's scroll.
+ * How long the copy would take to cross the frame, from its top at the bottom
+ * edge to its foot over the top. The wipe takes the screen before it gets
+ * there.
  */
 const COPY_VH = 320;
-/** Where the copy has cleared the top; everything after is timed from here. */
-const COPY_END = ABOUT_VH + COPY_VH;
+/**
+ * The pixel wipe sets off as the copy's last lines come up to be inked, so the
+ * band climbs through the end of it rather than through an empty screen.
+ */
+const WIPE_FROM = 215;
+const WIPE_VH = 100;
+const WIPE_END = WIPE_FROM + WIPE_VH;
+/** A beat on the heading, its letters rolling, before the works come up. */
+const HOLD_VH = 60;
+/**
+ * The frame going up from the heading to the works: Figma puts 824 between
+ * them, a little over a screen at 1440×750.
+ */
+const ENTER_FROM = WIPE_END + HOLD_VH;
+const ENTER_VH = 110;
+/**
+ * And, after a beat on the first project, the column through all five, a
+ * screen and a bit for each.
+ */
+const COLUMN_FROM = ENTER_FROM + ENTER_VH + 20;
+const COLUMN_VH = 329;
 
 /**
  * Scroll length of the pinned sequence, in `vh` of scrolling. The stage is
  * pinned for all but the last viewport of the track, so the track is one
  * viewport longer than this.
  */
-const SCROLL_VH = COPY_END + 744;
+const SCROLL_VH = COLUMN_FROM + COLUMN_VH + 21;
 const TRACK_VH = SCROLL_VH + 100;
 
 /** A phase, given in `vh` of scrolling, as a fraction of the sequence. */
 const span = (from: number, to: number) => [from / SCROLL_VH, to / SCROLL_VH] as const;
 
 const LIFT = span(0, LIFT_VH);
-/**
- * The illustration's move up beside the left rail. It waits a beat, so the
- * page is seen to be scrolling before the picture answers, and lands as the
- * page's last row goes.
- */
-const SETTLE = span(15, LIFT_VH);
-const TEXT_RISE = span(ABOUT_VH, COPY_END);
+const TEXT_RISE = span(ABOUT_VH, ABOUT_VH + COPY_VH);
 /**
  * The rails come in once the page's left column has gone from under the left
  * one and its right column from under the right.
@@ -77,45 +95,22 @@ const RAILS_IN = span(80, 120);
 /**
  * The band under the nav comes up as the page starts under it — the bio sits
  * just below the nav at rest, and would otherwise be washed out the moment
- * the wheel moves — and goes as the copy clears the top.
+ * the wheel moves — and goes once the wipe has taken the copy away.
+ *
+ * It comes back while the heading goes up past the nav, and goes again before
+ * the works' titles arrive just under it, where it would wash them out.
  */
 const VEIL_IN = span(0, 15);
-const VEIL_OUT = span(COPY_END - 15, COPY_END);
-/** As the copy clears the top, a closed `[]` settles in the middle… */
-const BRACKETS_IN = span(COPY_END, COPY_END + 46);
-/**
- * …and after a beat on it, becomes the frame around the works: the two halves
- * travel apart, grow, and turn to sand, with the cascade fanning in behind
- * them before they have finished.
- */
-const WORKS_OPEN = span(COPY_END + 74, COPY_END + 172);
-const WORKS_IN = span(COPY_END + 126, COPY_END + 241);
-/** And then the run gives way to the first project at full size… */
-const STORY_IN = span(COPY_END + 287, COPY_END + 394);
-/** …and the column rides up through the rest of them, settling at the end. */
-const COLUMN = span(COPY_END + 394, COPY_END + 723);
-
-/**
- * The card growing into the first project is the one beat the reader is not
- * allowed to stop halfway through: caught mid-morph it is neither a card nor a
- * plate, and the heading is still under its mask. So on the way down the page
- * takes the wheel at the start of it and scrolls itself to the far side —
- * where the picture is whole and the heading is up — then hands back.
- *
- * It is done by driving the scroll rather than by freezing it: the sequence is
- * read from scroll position, so moving the page through the beat keeps every
- * layer and the scrollbar honest, and there is no jump when control returns.
- */
-const LOCK_FROM = STORY_IN[0];
-const LOCK_TO = COLUMN[0] + HEAD_IN * (COLUMN[1] - COLUMN[0]);
-const LOCK_MS = 1200;
-/** However badly a frame is missed, the page is never held longer than this. */
-const LOCK_CEILING = 2500;
+const VEIL_OUT = span(WIPE_END - 15, WIPE_END);
+const VEIL_BACK = span(ENTER_FROM + ENTER_VH * 0.15, ENTER_FROM + ENTER_VH * 0.25);
+const VEIL_GONE = span(ENTER_FROM + ENTER_VH * 0.8, ENTER_FROM + ENTER_VH * 0.95);
+const WIPE = span(WIPE_FROM, WIPE_END);
+const ENTER = span(ENTER_FROM, ENTER_FROM + ENTER_VH);
+const COLUMN = span(COLUMN_FROM, COLUMN_FROM + COLUMN_VH);
 
 /**
  * The rails, as percentages of the 1440×750 frame (Figma 273:28925): out at
- * the two edges, with the illustration settled between the left one and the
- * copy.
+ * the two edges, the copy between them.
  */
 const RAIL_TOP = 20.267; //  y 152
 const RAIL_LEFTS = [1.111, 86.042]; //  x 16 and 1239
@@ -143,117 +138,36 @@ export function HomeNarrative() {
     // track is just the hero in flow, and reading scroll against it would run
     // the hero sideways on a phone.
     const stage = window.matchMedia("(min-width: 64rem)");
-
-    // Someone who has asked for less movement is never taken for a ride: the
-    // beat below stays scrubbed under their own hand.
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-
     let frame = 0;
-    let auto = 0;
-    let armed = true;
-    let last = 0;
-
-    /** Nothing the reader does moves the page while it is moving itself. */
-    const swallow = (event: Event) => event.preventDefault();
-    const hold = (on: boolean) => {
-      const fn = on ? window.addEventListener : window.removeEventListener;
-      fn("wheel", swallow, { passive: false } as AddEventListenerOptions);
-      fn("touchmove", swallow, { passive: false } as AddEventListenerOptions);
-    };
-    const release = () => {
-      if (auto) cancelAnimationFrame(auto);
-      auto = 0;
-      hold(false);
-    };
-
-    const play = (from: number, to: number) => {
-      const began = performance.now();
-      hold(true);
-      const step = (now: number) => {
-        const k = Math.min(1, (now - began) / LOCK_MS);
-        // The ceiling ends the hold by finishing the journey, not by dropping
-        // it: a browser that throttles frames — a background tab, a page under
-        // load — would otherwise abandon the reader in the very middle of the
-        // beat this exists to carry them over.
-        const over = now - began >= LOCK_CEILING;
-        // Eased out, so it arrives rather than stops.
-        window.scrollTo(0, over ? to : from + (to - from) * (1 - (1 - k) ** 3));
-        auto = k < 1 && !over ? requestAnimationFrame(step) : 0;
-        if (!auto) hold(false);
-      };
-      auto = requestAnimationFrame(step);
-    };
-
-    const measure = () => {
-      const box = el.getBoundingClientRect();
-      // The stage is pinned for all but the last viewport of the track, so
-      // that remainder is the full range of the sequence.
-      const span = box.height - window.innerHeight;
-      return {
-        top: box.top + window.scrollY,
-        span,
-        p: span <= 0 ? 0 : clamp01(-box.top / span),
-      };
-    };
 
     const read = () => {
       frame = 0;
-      setP(stage.matches ? measure().p : 0);
+      if (!stage.matches) return setP(0);
+      const box = el.getBoundingClientRect();
+      // The stage is pinned for all but the last viewport of the track, so
+      // that remainder is the full range of the sequence.
+      const range = box.height - window.innerHeight;
+      setP(range <= 0 ? 0 : clamp01(-box.top / range));
     };
-
-    /**
-     * The crossing is looked for in the scroll event itself rather than in the
-     * frame it schedules. A browser that is withholding frames — a background
-     * tab, a page under load — would otherwise miss the moment entirely and
-     * leave the reader in the middle of the beat, which is the one outcome
-     * this is here to prevent.
-     */
-    const watch = () => {
-      if (!stage.matches || still.matches || auto) return;
-      // The intro holds the scroll itself while it plays. Reaching for the
-      // wheel underneath it would only fight it.
-      if (document.documentElement.dataset.intro === "playing") return;
-      const { top, span, p: next } = measure();
-      if (span <= 0) return;
-      // Re-arm once the reader is clear of the beat again, so coming back down
-      // to it a second time plays it a second time.
-      if (next < LOCK_FROM - 0.01) armed = true;
-      // Only a step that lands *inside* the beat is carried. Arriving beyond
-      // it — a restored scroll position on reload, a jump from a link — means
-      // there is nothing left to carry anyone over, and dragging them back to
-      // the far edge would be worse than leaving them where they asked to be.
-      if (armed && last < LOCK_FROM && next >= LOCK_FROM && next < LOCK_TO) {
-        armed = false;
-        play(top + next * span, top + LOCK_TO * span);
-      }
-      last = next;
-    };
-
     const onScroll = () => {
-      watch();
       if (!frame) frame = requestAnimationFrame(read);
     };
-    /** Any key is a way out, including the ones that would have scrolled. */
-    const onKey = () => release();
 
     read();
-    last = stage.matches ? measure().p : 0;
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
-    window.addEventListener("keydown", onKey);
     stage.addEventListener("change", onScroll);
     return () => {
       if (frame) cancelAnimationFrame(frame);
-      release();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      window.removeEventListener("keydown", onKey);
       stage.removeEventListener("change", onScroll);
     };
   }, []);
 
   const rise = at(p, TEXT_RISE);
-  const travel = at(p, WORKS_OPEN);
+  const wipe = at(p, WIPE);
+  const enter = at(p, ENTER);
 
   return (
     <>
@@ -263,17 +177,17 @@ export function HomeNarrative() {
         style={{ ["--track" as string]: `${TRACK_VH}vh` }}
       >
         <div className="lg:sticky lg:top-0 lg:h-screen lg:overflow-hidden">
-          {/* The home frame, filling the window rather than the stage. The
-              illustration stays on through the About act and goes with the
-              rails, when the works take the stage. */}
+          {/* The home frame, filling the window rather than the stage. */}
           <div className="lg:absolute lg:inset-0">
-            <HomeHero lift={at(p, LIFT)} settle={at(p, SETTLE)} fade={1 - travel} />
+            <HomeHero lift={at(p, LIFT)} />
           </div>
 
-          <div className="absolute inset-x-0 top-0 hidden aspect-[1440/750] w-full [container-type:inline-size] lg:block">
-            {/* The rails belong to the About act; the works frame has no
-                room for them. */}
-            <Rails show={at(p, RAILS_IN) > 0} fade={1 - travel} />
+          {/* The About act, gone from under the wipe once it has passed. */}
+          <div
+            className="absolute inset-x-0 top-0 hidden aspect-[1440/750] w-full [container-type:inline-size] lg:block"
+            style={{ visibility: wipe >= 1 ? "hidden" : undefined }}
+          >
+            <Rails show={at(p, RAILS_IN) > 0} />
 
             {/* The copy travels the full height of the frame rather than
                 sitting in it, so the whole of it is read on the way past
@@ -287,10 +201,10 @@ export function HomeNarrative() {
                 transform: `translateY(calc(${(1 - rise) * 100}vh - ${rise * 100}%))`,
               }}
             >
-              {/* Figma 289:30280: the column between the illustration and
-                  the right rail, 683 wide at x 553, set 29.835/35.056 with a
-                  blank line between the paragraphs. */}
-              <div className="ml-[38.403%] w-[47.431%] font-display normal-case text-[2.072cqw] leading-[2.434cqw] text-strong [&>p+p]:mt-[2.434cqw]">
+              {/* Figma 289:30280: the column between the rails, 955 wide at
+                  x 262, set 29.835/35.056 with a blank line between the
+                  paragraphs. */}
+              <div className="ml-[18.194%] w-[66.319%] font-display normal-case text-[2.072cqw] leading-[2.434cqw] text-strong [&>p+p]:mt-[2.434cqw]">
                 {about.map((paragraph) => (
                   <p key={paragraph}>
                     <ScrollRevealText text={paragraph} variant="ink" />
@@ -298,17 +212,29 @@ export function HomeNarrative() {
                 ))}
               </div>
             </div>
-
-            <WorksReveal
-              travel={travel}
-              reveal={at(p, WORKS_IN)}
-              show={at(p, BRACKETS_IN)}
-              story={at(p, STORY_IN)}
-              column={at(p, COLUMN)}
-            />
           </div>
 
-          <NavVeil shown={Math.min(at(p, VEIL_IN), 1 - at(p, VEIL_OUT))} />
+          <div className="absolute inset-0 hidden lg:block">
+            <PixelWipe progress={wipe}>
+              <div className="absolute inset-0 bg-canvas">
+                <div className="absolute inset-x-0 top-0 aspect-[1440/750] w-full [container-type:inline-size]">
+                  <HomeWorks
+                    enter={enter}
+                    column={at(p, COLUMN)}
+                    revealed={wipe >= 1}
+                    rolling={enter < 1}
+                  />
+                </div>
+              </div>
+            </PixelWipe>
+          </div>
+
+          <NavVeil
+            shown={Math.max(
+              Math.min(at(p, VEIL_IN), 1 - at(p, VEIL_OUT)),
+              Math.min(at(p, VEIL_BACK), 1 - at(p, VEIL_GONE)),
+            )}
+          />
         </div>
       </div>
 
@@ -395,7 +321,7 @@ function stagger(word: string) {
  * and because the cycle length follows the word's length they keep drifting
  * apart instead of resynchronising.
  */
-function Rails({ show, fade }: { show: boolean; fade: number }) {
+function Rails({ show }: { show: boolean }) {
   // The first time the rails come up, the whole cluster starts low and rises
   // into place while a mask cut to its resting box opens upward over it, so
   // the words surface from the bottom edge as the column climbs. It plays
@@ -415,7 +341,7 @@ function Rails({ show, fade }: { show: boolean; fade: number }) {
   }, [phase]);
 
   return (
-    <div aria-hidden style={{ opacity: show ? fade : 0 }}>
+    <div aria-hidden style={{ opacity: show ? 1 : 0 }}>
       <Rail className="text-left" left={RAIL_LEFTS[0]} offset={0} phase={phase} />
       <Rail className="text-right" left={RAIL_LEFTS[1]} offset={1500} phase={phase} />
     </div>
@@ -467,10 +393,10 @@ function Rail({
               lines={[word]}
               delay={offset + stagger(word)}
               startFull
-              lineClassName="text-navy"
+              lineClassName="text-grey"
             />
           ) : (
-            <p key={word} className="text-navy">
+            <p key={word} className="text-grey">
               {word}
             </p>
           ),
@@ -480,7 +406,11 @@ function Rail({
   );
 }
 
-/** Below `lg` there is no stage to pin, so the same content simply stacks. */
+/**
+ * Below `lg` there is no stage to pin, so the same content simply stacks, and
+ * the wipe and the works' column, which only exist as scrubbed movement, are
+ * left out.
+ */
 function FlowFallback() {
   return (
     <div className="px-4 py-20 lg:hidden">
@@ -494,12 +424,21 @@ function FlowFallback() {
 
       <ul
         aria-hidden
-        className="mt-10 font-mono text-[13px] tracking-[0.02em] text-navy uppercase"
+        className="mt-10 font-mono text-[13px] tracking-[0.02em] text-grey uppercase"
       >
         {aboutWords.map((word) => (
           <li key={word}>{word}</li>
         ))}
       </ul>
+
+      <div className="mt-24 flex flex-col items-center gap-4 text-center">
+        <p className="font-text text-[16px] leading-normal text-black uppercase">
+          Selected works
+        </p>
+        <h2 className="font-display text-[40px] leading-[0.85] text-strong">
+          <RollingText text="A few years, a few products, a lot of learning" />
+        </h2>
+      </div>
     </div>
   );
 }

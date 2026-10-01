@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 /**
  * A line-by-line block reveal, timed off the reference recording. Over each
@@ -29,6 +29,8 @@ export function BlockReveal({
   play,
   delay = 0,
   barClassName = "bg-navy",
+  lineClassName = "",
+  after,
 }: {
   text: string;
   /**
@@ -39,15 +41,22 @@ export function BlockReveal({
   delay?: number;
   /** The bar's colour, for text set on a ground the navy wouldn't show on. */
   barClassName?: string;
+  /** Added to each line — `mx-auto` for a heading that is centred. */
+  lineClassName?: string;
+  /** What the text becomes once it has played, if not the plain string. */
+  after?: ReactNode;
 }) {
   const measureRef = useRef<HTMLSpanElement>(null);
   const [lines, setLines] = useState<string[] | null>(null);
   const [done, setDone] = useState(false);
 
   // Measured once the words are on the page in their real face, so a font
-  // arriving late cannot move a break after the bars have been cut to fit.
+  // arriving late cannot move a break after the bars have been cut to fit —
+  // and only when it is time to play, so the breaks are the ones on screen
+  // then, not the ones of a window that has since been resized or of a layer
+  // that was hidden when the page loaded.
   useEffect(() => {
-    if (play === null || lines) return;
+    if (!play || lines) return;
     let cancelled = false;
     document.fonts.ready.then(() => {
       const el = measureRef.current;
@@ -69,12 +78,14 @@ export function BlockReveal({
   }, [play, lines]);
 
   // A scrubbed page can take a reveal back: put the bars back in place,
-  // hidden, so the next play runs from the start again.
+  // hidden, so the next play runs from the start again, measured afresh.
   useEffect(() => {
-    if (play === false && done) setDone(false);
-  }, [play, done]);
+    if (play !== false) return;
+    if (done) setDone(false);
+    if (lines) setLines(null);
+  }, [play, done, lines]);
 
-  if (play === null || done) return <>{text}</>;
+  if (play === null || done) return <>{after ?? text}</>;
 
   if (!lines) {
     const words = text.split(" ");
@@ -96,7 +107,7 @@ export function BlockReveal({
         const start = delay + i * BLOCK_STAGGER_MS;
         const last = i === lines.length - 1;
         return (
-          <span key={i} className="relative block w-fit whitespace-nowrap">
+          <span key={i} className={`relative block w-fit whitespace-nowrap ${lineClassName}`}>
             <span
               style={
                 play

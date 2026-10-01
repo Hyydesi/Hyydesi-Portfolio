@@ -15,11 +15,9 @@ import { home, site } from "@/data/site";
  * It enters once the page is clear (Figma 273:29316 → 283:29567): the
  * illustration comes up under a mask and every line of copy types itself on.
  *
- * Scrolled, the page goes up the way a page does, while the illustration
- * stays: it shrinks a little and drifts up beside the left rail, and holds
- * there for the About act (Figma 273:28925). `lift` is the copy's climb and `settle` the
- * illustration's move, both 0 → 1, driven by HomeNarrative from the pinned
- * track.
+ * Scrolled, the page goes up the way a page does, the illustration with it,
+ * and leaves the screen to the About act (Figma 273:28925). `lift` is that
+ * climb, 0 → 1, driven by HomeNarrative from the pinned track.
  *
  * Across the width everything is a share of the 1440 frame and type is in
  * `cqw`, like the rest of the home stage. Down the height the top of the page
@@ -30,13 +28,8 @@ import { home, site } from "@/data/site";
  * Below `lg` it stacks in flow and nothing moves.
  */
 
-/**
- * The illustration's two boxes in the 1440 frame: 440 square at (209, 163) on
- * the home frame, 268 square at (206, 152) once settled (Figma 289:30234),
- * between the left rail and the copy.
- */
+/** The illustration's box in the 1440 frame: 440 square at (209, 163). */
 const ILLO = { left: 209, top: 163, size: 440 };
-const ILLO_SETTLED = { left: 206, top: 152, size: 268 };
 const cqw = (px: number) => (px / 1440) * 100;
 
 /**
@@ -59,20 +52,9 @@ const LABEL = "font-sans text-[12px] leading-normal font-bold uppercase lg:text-
 const SMALL =
   "font-sans text-[14px] leading-normal font-bold tracking-[0.02em] uppercase lg:text-[0.972cqw]";
 
-export function HomeHero({
-  lift = 0,
-  settle = 0,
-  fade = 1,
-}: {
-  lift?: number;
-  settle?: number;
-  /** The illustration's opacity, for handing the stage over to the works. */
-  fade?: number;
-}) {
+export function HomeHero({ lift = 0 }: { lift?: number }) {
   const enter = useEnter();
-  // Eased in and out, so the illustration drifts off its place and lands in
-  // its place beside the rail rather than setting off and stopping at a pace.
-  const e = settle < 0.5 ? 2 * settle * settle : 1 - (-2 * settle + 2) ** 2 / 2;
+  const climb = lift ? `translateY(${-lift * 100}vh)` : undefined;
 
   return (
     <section
@@ -83,25 +65,20 @@ export function HomeHero({
     >
       <div
         className="max-lg:contents lg:absolute lg:inset-0"
-        style={{ transform: lift ? `translateY(${-lift * 100}vh)` : undefined }}
+        style={{ transform: climb }}
       >
         <Copy />
       </div>
 
-      {/* Sized and placed as the home frame draws it; the move up beside the
-          rail is a transform on top, so nothing reflows while it runs. */}
+      {/* Sized and placed as the home frame draws it, and going up with the
+          rest of the page. */}
       <div
-        className="relative mx-auto aspect-square w-full max-w-[440px] max-lg:order-first lg:absolute lg:mx-0 lg:max-w-none lg:origin-top-left lg:left-[var(--left)] lg:top-[var(--top)] lg:w-[var(--size)]"
+        className="relative mx-auto aspect-square w-full max-w-[440px] max-lg:order-first lg:absolute lg:mx-0 lg:max-w-none lg:left-[var(--left)] lg:top-[var(--top)] lg:w-[var(--size)]"
         style={{
           ["--left" as string]: `${cqw(ILLO.left)}%`,
           ["--top" as string]: `${cqw(ILLO.top)}cqw`,
           ["--size" as string]: `${cqw(ILLO.size)}cqw`,
-          transform: e
-            ? `translate(${e * cqw(ILLO_SETTLED.left - ILLO.left)}cqw, ${
-                e * cqw(ILLO_SETTLED.top - ILLO.top)
-              }cqw) scale(${1 - e * (1 - ILLO_SETTLED.size / ILLO.size)})`
-            : undefined,
-          opacity: fade,
+          transform: climb,
         }}
       >
         <Illustration />
