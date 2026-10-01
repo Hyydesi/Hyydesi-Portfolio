@@ -14,7 +14,7 @@ import { about, aboutWords } from "@/data/site";
  * everything on screen is driven from how far down that track we are:
  *
  *   1. the home page goes up the way a page does, at the reader's own pace,
- *      while the illustration shrinks into the top-left corner and stays
+ *      while the illustration shrinks up beside the left rail and stays
  *   2. the About copy follows the page up from below, rails typing either
  *      side of it
  *   3. a closed `[]` settles in the middle and opens out into the frame
@@ -63,15 +63,15 @@ const span = (from: number, to: number) => [from / SCROLL_VH, to / SCROLL_VH] as
 
 const LIFT = span(0, LIFT_VH);
 /**
- * The illustration's move into the corner. It waits a beat, so the page is
- * seen to be scrolling before the picture answers, and lands as the page's
- * last row goes.
+ * The illustration's move up beside the left rail. It waits a beat, so the
+ * page is seen to be scrolling before the picture answers, and lands as the
+ * page's last row goes.
  */
 const SETTLE = span(15, LIFT_VH);
 const TEXT_RISE = span(ABOUT_VH, COPY_END);
 /**
- * The rails come in once the illustration is clear of the left one and the
- * page's right column has gone from under the right.
+ * The rails come in once the page's left column has gone from under the left
+ * one and its right column from under the right.
  */
 const RAILS_IN = span(80, 120);
 /**
@@ -113,12 +113,12 @@ const LOCK_MS = 1200;
 const LOCK_CEILING = 2500;
 
 /**
- * The rails, as percentages of the 1440×750 frame (Figma 273:28925): either
- * side of the copy rather than out at the edges, the illustration having
- * taken the corner.
+ * The rails, as percentages of the 1440×750 frame (Figma 273:28925): out at
+ * the two edges, with the illustration settled between the left one and the
+ * copy.
  */
-const RAIL_TOP = 18.533; //  y 139
-const RAIL_LEFTS = [25.208, 86.042]; //  x 363 and 1239
+const RAIL_TOP = 20.267; //  y 152
+const RAIL_LEFTS = [1.111, 86.042]; //  x 16 and 1239
 const RAIL_WIDTH = 13.194; // 190 wide
 /**
  * The first time the rails come up, each one starts low and rises into place
@@ -287,10 +287,10 @@ export function HomeNarrative() {
                 transform: `translateY(calc(${(1 - rise) * 100}vh - ${rise * 100}%))`,
               }}
             >
-              {/* Figma 289:30280: the column between the rails, 634 wide at
-                  x 602, set 29.835/35.056 with a blank line between the
-                  paragraphs. */}
-              <div className="ml-[41.806%] w-[44.028%] font-display normal-case text-[2.072cqw] leading-[2.434cqw] text-strong [&>p+p]:mt-[2.434cqw]">
+              {/* Figma 289:30280: the column between the illustration and
+                  the right rail, 683 wide at x 553, set 29.835/35.056 with a
+                  blank line between the paragraphs. */}
+              <div className="ml-[38.403%] w-[47.431%] font-display normal-case text-[2.072cqw] leading-[2.434cqw] text-strong [&>p+p]:mt-[2.434cqw]">
                 {about.map((paragraph) => (
                   <p key={paragraph}>
                     <ScrollRevealText text={paragraph} variant="ink" />

@@ -16,8 +16,8 @@ import { home, site } from "@/data/site";
  * illustration comes up under a mask and every line of copy types itself on.
  *
  * Scrolled, the page goes up the way a page does, while the illustration
- * stays: it shrinks a little into the top-left corner and holds there for the
- * About act (Figma 273:28925). `lift` is the copy's climb and `settle` the
+ * stays: it shrinks a little and drifts up beside the left rail, and holds
+ * there for the About act (Figma 273:28925). `lift` is the copy's climb and `settle` the
  * illustration's move, both 0 → 1, driven by HomeNarrative from the pinned
  * track.
  *
@@ -32,10 +32,11 @@ import { home, site } from "@/data/site";
 
 /**
  * The illustration's two boxes in the 1440 frame: 440 square at (209, 163) on
- * the home frame, 268 square at (30, 155) once settled.
+ * the home frame, 268 square at (206, 152) once settled (Figma 289:30234),
+ * between the left rail and the copy.
  */
 const ILLO = { left: 209, top: 163, size: 440 };
-const ILLO_SETTLED = { left: 30, top: 155, size: 268 };
+const ILLO_SETTLED = { left: 206, top: 152, size: 268 };
 const cqw = (px: number) => (px / 1440) * 100;
 
 /**
@@ -70,7 +71,7 @@ export function HomeHero({
 }) {
   const enter = useEnter();
   // Eased in and out, so the illustration drifts off its place and lands in
-  // the corner rather than setting off and stopping at a pace.
+  // its place beside the rail rather than setting off and stopping at a pace.
   const e = settle < 0.5 ? 2 * settle * settle : 1 - (-2 * settle + 2) ** 2 / 2;
 
   return (
@@ -87,8 +88,8 @@ export function HomeHero({
         <Copy />
       </div>
 
-      {/* Sized and placed as the home frame draws it; the move into the corner
-          is a transform on top, so nothing reflows while it runs. */}
+      {/* Sized and placed as the home frame draws it; the move up beside the
+          rail is a transform on top, so nothing reflows while it runs. */}
       <div
         className="relative mx-auto aspect-square w-full max-w-[440px] max-lg:order-first lg:absolute lg:mx-0 lg:max-w-none lg:origin-top-left lg:left-[var(--left)] lg:top-[var(--top)] lg:w-[var(--size)]"
         style={{
