@@ -43,6 +43,7 @@ export function RevealText({
   style,
   delay = 0,
   bar = "bg-navy",
+  duration,
   still,
 }: {
   text: string;
@@ -52,6 +53,8 @@ export function RevealText({
   delay?: number;
   /** The bar's colour — white over a picture, where navy would vanish. */
   bar?: string;
+  /** One line's run, where the default is too brisk for the page. */
+  duration?: number;
   still?: Still;
 }) {
   const [ref, inView] = useInView<HTMLParagraphElement>();
@@ -65,7 +68,13 @@ export function RevealText({
       {isStill ? (
         text
       ) : (
-        <BlockReveal text={text} play={inView && settled} delay={delay} barClassName={bar} />
+        <BlockReveal
+          text={text}
+          play={inView && settled}
+          delay={delay}
+          barClassName={bar}
+          duration={duration}
+        />
       )}
     </Tag>
   );

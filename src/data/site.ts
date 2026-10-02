@@ -181,9 +181,9 @@ export const about = [
 ];
 
 /**
- * The /info page (Figma 285:30122). Its own header row, and the index of its
- * sections: only the first has been written, so the rest are listed but not
- * yet reachable — flip `ready` as each one lands.
+ * The /info page (Figma 319:12050). Its own header row, and the index of its
+ * sections: the ones not written yet are listed but not reachable — flip
+ * `ready` as each one lands.
  */
 export const info = {
   links: [
@@ -193,13 +193,121 @@ export const info = {
     { label: "contact", href: "/#contact" },
   ],
   sections: [
-    { label: "about hyy", ready: true },
-    { label: "experiences", ready: false },
-    { label: "skills", ready: false },
-    { label: "tools use", ready: false },
-    { label: "when not in figma", ready: false },
+    { id: "about", label: "about hyy", ready: true },
+    { id: "experiences", label: "experiences", ready: true },
+    { id: "skills", label: "skills", ready: false },
+    { id: "tools", label: "tools use", ready: false },
+    { id: "offline", label: "when not in figma", ready: false },
   ],
 };
+
+export type Experience = {
+  company: string;
+  role: string;
+  dates: string;
+  place: string;
+  /** Freelance and contract work, which the resume groups on its own. */
+  freelance?: boolean;
+  points: string[];
+  /**
+   * The picture that stands in the middle while the row passes it. These are
+   * stand-ins borrowed from the project plates, one each so the change shows,
+   * until each experience has a picture of its own.
+   */
+  image: string;
+};
+
+/** /info's second section, read off the resume (10/2026), in its order. */
+export const experiences: Experience[] = [
+  {
+    company: "Quantum3labs",
+    image: "/assets/works/thumb-qash.webp",
+    role: "Product & Brand Designer",
+    dates: "Jul 2025 – Jul 2026",
+    place: "Singapore (Hybrid)",
+    points: [
+      "Led UI/UX and brand design for Qash, a B2B crypto payroll app; a top-10 grantee on Miden (incubated by Polygon Labs), receiving $300K in funding.",
+      "Designed Qash's logo, brand identity, and a scalable design system; optimized UI flows and interactions with PM and developers.",
+      "Produced Qash's intro motion video (After Effects, Premiere Pro), X social posts, and investor pitch decks.",
+      "Led product design for PolyPay, a privacy-focused crypto payroll platform in the Horizen ecosystem.",
+      "Designed and shipped landing pages for Scaffold Stylus and Scaffold Stark (Arbitrum) with Figma Sites.",
+    ],
+  },
+  {
+    company: "Esol Labs Tech Company",
+    image: "/assets/works/thumb-echo.webp",
+    role: "Product Designer",
+    dates: "Aug 2023 – Oct 2024",
+    place: "HCMC, Vietnam (On-site)",
+    points: [
+      "Led UI design for an NFT marketplace that generated $40K in revenue, working with the CTO, PM, FE, BE, and QA teams.",
+      "One of two designers chosen to redesign the company website under a tight deadline; the relaunch coincided with a 50% revenue increase in 2024.",
+      "Designed CRM and Virtual Account Management (VAM) apps for banking clients, supporting partnerships with two mid-to-large Vietnamese banks.",
+      "Handpicked by the CTO for the SWAT team, contributing to $20K in high-security project revenue (Q3 2023).",
+      "Designed Voice To Pay, 3rd place at Aptos x AngelHack “Move on Hackathon” (DeFi & Payment track).",
+      "Contributed to 15+ Web3 products (NFTs, dApps, launchpads, wallets) driving $300K+ in revenue (2023–2024); mentored interns and ran internal design sessions.",
+    ],
+  },
+  {
+    company: "Superteam UAE",
+    image: "/assets/works/thumb-surfcash.webp",
+    role: "Design Direction & Product Designer, SurfCash",
+    dates: "Sep 2024 – Present",
+    place: "Dubai, UAE (Remote)",
+    freelance: true,
+    points: [
+      "Art-directed SurfCash from early stage: logo, brand identity, design system, UX flows, app UI, and website, working with the founder, PMs, developers, and marketing.",
+      "SurfCash raised $750K on star.fun, launched on the App Store, and is live in 7 countries with plans to scale to 12. Followed and supported by Solana on X, listed as a Circle partner, and praised by users for its app UX.",
+      "Also designed branding, social posts, and dApp UI for Aurum, a lending protocol on MetaDAO where users borrow SOL at 0% interest while collateral yield repays the debt.",
+    ],
+  },
+  {
+    company: "NewPay Finance",
+    image: "/assets/works/thumb-newpay.webp",
+    role: "Lead Designer (Branding, Web Design & Product)",
+    dates: "May 2025 – Aug 2025",
+    place: "Malaysia (Hybrid)",
+    freelance: true,
+    points: [
+      "Art-directed the NewPay brand: logo, identity, brand strategy, social posts, Visa cards (Apple Pay & physical), website, and mobile app.",
+      "Led a 4-person design team; researched UX flows, built the design system, and worked directly with developers, QA, and PM.",
+      "Designed a 700+ screen mobile app with light/dark modes and multi-language localization.",
+      "Designed print-ready card layouts for NewPay and partner brands; created 3D cards and web animations in Spline.",
+    ],
+  },
+  {
+    company: "Superteam Vietnam",
+    image: "/assets/works/thumb-klever.webp",
+    role: "Lead Designer, GAIAN",
+    dates: "Feb 2025 – Jun 2025",
+    place: "HCMC, Vietnam (Remote)",
+    freelance: true,
+    points: [
+      "Lead Designer (team of 4) for GAIAN, a Solana app for scan-to-pay in VND using USDC, plus stablecoin savings.",
+      "Worked closely with PM, developers, and marketing; GAIAN won 5 blockchain awards and gained traction with international users and partners.",
+    ],
+  },
+  {
+    company: "AnyAxis Labs",
+    image: "/assets/works/hero-echo.webp",
+    role: "Product Designer",
+    dates: "Mar 2024 – May 2024",
+    place: "Hanoi, Vietnam (Remote)",
+    freelance: true,
+    points: [
+      "Collaborated on Unifun, a no-code meme coin platform, designing a simplified UX/UI to make Web3 more accessible to mainstream users.",
+    ],
+  },
+  {
+    company: "Solfeggio",
+    image: "/assets/works/hero-klever.webp",
+    role: "Branding Designer",
+    dates: "Oct 2023 – Dec 2023",
+    place: "Vietnam (Remote)",
+    freelance: true,
+    points: ["Built a premium brand identity system and key assets (logo, cards, tags, bags)."],
+  },
+];
 
 /** Figma 150:10530 — the footer the navy window opens onto. */
 export const footer = {

@@ -1,12 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
+import { PixelReveal } from "@/components/PixelReveal";
+import { RevealText } from "@/components/Reveal";
+import { TypeOn } from "@/components/TypeOn";
+import { TypeOnEnter } from "@/components/TypeOnEnter";
+import { InfoExperiences } from "@/components/sections/InfoExperiences";
+import { InfoSections } from "@/components/sections/InfoSections";
 import { about, info, site } from "@/data/site";
 
 /**
- * /info, on its first section (Figma 285:30122): the name set large in the
- * corner, the section index under it, the About copy in the middle column,
- * the portrait down the right, and a navy strip at the very edge with the
- * name running down it.
+ * /info (Figma 319:12050): the name set large in the corner, the section index
+ * under it, the open section across the middle, and a navy strip at the very
+ * edge with the name running down it. The first section is the portrait card
+ * with the About copy to its right; the second, the work history.
+ *
+ * On arrival the headings come in with the block reveal the rest of the site
+ * uses, the copy types itself on, and a beat later the card arrives square by
+ * square from its top edge down.
  *
  * The page draws its own header — the name and a row of links — so the site
  * nav is left off it (see SiteChrome).
@@ -14,7 +24,7 @@ import { about, info, site } from "@/data/site";
  * Like the home stage, across the width everything is a share of the 1440
  * frame and type is in `cqw`. Down the height the page fills the window: the
  * top of it is placed from the top, the progress bar and the lettering at the
- * foot from the bottom, and the portrait and the strip run the full height.
+ * foot from the bottom, and the strip runs the full height.
  *
  * Below `lg` it stacks in flow.
  */
@@ -24,12 +34,22 @@ const DISPLAY = "font-display text-[56px] tracking-[-0.04em] lg:text-[5.556cqw]"
 const SMALL = "font-sans text-[14px] leading-normal font-bold uppercase lg:text-[0.972cqw]";
 
 /**
- * How far along the bar is filled, and so where the marker over it points:
- * 91 of 252, as Figma draws it on the first section.
+ * The entrance's beats, in ms after the page is clear. The page takes its time
+ * over them: the headings' bars run half as slow again as elsewhere on the
+ * site, and the card builds up over three seconds on a fine grid.
  */
-const PROGRESS = 91 / 252;
+const HEADING_MS = 1000;
+const FOOT_AT = 300;
+const COPY_AT = 500;
+const PORTRAIT_AT = 1100;
+const PORTRAIT_MS = 3000;
+const PORTRAIT_COLUMNS = 28;
+/** The copy is long, so it still types briskly: all of it in about seven seconds. */
+const COPY_STEP = 8;
+/** And holds for a breath between the two paragraphs. */
+const PARAGRAPH_PAUSE = 400;
 
-/** Enough copies of the name to run down the strip in any window. */
+/** Enough copies of the name for one run to outlast any window's height. */
 const STRIP_REPEAT = 12;
 
 export function InfoAbout() {
@@ -43,13 +63,13 @@ export function InfoAbout() {
         className={`${DISPLAY} leading-[0.8] text-strong max-lg:order-1 lg:absolute lg:top-[1.042cqw] lg:left-[0.833%] lg:w-[23.611cqw] lg:leading-[4.444cqw]`}
       >
         <Link href="/" className="transition-colors duration-300 hover:text-navy">
-          {site.name}
+          <RevealText as="span" className="block" text={site.name} duration={HEADING_MS} />
         </Link>
       </h1>
 
       <nav
         aria-label="Site"
-        className={`${SMALL} flex justify-between gap-4 text-grey max-lg:order-2 lg:absolute lg:top-[1.042cqw] lg:left-[31.319%] lg:w-[42.708%]`}
+        className={`${SMALL} flex justify-between gap-4 text-grey max-lg:order-2 lg:absolute lg:top-0 lg:left-[31.319%] lg:w-[67.014%] lg:px-[1.111cqw] lg:py-[1.667cqw]`}
       >
         {info.links.map((link) => (
           <Link
@@ -62,95 +82,106 @@ export function InfoAbout() {
         ))}
       </nav>
 
-      {/* The section index. The first row is the one on screen; the rest
-          have no page of their own yet. */}
-      <ol
-        aria-label="Sections"
-        className={`${SMALL} flex flex-col gap-1.5 max-lg:order-4 lg:absolute lg:top-[14.028cqw] lg:left-[0.833%] lg:w-[18.056%] lg:gap-[0.417cqw]`}
-      >
-        {info.sections.map((section, i) => (
-          <li
-            key={section.label}
-            aria-current={i === 0 ? "true" : undefined}
-            className={`flex justify-between px-2 lg:px-[0.556cqw] ${
-              i === 0 ? "bg-graphite text-sand" : "text-faint"
-            }`}
-          >
-            <span className="w-[30px] lg:w-[2.083cqw]">[{i + 1}]</span>
-            <span>{section.label}</span>
-          </li>
-        ))}
-      </ol>
+      <InfoSections
+        headingMs={HEADING_MS}
+        footAt={FOOT_AT}
+        panels={{
+          about: <AboutPanel />,
+          experiences: <InfoExperiences />,
+        }}
+      />
 
-      <div className="font-display normal-case text-[16px] leading-[24px] text-strong max-lg:order-5 lg:absolute lg:top-[14.028cqw] lg:left-[31.319%] lg:w-[31.875%] lg:text-[1.111cqw] lg:leading-[1.667cqw] [&>p+p]:mt-[1.5em]">
-        {about.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
-        ))}
-      </div>
-
-      {/* The progress bar and its marker (Figma y 622 and 600), placed from
-          the foot. */}
+      {/* The strip down the right edge, 24 wide, the name running down it on
+          a loop: two identical runs stacked, the pair sliding down by one run
+          and starting over, so the seam never shows. */}
       <div
         aria-hidden
-        className="relative hidden lg:absolute lg:bottom-[8.681cqw] lg:left-[0.833%] lg:block lg:h-[0.208cqw] lg:w-[17.5cqw]"
+        className="absolute inset-y-0 right-0 hidden w-[1.667cqw] overflow-hidden bg-navy lg:block"
       >
-        <div className="absolute inset-0 bg-grey opacity-60" />
-        <div
-          className="absolute inset-y-0 left-0 bg-navy"
-          style={{ width: `${PROGRESS * 100}%` }}
-        />
-        {/* The marker's tip sits over the end of the fill. */}
-        <span
-          className="absolute bottom-[0.972cqw] h-[0.764cqw] w-[0.972cqw] -translate-x-1/2 -scale-y-100"
-          style={{ left: `${PROGRESS * 100}%` }}
-        >
-          <span className="absolute inset-x-[6.7%] top-0 bottom-1/4">
-            <Image src="/assets/info-marker.svg" alt="" fill className="max-w-none" />
-          </span>
-        </span>
-      </div>
-
-      {/* "About" and "hyy" across the foot, white laid over the page. */}
-      <p
-        aria-hidden
-        className={`${DISPLAY} hidden leading-normal text-white mix-blend-overlay lg:absolute lg:bottom-[0.278cqw] lg:left-[0.833%] lg:flex lg:w-[73.194%] lg:justify-between`}
-      >
-        <span>About</span>
-        <span>hyy</span>
-      </p>
-
-      {/* Below `lg` the full-height column would be a screen and more of
-          portrait, so it is cut shorter there. */}
-      <div className="relative aspect-[4/5] w-full max-lg:order-3 lg:absolute lg:inset-y-0 lg:left-[75.139%] lg:w-[23.403%] lg:max-w-none lg:aspect-auto">
-        <Image
-          src="/assets/info-portrait.png"
-          alt="Hyydesi Phan, in black and white: dark hair falling to the shoulders, a white shirt under a dark jacket, looking off to the right."
-          fill
-          priority
-          sizes="(min-width: 64rem) 24vw, 100vw"
-          quality={90}
-          className="object-cover"
-        />
-      </div>
-
-      {/* The strip down the right edge: the name running down it, and a sand
-          mark near its foot. */}
-      <div
-        aria-hidden
-        className="absolute inset-y-0 right-0 hidden w-[1.458cqw] overflow-hidden bg-navy lg:block"
-      >
-        <div className="flex flex-col items-center gap-[1.042cqw] pt-[0.833cqw]">
-          {Array.from({ length: STRIP_REPEAT }, (_, i) => (
-            <span
-              key={i}
-              className="font-mono text-[1.111cqw] leading-none font-medium text-white uppercase [writing-mode:vertical-rl]"
-            >
-              {site.name.replace(" ", "")}
-            </span>
+        <div className="info-strip">
+          {[0, 1].map((run) => (
+            <div key={run} className="flex flex-col items-center gap-[1.667cqw] pb-[1.667cqw]">
+              {Array.from({ length: STRIP_REPEAT }, (_, i) => (
+                <span
+                  key={i}
+                  className="font-mono text-[1.111cqw] leading-none font-medium text-white uppercase [writing-mode:vertical-rl]"
+                >
+                  {site.name.replace(" ", "")}
+                </span>
+              ))}
+            </div>
           ))}
         </div>
-        <span className="absolute inset-x-0 bottom-[1.181cqw] h-[0.764cqw] bg-sand" />
       </div>
     </section>
+  );
+}
+
+/** The first section: the portrait card and the copy beside it. */
+function AboutPanel() {
+  return (
+    <>
+      {/* The portrait card (Figma 319:12209): 364×435 at 467,154, a hairline
+          round it. Everything inside is placed against the card's own width,
+          so it holds together at any size. */}
+      <div className="relative aspect-[364/435] w-full max-w-[364px] max-lg:order-3 lg:absolute lg:top-[10.694cqw] lg:left-[32.431%] lg:w-[25.278%] lg:max-w-none">
+        <PixelReveal delay={PORTRAIT_AT} duration={PORTRAIT_MS} columns={PORTRAIT_COLUMNS}>
+          <div className="absolute inset-0 overflow-hidden bg-[#f5f7f3] [container-type:inline-size]">
+            {/* 364×377, 57 down from the top. */}
+            <div className="absolute top-[15.659cqw] -left-[0.275cqw] h-[103.571cqw] w-full">
+              <Image
+                src="/assets/info-portrait.webp"
+                alt="Hyydesi Phan, in a blur of red: dark hair falling over the forehead, the face turned off to the right."
+                fill
+                priority
+                sizes="(min-width: 64rem) 26vw, 364px"
+                quality={90}
+                className="object-cover"
+              />
+            </div>
+            <p className="absolute top-[2.747cqw] left-[3.297cqw] font-sans text-[3.846cqw] leading-normal font-bold text-graphite uppercase">
+              2002
+            </p>
+            <div className="absolute top-[2.747cqw] left-[75.824cqw] flex w-[20.604cqw] flex-col font-sans text-[3.846cqw] leading-normal text-graphite uppercase">
+              <p className="font-bold">Phan huy</p>
+              <p className="flex items-center gap-[4.121cqw] whitespace-nowrap">
+                <span className="font-medium italic">(de)</span>
+                <span className="font-bold">the</span>
+              </p>
+            </div>
+            <p
+              aria-hidden
+              className="absolute top-[90.11cqw] left-[2.473cqw] w-[68.132cqw] font-display text-[16.031cqw] leading-[12.825cqw] tracking-[-0.04em] text-strong mix-blend-plus-lighter"
+            >
+              {site.name}
+            </p>
+            {/* The hairline is drawn over the contents, as Figma strokes a
+                frame, so it doesn't push them in by its own width. */}
+            <div className="pointer-events-none absolute inset-0 border border-black" />
+          </div>
+        </PixelReveal>
+      </div>
+
+      {/* The copy, 464 wide at x 912, set 16/24 in Inter Medium with a blank
+          line between the paragraphs, and centred down the card beside it
+          (154 + 435 / 2). It types itself on; the characters hold their place
+          while they wait, so the centring doesn't move as it goes. */}
+      <TypeOnEnter
+        at={COPY_AT}
+        className="font-sans text-[16px] leading-[24px] font-medium text-strong max-lg:order-5 lg:absolute lg:top-[25.799cqw] lg:left-[63.333%] lg:w-[32.222%] lg:-translate-y-1/2 lg:text-[1.111cqw] lg:leading-[1.667cqw] [&>p+p]:mt-[1.5em]"
+      >
+        {about.map((paragraph, i) => (
+          <p key={paragraph}>
+            <TypeOn
+              text={paragraph}
+              step={COPY_STEP}
+              at={about
+                .slice(0, i)
+                .reduce((sum, done) => sum + done.length * COPY_STEP + PARAGRAPH_PAUSE, 0)}
+            />
+          </p>
+        ))}
+      </TypeOnEnter>
+    </>
   );
 }

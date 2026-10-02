@@ -31,6 +31,7 @@ export function BlockReveal({
   barClassName = "bg-navy",
   lineClassName = "",
   after,
+  duration = BLOCK_MS,
 }: {
   text: string;
   /**
@@ -45,6 +46,8 @@ export function BlockReveal({
   lineClassName?: string;
   /** What the text becomes once it has played, if not the plain string. */
   after?: ReactNode;
+  /** One line's whole run, for a page that wants it taken more slowly. */
+  duration?: number;
 }) {
   const measureRef = useRef<HTMLSpanElement>(null);
   const [lines, setLines] = useState<string[] | null>(null);
@@ -104,14 +107,14 @@ export function BlockReveal({
   return (
     <>
       {lines.map((line, i) => {
-        const start = delay + i * BLOCK_STAGGER_MS;
+        const start = delay + i * BLOCK_STAGGER_MS * (duration / BLOCK_MS);
         const last = i === lines.length - 1;
         return (
           <span key={i} className={`relative block w-fit whitespace-nowrap ${lineClassName}`}>
             <span
               style={
                 play
-                  ? { animation: `block-text ${BLOCK_MS}ms linear ${start}ms both` }
+                  ? { animation: `block-text ${duration}ms linear ${start}ms both` }
                   : { opacity: 0 }
               }
             >
@@ -124,7 +127,7 @@ export function BlockReveal({
               className={`absolute inset-x-0 top-1/2 h-[0.92em] -translate-y-1/2 ${barClassName}`}
               style={
                 play
-                  ? { animation: `block-bar ${BLOCK_MS}ms ${start}ms both` }
+                  ? { animation: `block-bar ${duration}ms ${start}ms both` }
                   : { clipPath: "inset(0 0 0 100%)" }
               }
               onAnimationEnd={last ? () => setDone(true) : undefined}

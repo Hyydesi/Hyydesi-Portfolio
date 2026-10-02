@@ -15,11 +15,15 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
  * pixels rather than as holes.
  *
  * The next screen is `children`, laid over whatever is beneath and cut to the
- * squares that have turned. It is driven by `progress`, 0 → 1, and scrubbed,
- * so stopping the wheel stops the band where it is.
+ * squares that have turned. It is driven by `progress`, 0 → 1 — scrubbed off
+ * the scroll on Home, so stopping the wheel stops the band where it is, or
+ * tweened by a caller that wants it played on a clock instead.
+ *
+ * It fills its positioned parent, so it works on a box as well as a window,
+ * and can run downward from the top edge as well as up from the bottom.
  */
 
-/** Squares across the window; the rows follow from the window's shape. */
+/** Squares across the box, by default; the rows follow from its shape. */
 const COLUMNS = 48;
 
 /**
@@ -71,9 +75,15 @@ type Square = { x: number; y: number; turn: number; flash: string | null };
 
 export function PixelWipe({
   progress,
+  from = "bottom",
+  columns = COLUMNS,
   children,
 }: {
   progress: number;
+  /** The edge the band sets off from. */
+  from?: "bottom" | "top";
+  /** Squares across the box. */
+  columns?: number;
   children: ReactNode;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -92,13 +102,13 @@ export function PixelWipe({
 
   const grid = useMemo(() => {
     if (!size.w || !size.h) return null;
-    const side = size.w / COLUMNS;
+    const side = size.w / columns;
     const rows = Math.ceil(size.h / side);
     const squares: Square[] = [];
     for (let y = 0; y < rows; y++) {
-      // 0 along the bottom row, approaching 1 along the top.
-      const height = (rows - 1 - y) / rows;
-      for (let x = 0; x < COLUMNS; x++) {
+      // 0 along the row the band sets off from, approaching 1 at the far edge.
+      const height = from === "top" ? y / rows : (rows - 1 - y) / rows;
+      for (let x = 0; x < columns; x++) {
         squares.push({
           x,
           y,
@@ -108,7 +118,7 @@ export function PixelWipe({
       }
     }
     return { side, rows, squares };
-  }, [size]);
+  }, [size, from, columns]);
 
   /**
    * The next screen's cut: one rectangle per run of turned squares along a
@@ -122,8 +132,8 @@ export function PixelWipe({
     const parts: string[] = [];
     for (let y = 0; y < rows; y++) {
       let start = -1;
-      for (let x = 0; x <= COLUMNS; x++) {
-        const turned = x < COLUMNS && progress > squares[y * COLUMNS + x].turn;
+      for (let x = 0; x <= columns; x++) {
+        const turned = x < columns && progress > squares[y * columns + x].turn;
         if (turned && start < 0) start = x;
         if (!turned && start >= 0) {
           // A hair of overlap, so neighbouring runs don't leave a seam.
@@ -135,7 +145,7 @@ export function PixelWipe({
       }
     }
     return parts.length ? `path('${parts.join("")}')` : "inset(0 0 100% 0)";
-  }, [progress, grid]);
+  }, [progress, grid, columns]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
