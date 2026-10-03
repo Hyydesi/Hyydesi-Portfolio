@@ -29,6 +29,10 @@ import { type Experience, experiences } from "@/data/site";
  * Escape, closes it the same way backwards.
  *
  * Below `lg` the cards simply stack, each picture in its card.
+ *
+ * Home carries the same section inside its pinned sequence, where nothing
+ * scrolls but the page: there the box is driven instead — `progress` (0 → 1)
+ * sets how far down it is — and the wheel is left to the page.
  */
 
 /** Where the standing picture sits, from the top of the box (Figma 195 − 105). */
@@ -51,7 +55,22 @@ type Before = {
   picture: { index: number; rect: DOMRect; card: DOMRect } | null;
 };
 
-export function InfoExperiences() {
+/** Where the box sits on /info: from y 74 to the foot, right of the index. */
+const INFO_BOX = "max-lg:order-5 lg:absolute lg:top-[5.139cqw] lg:bottom-0 lg:left-[31.319%] lg:w-[65.903%]";
+
+export function InfoExperiences({
+  progress,
+  wheel = true,
+  className = INFO_BOX,
+}: {
+  /** Drives the box from outside, 0 → 1, rather than letting it scroll itself. */
+  progress?: number;
+  /** Whether the wheel anywhere on the page scrolls the box. */
+  wheel?: boolean;
+  /** The box's place. */
+  className?: string;
+}) {
+  const driven = progress !== undefined;
   const boxRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
   const [open, setOpen] = useState<number | null>(null);
@@ -69,11 +88,18 @@ export function InfoExperiences() {
     // its picture at the one place on the screen and says whether the card is
     // the one passing through it.
     const place = () => {
+      // The standing picture's middle, from the top of the box. It is read
+      // off the picture's place in its card plus the offset it was last given,
+      // so it comes out right even when the box has jumped since that pass.
       const standing = box.querySelector<HTMLElement>("[data-standing]");
-      const boxTop = box.getBoundingClientRect().top;
-      const middle = standing
-        ? standing.getBoundingClientRect().top - boxTop + standing.offsetHeight / 2
-        : 0;
+      const holder = standing?.closest("li");
+      const middle =
+        standing && holder
+          ? standing.getBoundingClientRect().top -
+            holder.getBoundingClientRect().top +
+            (parseFloat(holder.style.getPropertyValue("--card-top")) || 0) +
+            standing.offsetHeight / 2
+          : 0;
       const hit = cardRefs.current.findIndex((card) => {
         const top = card ? card.offsetTop - box.scrollTop : 0;
         return card !== null && top <= middle && top + card.offsetHeight > middle;
@@ -86,10 +112,10 @@ export function InfoExperiences() {
       });
     };
 
-    // The wheel anywhere on the page scrolls the cards, since nothing else on
-    // the page moves.
+    // On /info the wheel anywhere on the page scrolls the cards, since nothing
+    // else on the page moves. Driven, the wheel is the page's.
     const onWheel = (event: WheelEvent) => {
-      if (!stage.matches || box.contains(event.target as Node)) return;
+      if (!wheel || driven || !stage.matches || box.contains(event.target as Node)) return;
       box.scrollBy({ top: event.deltaY });
     };
     const onKey = (event: KeyboardEvent) => {
@@ -112,7 +138,15 @@ export function InfoExperiences() {
       stage.removeEventListener("change", place);
       observer.disconnect();
     };
-  }, []);
+  }, [wheel, driven]);
+
+  // Driven, the box is set as far down as it has been told; the scroll event
+  // that follows places the cards.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || progress === undefined) return;
+    box.scrollTop = progress * (box.scrollHeight - box.clientHeight);
+  }, [progress]);
 
   /**
    * Opens `next`, or closes the open card — for the one already open, for
@@ -246,19 +280,25 @@ export function InfoExperiences() {
     }
   }, [open]);
 
-  // An opened card is brought up to the top of the box, whole.
+  // An opened card is brought up to the top of the box, whole — unless the box
+  // is driven, where only the page moves it.
   useEffect(() => {
+    if (driven) return;
     const box = boxRef.current;
     const card = open === null ? null : cardRefs.current[open];
     if (box && card) box.scrollTo({ top: card.offsetTop, behavior: "smooth" });
-  }, [open]);
+  }, [open, driven]);
 
   return (
     <div
       ref={boxRef}
-      className="no-scrollbar max-lg:order-5 lg:absolute lg:top-[5.139cqw] lg:bottom-0 lg:left-[31.319%] lg:w-[65.903%] lg:overflow-y-auto lg:overscroll-contain"
+      className={`no-scrollbar ${className} ${
+        driven ? "lg:overflow-hidden" : "lg:overflow-y-auto lg:overscroll-contain"
+      }`}
     >
-      <ol className="flex flex-col gap-2 lg:gap-[0.486cqw]">
+      {/* Led in so that, before any scroll, the first card sits centred on the
+          standing picture and holds it whole: 6.25 + 13.889 / 2 − 14.861 / 2. */}
+      <ol className="flex flex-col gap-2 lg:gap-[0.486cqw] lg:pt-[5.764cqw]">
         {experiences.map((job, i) => (
           <li
             key={job.company}

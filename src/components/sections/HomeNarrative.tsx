@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal } from "@/components/BlockReveal";
 import { PixelWipe } from "@/components/PixelWipe";
 import { RollingText } from "@/components/RollingText";
 import { ScrollRevealText } from "@/components/ScrollRevealText";
 import { TypedLines } from "@/components/TypedLines";
 import { HomeHero } from "@/components/sections/HomeHero";
 import { HomeWorks } from "@/components/sections/HomeWorks";
-import { about, aboutWords } from "@/data/site";
+import { InfoExperiences } from "@/components/sections/InfoExperiences";
+import { about, aboutWords, experiencesIntro } from "@/data/site";
 
 /**
  * Home, as one pinned sequence (Figma 283:29567 → 273:28925 → 309:30319).
@@ -19,10 +21,12 @@ import { about, aboutWords } from "@/data/site";
  *      the illustration with it
  *   2. the About copy follows the page up from below, inking in word by word,
  *      the rails typing either side of it
- *   3. a band of pixels climbs the window and hands it over to the "Selected
+ *   3. the Experiences come up over the end of it like the next page, and
+ *      their cards run past the standing logo, as on /info
+ *   4. a band of pixels climbs the window and hands it over to the "Selected
  *      works" heading, which comes in once the band is through and then
  *      keeps its letters rolling over one at a time
- *   4. the heading goes up and the works come to rest under it, and the
+ *   5. the heading goes up and the works come to rest under it, and the
  *      column runs through the projects
  *
  * Every layer is positioned as a percentage of the same 1440×750 stage the
@@ -53,10 +57,23 @@ const ABOUT_VH = 0;
  */
 const COPY_VH = 320;
 /**
- * The pixel wipe sets off as the copy's last lines come up to be inked, so the
- * band climbs through the end of it rather than through an empty screen.
+ * The Experiences come up from the bottom edge as the copy's last lines come
+ * up to be inked, a screen's height over a screen of scroll — the copy climbs
+ * more slowly, so the panel only catches its foot as it reaches the top.
  */
-const WIPE_FROM = 215;
+const EXP_FROM = 215;
+const EXP_VH = 100;
+/**
+ * Then, after a beat on the first card, the cards run past the logo: about
+ * twice the scroll the column itself travels, so each can be read on the way.
+ */
+const EXP_RUN_FROM = EXP_FROM + EXP_VH + 20;
+const EXP_RUN_VH = 280;
+/**
+ * The pixel wipe sets off after a beat on the last card, and hands the screen
+ * over to the works.
+ */
+const WIPE_FROM = EXP_RUN_FROM + EXP_RUN_VH + 30;
 const WIPE_VH = 100;
 const WIPE_END = WIPE_FROM + WIPE_VH;
 /** A beat on the heading, its letters rolling, before the works come up. */
@@ -101,9 +118,11 @@ const RAILS_IN = span(80, 120);
  * the works' titles arrive just under it, where it would wash them out.
  */
 const VEIL_IN = span(0, 15);
-const VEIL_OUT = span(WIPE_END - 15, WIPE_END);
+const VEIL_OUT = span(EXP_FROM + EXP_VH - 15, EXP_FROM + EXP_VH);
 const VEIL_BACK = span(ENTER_FROM + ENTER_VH * 0.15, ENTER_FROM + ENTER_VH * 0.25);
 const VEIL_GONE = span(ENTER_FROM + ENTER_VH * 0.8, ENTER_FROM + ENTER_VH * 0.95);
+const EXP_IN = span(EXP_FROM, EXP_FROM + EXP_VH);
+const EXP_RUN = span(EXP_RUN_FROM, EXP_RUN_FROM + EXP_RUN_VH);
 const WIPE = span(WIPE_FROM, WIPE_END);
 const ENTER = span(ENTER_FROM, ENTER_FROM + ENTER_VH);
 const COLUMN = span(COLUMN_FROM, COLUMN_FROM + COLUMN_VH);
@@ -168,6 +187,7 @@ export function HomeNarrative() {
   const rise = at(p, TEXT_RISE);
   const wipe = at(p, WIPE);
   const enter = at(p, ENTER);
+  const expIn = at(p, EXP_IN);
 
   return (
     <>
@@ -185,7 +205,7 @@ export function HomeNarrative() {
           {/* The About act, gone from under the wipe once it has passed. */}
           <div
             className="absolute inset-x-0 top-0 hidden aspect-[1440/750] w-full [container-type:inline-size] lg:block"
-            style={{ visibility: wipe >= 1 ? "hidden" : undefined }}
+            style={{ visibility: expIn >= 1 ? "hidden" : undefined }}
           >
             <Rails show={at(p, RAILS_IN) > 0} />
 
@@ -214,6 +234,23 @@ export function HomeNarrative() {
             </div>
           </div>
 
+          {/* The Experiences, the next page coming up over the About copy, and
+              gone from under the wipe once it has passed. */}
+          <div
+            className="absolute inset-0 hidden bg-canvas [container-type:inline-size] lg:block"
+            style={{
+              transform: `translateY(${(1 - expIn) * 100}%)`,
+              visibility: expIn <= 0 || wipe >= 1 ? "hidden" : undefined,
+            }}
+          >
+            <ExperiencesHeading revealed={expIn >= 1} rolling={expIn >= 1 && wipe < 1} />
+            {/* Figma 329:16581: 949 wide at 475, from the foot of the nav. */}
+            <InfoExperiences
+              progress={at(p, EXP_RUN)}
+              className="lg:absolute lg:top-[8.75cqw] lg:bottom-0 lg:left-[32.986%] lg:w-[65.903%]"
+            />
+          </div>
+
           <div className="absolute inset-0 hidden lg:block">
             <PixelWipe progress={wipe}>
               <div className="absolute inset-0 bg-canvas">
@@ -240,6 +277,37 @@ export function HomeNarrative() {
 
       <FlowFallback />
     </>
+  );
+}
+
+/**
+ * The Experiences' heading, down the left of the cards (Figma 330:16599): 329
+ * wide at 73, from the foot of the nav — the line set 36/38 in the display
+ * face, and 46 under it the note, 14 in Inter Medium and 285 wide.
+ *
+ * It comes in as the works' heading does: once the panel has come to rest,
+ * with the navy block reveal, the note a beat after the line's last bar, and
+ * from then on, while the panel is on screen, the line's letters roll over one
+ * at a time.
+ */
+function ExperiencesHeading({ revealed, rolling }: { revealed: boolean; rolling: boolean }) {
+  return (
+    <div className="absolute top-[8.75cqw] left-[5.069%] flex w-[22.847cqw] flex-col gap-[3.194cqw] text-strong">
+      <h2 className="font-display text-[2.5cqw] leading-[2.639cqw]">
+        <BlockReveal
+          text={experiencesIntro.heading}
+          play={revealed}
+          after={<RollingText text={experiencesIntro.heading} active={rolling} />}
+        />
+      </h2>
+      <p className="w-[19.792cqw] font-sans text-[0.972cqw] leading-[normal] font-medium">
+        <BlockReveal
+          text={experiencesIntro.body}
+          play={revealed}
+          delay={BLOCK_MS / 2 + 3 * BLOCK_STAGGER_MS}
+        />
+      </p>
+    </div>
   );
 }
 
@@ -430,6 +498,16 @@ function FlowFallback() {
           <li key={word}>{word}</li>
         ))}
       </ul>
+
+      <div className="mt-24">
+        <h2 className="font-display text-[28px] leading-[1.05] text-strong">
+          <RollingText text={experiencesIntro.heading} />
+        </h2>
+        <p className="mt-6 mb-10 max-w-[320px] font-sans text-[14px] leading-[normal] font-medium text-strong">
+          {experiencesIntro.body}
+        </p>
+        <InfoExperiences wheel={false} className="" />
+      </div>
 
       <div className="mt-24 flex flex-col items-center gap-4 text-center">
         <p className="font-text text-[16px] leading-normal text-black uppercase">

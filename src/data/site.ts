@@ -229,32 +229,37 @@ export type Experience = {
   freelance?: boolean;
   points: string[];
   /**
-   * The picture that stands in the middle while the row passes it. These are
-   * stand-ins borrowed from the project plates, one each so the change shows,
-   * until each experience has a picture of its own.
+   * The picture that stands in the middle while the row passes it: the
+   * company's logo, from Figma's 500-square plates (328:16408 and on).
    */
   image: string;
 };
 
-/** /info's second section, read off the resume (10/2026), in its order. */
+/** Home's Experiences heading, down the left of the cards (Figma 330:16599). */
+export const experiencesIntro = {
+  heading: "The people met along the way made all the difference.",
+  body: "Every chapter here came with people who taught more than any job description ever could. Patient leads, brilliant teammates and a few friends who stayed long after the projects ended.",
+};
+
+/** /info's second section, read off the resume (10/2026), oldest first by start date. */
 export const experiences: Experience[] = [
   {
-    company: "Quantum3labs",
-    image: "/assets/works/thumb-qash.webp",
-    role: "Product & Brand Designer",
-    dates: "Jul 2025 – Jul 2026",
-    place: "Singapore (Hybrid)",
+    company: "LACIANA",
+    image: "/assets/experiences/laciana.png",
+    role: "Graphic Designer",
+    dates: "Jul 2022 – May 2023",
+    place: "HCMC, Vietnam (On-site)",
     points: [
-      "Led UI/UX and brand design for Qash, a B2B crypto payroll app; a top-10 grantee on Miden (incubated by Polygon Labs), receiving $300K in funding.",
-      "Designed Qash's logo, brand identity, and a scalable design system; optimized UI flows and interactions with PM and developers.",
-      "Produced Qash's intro motion video (After Effects, Premiere Pro), X social posts, and investor pitch decks.",
-      "Led product design for PolyPay, a privacy-focused crypto payroll platform in the Horizen ecosystem.",
-      "Designed and shipped landing pages for Scaffold Stylus and Scaffold Stark (Arbitrum) with Figma Sites.",
+      "Collaborated with sales, marketing, and manager to shape the “Thu Cũ Đổi Mới” campaign visuals—contributed to concepting, photoshoots, banners, minigames, and social assets; helped increase sales by 25% and attract brand partnerships.",
+      "Designed physical brand assets (VIP/staff cards, tags, gift boxes), earning praise from CEO and partners.",
+      "Partnered with manager on collection visuals, budgeting shoots, and retouching to maintain consistent image quality.",
+      "Co-established product visual identity on e-commerce and Instagram during early brand development.",
+      "Created basic animations and product intro videos using After Effects and Premiere for social media and games.",
     ],
   },
   {
-    company: "Esol Labs Tech Company",
-    image: "/assets/works/thumb-echo.webp",
+    company: "Esol Labs",
+    image: "/assets/experiences/esollabs.png",
     role: "Product Designer",
     dates: "Aug 2023 – Oct 2024",
     place: "HCMC, Vietnam (On-site)",
@@ -268,8 +273,17 @@ export const experiences: Experience[] = [
     ],
   },
   {
+    company: "Solfeggio",
+    image: "/assets/experiences/solfeggio.png",
+    role: "Branding Designer",
+    dates: "Oct 2023 – Dec 2023",
+    place: "Vietnam (Remote)",
+    freelance: true,
+    points: ["Built a premium brand identity system and key assets (logo, cards, tags, bags)."],
+  },
+  {
     company: "Superteam UAE",
-    image: "/assets/works/thumb-surfcash.webp",
+    image: "/assets/experiences/superteam-uae.png",
     role: "Design Direction & Product Designer, SurfCash",
     dates: "Sep 2024 – Present",
     place: "Dubai, UAE (Remote)",
@@ -281,8 +295,20 @@ export const experiences: Experience[] = [
     ],
   },
   {
+    company: "Superteam Vietnam",
+    image: "/assets/experiences/superteam-vn.png",
+    role: "Lead Designer, GAIAN",
+    dates: "Feb 2025 – Jun 2025",
+    place: "HCMC, Vietnam (Remote)",
+    freelance: true,
+    points: [
+      "Lead Designer (team of 4) for GAIAN, a Solana app for scan-to-pay in VND using USDC, plus stablecoin savings.",
+      "Worked closely with PM, developers, and marketing; GAIAN won 5 blockchain awards and gained traction with international users and partners.",
+    ],
+  },
+  {
     company: "NewPay Finance",
-    image: "/assets/works/thumb-newpay.webp",
+    image: "/assets/experiences/newpay.png",
     role: "Lead Designer (Branding, Web Design & Product)",
     dates: "May 2025 – Aug 2025",
     place: "Malaysia (Hybrid)",
@@ -295,36 +321,18 @@ export const experiences: Experience[] = [
     ],
   },
   {
-    company: "Superteam Vietnam",
-    image: "/assets/works/thumb-klever.webp",
-    role: "Lead Designer, GAIAN",
-    dates: "Feb 2025 – Jun 2025",
-    place: "HCMC, Vietnam (Remote)",
-    freelance: true,
+    company: "Quantum3labs",
+    image: "/assets/experiences/quantum3labs.png",
+    role: "Product & Brand Designer",
+    dates: "Jul 2025 – Jul 2026",
+    place: "Singapore (Hybrid)",
     points: [
-      "Lead Designer (team of 4) for GAIAN, a Solana app for scan-to-pay in VND using USDC, plus stablecoin savings.",
-      "Worked closely with PM, developers, and marketing; GAIAN won 5 blockchain awards and gained traction with international users and partners.",
+      "Led UI/UX and brand design for Qash, a B2B crypto payroll app; a top-10 grantee on Miden (incubated by Polygon Labs), receiving $300K in funding.",
+      "Designed Qash's logo, brand identity, and a scalable design system; optimized UI flows and interactions with PM and developers.",
+      "Produced Qash's intro motion video (After Effects, Premiere Pro), X social posts, and investor pitch decks.",
+      "Led product design for PolyPay, a privacy-focused crypto payroll platform in the Horizen ecosystem.",
+      "Designed and shipped landing pages for Scaffold Stylus and Scaffold Stark (Arbitrum) with Figma Sites.",
     ],
-  },
-  {
-    company: "AnyAxis Labs",
-    image: "/assets/works/hero-echo.webp",
-    role: "Product Designer",
-    dates: "Mar 2024 – May 2024",
-    place: "Hanoi, Vietnam (Remote)",
-    freelance: true,
-    points: [
-      "Collaborated on Unifun, a no-code meme coin platform, designing a simplified UX/UI to make Web3 more accessible to mainstream users.",
-    ],
-  },
-  {
-    company: "Solfeggio",
-    image: "/assets/works/hero-klever.webp",
-    role: "Branding Designer",
-    dates: "Oct 2023 – Dec 2023",
-    place: "Vietnam (Remote)",
-    freelance: true,
-    points: ["Built a premium brand identity system and key assets (logo, cards, tags, bags)."],
   },
 ];
 
