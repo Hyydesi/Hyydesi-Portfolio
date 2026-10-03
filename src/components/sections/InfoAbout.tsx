@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { PaperCard } from "@/components/PaperCard";
 import { PixelReveal } from "@/components/PixelReveal";
 import { RevealText } from "@/components/Reveal";
 import { TypeOn } from "@/components/TypeOn";
@@ -123,8 +124,9 @@ function AboutPanel() {
     <>
       {/* The portrait card (Figma 319:12209): 364×435 at 467,154, a hairline
           round it. Everything inside is placed against the card's own width,
-          so it holds together at any size. */}
-      <div className="relative aspect-[364/435] w-full max-w-[364px] max-lg:order-3 lg:absolute lg:top-[10.694cqw] lg:left-[32.431%] lg:w-[25.278%] lg:max-w-none">
+          so it holds together at any size. Hovered, it lifts off the page
+          as a sheet of paper (PaperCard). */}
+      <PaperCard className="relative aspect-[364/435] w-full max-w-[364px] max-lg:order-3 lg:absolute lg:top-[10.694cqw] lg:left-[32.431%] lg:w-[25.278%] lg:max-w-none">
         <PixelReveal delay={PORTRAIT_AT} duration={PORTRAIT_MS} columns={PORTRAIT_COLUMNS}>
           <div className="absolute inset-0 overflow-hidden bg-[#f5f7f3] [container-type:inline-size]">
             {/* 364×377, 57 down from the top. */}
@@ -160,7 +162,7 @@ function AboutPanel() {
             <div className="pointer-events-none absolute inset-0 border border-black" />
           </div>
         </PixelReveal>
-      </div>
+      </PaperCard>
 
       {/* The copy, 464 wide at x 912, set 16/24 in Inter Medium with a blank
           line between the paragraphs, and centred down the card beside it
