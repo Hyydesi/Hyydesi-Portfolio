@@ -170,8 +170,9 @@ export function GrowLayer() {
         style={{ top: `${grow.layer.top * 100}%`, height: `${grow.layer.height * 100}%` }}
       >
         {/* The plate's own flattened picture, already in cache, in case the
-            layered art hasn't finished loading when the growth starts. */}
-        <Image src={grow.story.hero} alt="" fill sizes="53vw" quality={90} className="object-cover" />
+            layered art hasn't finished loading when the growth starts — asked
+            for at the plate's size (HomeWorks), so it is the same file. */}
+        <Image src={grow.story.hero} alt="" fill sizes="63vw" quality={90} className="object-cover" />
         <HeroArt story={grow.story} frame="plate" />
       </div>
       {/* The plate's dimming at a full count, handing over to the page's. */}

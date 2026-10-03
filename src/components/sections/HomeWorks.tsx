@@ -263,9 +263,14 @@ export function HomeWorks({
                           : { transform: "translateY(20%)" }
                       }
                     >
+                      {/* The plate is 52% of the frame wide, but the picture
+                          is cut to the plate's height plus the drift's overhang
+                          and keeps its own 3:2, so it is drawn a good deal
+                          wider than the plate: 63% at most. Asking for that
+                          is what keeps it sharp on a 2× screen. */}
                       <ParallaxImage
                         src={project.hero}
-                        sizes="53vw"
+                        sizes="63vw"
                         overhang={PLATE_OVERHANG}
                         band={PLATE_BAND}
                       />
