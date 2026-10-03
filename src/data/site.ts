@@ -90,12 +90,35 @@ export const languages = [
   { code: "EN", active: true },
 ];
 
+/** The loading screen's role, beside the name (Figma 328:16319). */
+export const loadingRole = "Visual Narrator";
+
 /**
- * The loading screen's right-hand line (Figma 273:29203). It types the first
- * of these on and then swaps through the rest in turn, back round to the
- * first.
+ * The words down both edges of the loading screen (Figma 328:16276), the same
+ * list either side.
  */
-export const loadingRoles = ["Visual Narrator", "Product Designer", "Brand Designer"];
+export const loadingWords = [
+  "soul",
+  "pixels",
+  "unreal",
+  "craft",
+  "flow",
+  "human",
+  "technology",
+  "narrator",
+  "worlds",
+  "identity",
+  "work",
+  "approachable",
+  "motion",
+  "systems",
+  "curious",
+  "machine",
+  "translate",
+  "playful",
+  "brand",
+  "ship",
+];
 
 export type HomeProject = {
   no: string;

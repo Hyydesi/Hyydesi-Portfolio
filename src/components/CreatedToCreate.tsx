@@ -17,14 +17,19 @@ import { letterStrokes, letteringViewBox, timeline, writeTiming } from "@/data/l
  * document either way.
  *
  * `id` must be unique per animated instance; two sharing one id would share
- * the masks and therefore the animation.
+ * the masks and therefore the animation. `at` holds the whole write back by
+ * that many seconds, and `pace` stretches it: 1.25 writes it a quarter slower.
  */
 export function CreatedToCreate({
   id = "lettering",
   animated = true,
+  at = 0,
+  pace = 1,
 }: {
   id?: string;
   animated?: boolean;
+  at?: number;
+  pace?: number;
 }) {
   const { width, height } = letteringViewBox;
 
@@ -74,8 +79,8 @@ export function CreatedToCreate({
               strokeLinejoin="round"
               className="lettering-pen"
               style={{
-                animationDelay: `${s.start.toFixed(3)}s`,
-                animationDuration: `${s.duration.toFixed(3)}s`,
+                animationDelay: `${(at + s.start * pace).toFixed(3)}s`,
+                animationDuration: `${(s.duration * pace).toFixed(3)}s`,
               }}
             />
             <use
@@ -83,7 +88,7 @@ export function CreatedToCreate({
               fill="#fff"
               className="lettering-settle"
               style={{
-                animationDelay: `${(s.start + s.duration * 0.72).toFixed(3)}s`,
+                animationDelay: `${(at + (s.start + s.duration * 0.72) * pace).toFixed(3)}s`,
                 animationDuration: `${writeTiming.settle}s`,
               }}
             />

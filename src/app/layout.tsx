@@ -67,9 +67,7 @@ export default function RootLayout({
     >
       <body className="bg-canvas font-mono antialiased">
         <SiteChrome />
-        {/* `intro-rise`: the page waits a screen down while the intro plays,
-            then slides up over it — see globals.css. */}
-        <div className="intro-rise w-full">{children}</div>
+        <div className="w-full">{children}</div>
       </body>
     </html>
   );

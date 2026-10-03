@@ -30,30 +30,6 @@
 
 :root {
   color-scheme: light;
-
-  /* Where the loading screen places its lettering on the 1440/750 stage. It
-     is shown a ninth larger than this box (`introScale`), which lands it on
-     Figma's 273:29198. */
-  --lettering-left: 37.083%;
-  --lettering-top: 25.6%;
-  --lettering-width: 25.833%;
-  --lettering-height: 36.267%;
-}
-
-/* Inert below `lg`, where the loading screen centres the lettering itself. */
-.lettering-slot {
-  width: 100%;
-  height: 100%;
-}
-
-@media (min-width: 64rem) {
-  .lettering-slot {
-    position: absolute;
-    left: var(--lettering-left);
-    top: var(--lettering-top);
-    width: var(--lettering-width);
-    height: var(--lettering-height);
-  }
 }
 
 html {
@@ -112,30 +88,6 @@ body {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
-}
-
-/* The intro hands over by the page rising up over it from the bottom edge
-   (Figma 273:29242), the nav riding on top of it. While the intro plays the
-   page waits a whole screen down, under the backdrop; on `rising` it slides
-   home while the intro's own bottom edge is drawn up at the same rate, so the
-   two meet along one line. The default is untouched, so a repeat visit —
-   where the intro never mounts — needs no JavaScript to look right.
-
-   Nothing is left behind once it is over: `data-intro` comes off, and with it
-   the translate. Any translate other than `none` would make the page wrapper
-   the containing block for everything fixed inside it. */
-:root {
-  --intro-rise-duration: 1100ms;
-  --intro-rise-ease: cubic-bezier(0.76, 0, 0.24, 1);
-}
-
-[data-intro="playing"] .intro-rise {
-  translate: 0 100vh;
-}
-
-[data-intro="rising"] .intro-rise {
-  translate: 0 0;
-  transition: translate var(--intro-rise-duration) var(--intro-rise-ease);
 }
 
 /* Type that writes itself on (TypeOn), one character at a time, the one
@@ -260,7 +212,8 @@ body {
 /* Left alone these would cycle at 0.01ms and blur; stop them outright. */
 @media (prefers-reduced-motion: reduce) {
   .audio-lines line,
-  .home-ring {
+  .home-ring,
+  .loader-ring > * {
     animation-name: none;
   }
 }
@@ -301,6 +254,51 @@ body {
   animation-name: settle-in;
   animation-fill-mode: forwards;
   animation-timing-function: linear;
+}
+
+/* The loading screen (Figma 328:16319 → 328:16234). Everything up to the
+   lettering runs on CSS from the first paint, each piece on a delay set
+   where it is used (`--at`), so the screen is already moving before the
+   page's script has run. */
+@keyframes loader-part-left {
+  from {
+    translate: var(--from-x) 0;
+  }
+}
+
+@keyframes loader-part-colour {
+  from {
+    color: var(--from-colour);
+  }
+}
+
+.loader-part {
+  animation:
+    loader-part-left 1400ms cubic-bezier(0.65, 0, 0.35, 1) var(--at) both,
+    loader-part-colour 1400ms linear var(--at) both;
+}
+
+@keyframes loader-ring-in {
+  from {
+    opacity: 0;
+    scale: 0.15;
+    rotate: -90deg;
+  }
+}
+
+.loader-ring {
+  animation: loader-ring-in 1600ms cubic-bezier(0.16, 1, 0.3, 1) var(--at) both;
+}
+
+.loader-ring > * {
+  animation: ring-turn 24s linear infinite;
+}
+
+/* Below `lg` the stack is centred and nothing parts. */
+@media not (min-width: 64rem) {
+  .loader-part {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

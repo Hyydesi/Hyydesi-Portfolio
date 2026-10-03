@@ -264,8 +264,6 @@ export const letterStrokes: LetterStroke[] = [
 
 /** 1 / 0.9 — the intro starts a ninth larger and settles to the home size.
  *  The box itself lives in `globals.css` as `--lettering-*`. */
-export const introScale = 1.1111;
-
 /** Seconds, except `speed` which is viewBox units per second. */
 export const writeTiming = {
   lead: 0.25,

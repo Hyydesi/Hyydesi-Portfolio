@@ -21,6 +21,10 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
  *
  * It fills its positioned parent, so it works on a box as well as a window,
  * and can run downward from the top edge as well as up from the bottom.
+ *
+ * `reverse` turns it round: `children` is the screen going away, whole at 0
+ * and cut down to the squares that have not turned yet, so whatever lies
+ * beneath shows through the band.
  */
 
 /** Squares across the box, by default; the rows follow from its shape. */
@@ -47,12 +51,15 @@ const FLASH_SHARE = 0.55;
  * the proportions of black, blue and white in the recording, in the site's
  * own colours.
  */
-const PALETTE = [
+const PALETTE: Palette = [
   ["#1c1c1c", 0.52],
   ["#321ae0", 0.18],
   ["#ffffff", 0.16],
   ["#c1c1c1", 0.14],
-] as const;
+];
+
+/** Colours and their shares of the flashing squares, the shares summing to 1. */
+export type Palette = readonly (readonly [string, number])[];
 
 /** A stable 0–1 per square and per purpose, so the band is the same each pass. */
 function dice(x: number, y: number, salt: number) {
@@ -62,13 +69,13 @@ function dice(x: number, y: number, salt: number) {
   return (h >>> 0) / 4294967296;
 }
 
-function colourFor(roll: number) {
+function colourFor(roll: number, palette: Palette) {
   let sum = 0;
-  for (const [colour, share] of PALETTE) {
+  for (const [colour, share] of palette) {
     sum += share;
     if (roll < sum) return colour;
   }
-  return PALETTE[0][0];
+  return palette[0][0];
 }
 
 type Square = { x: number; y: number; turn: number; flash: string | null };
@@ -77,6 +84,8 @@ export function PixelWipe({
   progress,
   from = "bottom",
   columns = COLUMNS,
+  reverse = false,
+  palette = PALETTE,
   children,
 }: {
   progress: number;
@@ -84,6 +93,10 @@ export function PixelWipe({
   from?: "bottom" | "top";
   /** Squares across the box. */
   columns?: number;
+  /** Cut `children` away rather than in. */
+  reverse?: boolean;
+  /** The flashing squares' colours, if not the default. */
+  palette?: Palette;
   children: ReactNode;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -113,12 +126,12 @@ export function PixelWipe({
           x,
           y,
           turn: height * (1 - SPREAD) + dice(x, y, 1) * SPREAD,
-          flash: dice(x, y, 2) < FLASH_SHARE ? colourFor(dice(x, y, 3)) : null,
+          flash: dice(x, y, 2) < FLASH_SHARE ? colourFor(dice(x, y, 3), palette) : null,
         });
       }
     }
     return { side, rows, squares };
-  }, [size, from, columns]);
+  }, [size, from, columns, palette]);
 
   /**
    * The next screen's cut: one rectangle per run of turned squares along a
@@ -126,16 +139,20 @@ export function PixelWipe({
    * commands long.
    */
   const clip = useMemo(() => {
-    if (progress <= 0 || !grid) return "inset(0 0 100% 0)";
-    if (progress >= 1) return undefined;
+    const none = "inset(0 0 100% 0)";
+    if (progress <= 0) return reverse ? undefined : none;
+    if (progress >= 1) return reverse ? none : undefined;
+    // Not measured yet: hold the screen as it stands at 0.
+    if (!grid) return reverse ? undefined : none;
     const { side, rows, squares } = grid;
     const parts: string[] = [];
     for (let y = 0; y < rows; y++) {
       let start = -1;
       for (let x = 0; x <= columns; x++) {
         const turned = x < columns && progress > squares[y * columns + x].turn;
-        if (turned && start < 0) start = x;
-        if (!turned && start >= 0) {
+        const shown = x < columns && turned !== reverse;
+        if (shown && start < 0) start = x;
+        if (!shown && start >= 0) {
           // A hair of overlap, so neighbouring runs don't leave a seam.
           const left = start * side;
           const width = (x - start) * side + 0.5;
@@ -144,8 +161,8 @@ export function PixelWipe({
         }
       }
     }
-    return parts.length ? `path('${parts.join("")}')` : "inset(0 0 100% 0)";
-  }, [progress, grid, columns]);
+    return parts.length ? `path('${parts.join("")}')` : none;
+  }, [progress, grid, columns, reverse]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -183,7 +200,7 @@ export function PixelWipe({
         className="absolute inset-0"
         style={{
           clipPath: clip,
-          pointerEvents: progress >= 1 ? "auto" : "none",
+          pointerEvents: (reverse ? progress <= 0 : progress >= 1) ? "auto" : "none",
         }}
       >
         {children}
