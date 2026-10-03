@@ -130,15 +130,11 @@ export type HomeProject = {
 };
 
 /**
- * Home (Figma 283:29567). The bio is split so the studio name can be set on
- * its own; the rest of the copy is read straight off the frame.
+ * Home (Figma 283:29567, the bio and its buttons from 283:29647). The copy is
+ * read straight off the frame.
  */
 export const home = {
-  bio: {
-    before: "Product Designer & Brand Designer. Founder of ",
-    studio: "NINEFIVESEVEN",
-    after: ". I mix art with technology — building brands, shaping interfaces and create big world.",
-  },
+  bio: "Telling stories with visuals. Mixing art and technology to build brands, shape interfaces and make machines feel a little more human.",
   founded: "ninefive seven",
   services: [
     "product design",

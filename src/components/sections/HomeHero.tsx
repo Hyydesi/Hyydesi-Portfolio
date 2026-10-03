@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { memo, useEffect, useRef, useState } from "react";
 import { TypeOn } from "@/components/TypeOn";
-import { TypedLines } from "@/components/TypedLines";
 import { useIntroSettled } from "@/components/useIntroSettled";
 import { home, site } from "@/data/site";
 
@@ -132,7 +131,7 @@ const Copy = memo(function Copy() {
                   rel="noreferrer"
                   className="transition-colors duration-300 hover:text-navy"
                 >
-                  <Cycling text={item.label} at={400 + i * 60} step={24} />
+                  <TypeOn text={item.label} at={400 + i * 60} step={24} />
                 </a>
               </li>
             ))}
@@ -143,29 +142,20 @@ const Copy = memo(function Copy() {
         </p>
       </div>
 
-      {/* Right, top: the bio over the founded line and the call (Figma y 110,
-          260 tall). */}
-      <div className="flex flex-col gap-8 max-lg:order-2 lg:absolute lg:top-[7.639cqw] lg:left-[52.639%] lg:h-[18.056cqw] lg:w-[45%] lg:justify-between lg:gap-0">
+      {/* Right, top: the bio over the founded line and the two calls (Figma
+          283:29647: y 110, 257 tall). */}
+      <div className="flex flex-col gap-8 max-lg:order-2 lg:absolute lg:top-[7.639cqw] lg:left-[52.639%] lg:h-[17.847cqw] lg:w-[45%] lg:justify-between lg:gap-0">
         <div className="relative">
           <p className="absolute top-0 left-0 flex w-[60px] justify-center bg-tag py-px lg:w-[4.167cqw]">
             <span className={`${LABEL} tracking-[0.02em] text-muted`}>
               <TypeOn text="About" at={150} />
             </span>
           </p>
-          {/* Figma leaves room for the tag with a run of spaces; an indent
-              does the same without depending on the width of a space. */}
-          <p className="font-sans text-[24px] leading-[1.04] font-semibold text-black indent-[76px] lg:text-[2.222cqw] lg:leading-[2.292cqw] lg:indent-[7.778cqw]">
-            <TypeOn text={home.bio.before} at={200} step={9} />
-            <TypeOn
-              text={home.bio.studio}
-              at={200 + home.bio.before.length * 9}
-              step={9}
-            />
-            <TypeOn
-              text={home.bio.after}
-              at={200 + (home.bio.before.length + home.bio.studio.length) * 9}
-              step={9}
-            />
+          {/* Unica77 Regular 32/33. Figma leaves room for the tag with a run of
+              spaces; an indent does the same without depending on the width
+              of a space. */}
+          <p className="font-text text-[24px] leading-[1.04] font-normal text-strong indent-[68px] lg:text-[2.222cqw] lg:leading-[2.292cqw] lg:indent-[6.25cqw]">
+            <TypeOn text={home.bio} at={200} step={9} />
           </p>
         </div>
 
@@ -178,15 +168,28 @@ const Copy = memo(function Copy() {
               <TypeOn text={home.founded} at={700} step={25} />
             </p>
           </div>
-          <a
-            href={`mailto:${site.email}`}
-            className="enter-mask bg-navy px-3 py-2 transition-colors duration-300 hover:bg-ink lg:px-[0.833cqw] lg:py-[0.556cqw]"
-            style={{ ["--mask-at" as string]: "700ms" }}
-          >
-            <span className={`${SMALL} block tracking-normal text-white`}>
-              <TypeOn text="Book a call" at={800} />
-            </span>
-          </a>
+          {/* Two calls side by side, 120 wide each with 4 between: the story
+              on white, the booking on navy. */}
+          <div className="flex gap-1 lg:gap-[0.278cqw]">
+            <Link
+              href="/info"
+              className="enter-mask flex h-[35px] w-[120px] items-center justify-center bg-white px-3 transition-colors duration-300 hover:bg-graphite lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw] [&:hover_span]:text-sand"
+              style={{ ["--mask-at" as string]: "650ms" }}
+            >
+              <span className={`${SMALL} block tracking-normal text-strong transition-colors duration-300`}>
+                <TypeOn text="The story" at={750} />
+              </span>
+            </Link>
+            <a
+              href={`mailto:${site.email}`}
+              className="enter-mask flex h-[35px] w-[120px] items-center justify-center bg-navy px-3 transition-colors duration-300 hover:bg-ink lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw]"
+              style={{ ["--mask-at" as string]: "700ms" }}
+            >
+              <span className={`${SMALL} block tracking-normal text-white`}>
+                <TypeOn text="Book a call" at={800} />
+              </span>
+            </a>
+          </div>
         </div>
       </div>
 
@@ -218,63 +221,6 @@ const Copy = memo(function Copy() {
   );
 });
 
-/**
- * A stable offset per entry, so the entries find their own beat rather than
- * one column flashing in unison. Taken from the text rather than
- * `Math.random`, which would differ between the server and client renders.
- */
-function offsetFor(text: string) {
-  let hash = 0;
-  for (const ch of text) hash = (hash * 31 + ch.charCodeAt(0)) % 6007;
-  return hash;
-}
-
-/**
- * A list entry that types on with the rest of the page and then carries on
- * typing and clearing itself, the way the About rails do. Each starts from a
- * scattered offset, and a cycle runs as long as its entry, so the entries
- * drift further apart the longer they run instead of falling back into step.
- *
- * It runs a little slower than the rails, and stops written out while the
- * pointer is on it, so an entry can be read — or a contact clicked — whole.
- *
- * It hands over when its own last character has landed: the type-on is all
- * CSS, so that moment is its last animation ending.
- */
-const LIST_PACE = 1.6;
-
-function Cycling({ text, at, step }: { text: string; at: number; step: number }) {
-  const [cycling, setCycling] = useState(false);
-  const [held, setHeld] = useState(false);
-  if (cycling) {
-    return (
-      <span
-        className="block"
-        onPointerEnter={() => setHeld(true)}
-        onPointerLeave={() => setHeld(false)}
-      >
-        <TypedLines
-          lines={[text]}
-          delay={offsetFor(text)}
-          startFull
-          pace={LIST_PACE}
-          paused={held}
-        />
-      </span>
-    );
-  }
-  return (
-    <span
-      onAnimationEnd={(e) => {
-        const char = e.target as HTMLElement;
-        if (char.classList.contains("type-char") && !char.nextElementSibling) setCycling(true);
-      }}
-    >
-      <TypeOn text={text} at={at} step={step} />
-    </span>
-  );
-}
-
 function List({ label, items, at }: { label: string; items: string[]; at: number }) {
   return (
     <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
@@ -284,7 +230,7 @@ function List({ label, items, at }: { label: string; items: string[]; at: number
       <ul className={`${LIST} flex flex-col gap-px whitespace-nowrap text-strong`}>
         {items.map((item, i) => (
           <li key={item}>
-            <Cycling text={item} at={at + 100 + i * 70} step={22} />
+            <TypeOn text={item} at={at + 100 + i * 70} step={22} />
           </li>
         ))}
       </ul>
