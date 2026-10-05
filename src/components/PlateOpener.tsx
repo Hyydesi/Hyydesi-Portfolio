@@ -34,7 +34,7 @@ const DIM = 0.45;
  * Warms the cache with the pictures the project page opens on, at the sizes it
  * will ask for them, so they are there the moment it lands.
  */
-function preloadHero(story: WorkStory) {
+export function preloadHero(story: WorkStory) {
   const { backdrop, mockup } = story.detail;
   const pictures = [
     { src: backdrop ?? story.hero, sizes: "100vw" },

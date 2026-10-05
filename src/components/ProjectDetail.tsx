@@ -1,7 +1,11 @@
 import Image from "next/image";
-import type { WorkStory } from "@/data/projects";
+import type { ComponentType } from "react";
+import { type WorkStory, workStories } from "@/data/projects";
 import { BackToWork } from "./BackToWork";
+import { atLeast, fluid } from "./CaseFrame";
+import { EchoVerseCaseStudy } from "./EchoVerseCaseStudy";
 import { HeroParallax } from "./HeroParallax";
+import { NextProject } from "./NextProject";
 import {
   ABOUT_CLASS,
   INSET,
@@ -32,12 +36,29 @@ import { RevealText } from "./Reveal";
  * Every size is in `cqw` of the page, which is Figma's 1440 frame, with a floor
  * under the type so it stays readable on a narrow window, where the write-up's
  * two columns also stack.
+ *
+ * A project drawn in full carries on past the write-up into its case study,
+ * and ends on the next project (NextProject).
  */
 
 type Fact = { label: string; values: string[] };
 
+/** The projects whose case study is built, by slug. */
+const CASE_STUDIES: Partial<Record<string, ComponentType>> = {
+  "echo-verse": EchoVerseCaseStudy,
+};
+
+/**
+ * The read and the facts, set the way Echo Verse's revised frames set them:
+ * 16/24 on the 1440 frame, growing to 24/36 on the 2560 one rather than
+ * scaling with it.
+ */
+const READ = atLeast(fluid(16, 24), 15);
+
 export function ProjectDetail({ story }: { story: WorkStory }) {
   const { detail } = story;
+  const CaseStudy = CASE_STUDIES[story.slug];
+  const next = workStories[(workStories.findIndex((s) => s.slug === story.slug) + 1) % workStories.length];
 
   const facts: Fact[] = [
     { label: "Project name", values: [detail.fullName ?? story.name] },
@@ -91,7 +112,7 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
       >
         {/* Held where it lands, at the section's top padding, while the facts
             run on beside it; once they end, the two leave together. */}
-        <div className="flex flex-1 flex-col gap-[max(4.167cqw,32px)] lg:sticky lg:top-[max(8.333cqw,64px)]">
+        <div className="flex flex-1 flex-col gap-[max(2.222cqw,24px)] lg:sticky lg:top-[max(8.333cqw,64px)]">
           <div className="flex flex-col gap-[max(1.111cqw,12px)]">
             {detail.wordmark ? (
               // At its own height on the 1440 frame (32 for most; a little
@@ -118,7 +139,7 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
                     alt=""
                     width={36}
                     height={36}
-                    className="size-[max(2.5cqw,28px)] shrink-0"
+                    className="size-[max(2.222cqw,28px)] shrink-0"
                   />
                 ) : null}
                 {/* SF Pro Display Semibold in Figma; Inter stands in for it. */}
@@ -137,7 +158,30 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
               </h2>
             ) : null}
           </div>
-          <p className="font-text text-[max(1.667cqw,17px)] leading-[1.5] text-strong">{detail.body}</p>
+          <p className="font-text leading-[1.5] text-strong" style={{ fontSize: READ }}>
+            {detail.body}
+          </p>
+          {detail.role ? (
+            // Figma 342:42899 — 20 navy over the read, 663 wide.
+            <div className="flex flex-col gap-[max(0.833cqw,10px)] font-text lg:w-[46.042cqw]">
+              <h3 className="text-[max(1.389cqw,18px)] leading-none text-navy">My Role</h3>
+              <p className="leading-[1.5] text-ink" style={{ fontSize: READ }}>
+                {detail.role}
+              </p>
+            </div>
+          ) : null}
+          {detail.behance ? (
+            // Figma 336:38218 — the graphite tab, with the sand dot.
+            <a
+              href={detail.behance}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-[max(0.556cqw,8px)] self-start bg-graphite px-[max(1.111cqw,14px)] py-[max(0.556cqw,8px)] font-text text-[max(0.972cqw,13px)] leading-none text-white uppercase transition-opacity hover:opacity-80"
+            >
+              <span aria-hidden className="size-[max(0.347cqw,5px)] rounded-full bg-sand" />
+              View on Behance
+            </a>
+          ) : null}
         </div>
 
         {/* Figma 209:21199 — label and values in 16, a hairline between each
@@ -147,10 +191,14 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
             <div
               key={fact.label}
               className={[
-                "flex gap-[max(2.222cqw,20px)] py-[max(1.111cqw,12px)] font-sans text-[max(1.111cqw,14px)] leading-normal first:pt-0 last:pb-0",
+                "flex gap-[max(2.222cqw,20px)] py-[max(1.111cqw,12px)] font-sans first:pt-0 last:pb-0",
+                // Figma sets these at the face's own line height, 19 on 16 for
+                // Inter — not Tailwind's `leading-normal`, which is 1.5.
+                "leading-[1.2]",
                 i > 0 ? "border-t border-grey/30" : "",
                 fact.values.length > 1 ? "items-start" : "items-center",
               ].join(" ")}
+              style={{ fontSize: READ }}
             >
               <dt className="w-[max(10.417cqw,120px)] shrink-0 text-muted">{fact.label}</dt>
               <dd className="flex flex-col gap-[max(0.833cqw,8px)] font-semibold text-strong">
@@ -162,6 +210,13 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
           ))}
         </dl>
       </section>
+
+      {CaseStudy ? (
+        <>
+          <CaseStudy />
+          <NextProject next={next} />
+        </>
+      ) : null}
 
       <BackToWork />
     </main>

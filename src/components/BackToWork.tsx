@@ -6,23 +6,46 @@ import { useEffect, useState } from "react";
 /**
  * "Back to work" (Figma 209:21371) — a white tab with the dot, pinned to the
  * top right corner of the window on a project page, where the nav would be on
- * any other. It stays out of the way while the hero is up and slides down into
- * view once the write-up has come a good way onto the screen, sliding back up
- * out of it if the reader scrolls up to the hero again.
+ * any other. It stays out of the way while the reader is reading on: it only
+ * slides down into view when they scroll back up, once the write-up has come a
+ * good way onto the screen, and slides back up out of it as soon as they
+ * scroll down again, or up onto the hero.
  */
+
+/** Scroll that has to build up in one direction before it counts as a turn. */
+const TURN_PX = 6;
+
 export function BackToWork() {
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
     const writeup = document.querySelector("[data-project-writeup]");
     if (!writeup) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setShown(Boolean(entry?.isIntersecting)),
+
+    // Clamped, so a bounce past either end of the page isn't read as a turn.
+    const scrolled = () =>
+      Math.min(Math.max(window.scrollY, 0), document.documentElement.scrollHeight - window.innerHeight);
+    let last = scrolled();
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = scrolled();
+      const delta = y - last;
+      if (Math.abs(delta) < TURN_PX) return;
+      last = y;
       // Counted as in once it reaches the upper two thirds of the window.
-      { rootMargin: "0px 0px -35% 0px" },
-    );
-    observer.observe(writeup);
-    return () => observer.disconnect();
+      const past = writeup.getBoundingClientRect().top < window.innerHeight * 0.65;
+      setShown(delta < 0 && past);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+    };
   }, []);
 
   return (

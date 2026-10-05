@@ -8,7 +8,8 @@ import { HERO_SCALE } from "./HeroParallax";
 import { HERO_FRAMES, HeroArt } from "./ProjectHero";
 
 /**
- * The plate growing out of Home into its project page (PlateOpener starts it).
+ * A plate growing into its project page — out of Home (PlateOpener starts it)
+ * or out of the foot of the project before it (NextProject).
  *
  * The art is drawn the way the page draws it — photograph and device as
  * separate layers — and every part of it runs from where the plate has it to
@@ -84,8 +85,15 @@ export function GrowLayer() {
           left: `${rect.left}px`,
           width: `${rect.width}px`,
           height: `${rect.height}px`,
+          borderRadius: grow.radius ?? "0px",
         },
-        { top: "0px", left: "0px", width: `${width}px`, height: `${height}px` },
+        {
+          top: "0px",
+          left: "0px",
+          width: `${width}px`,
+          height: `${height}px`,
+          borderRadius: "0px",
+        },
       ],
       timing,
     );
@@ -100,7 +108,7 @@ export function GrowLayer() {
       ],
       timing,
     );
-    shade.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+    shade.animate([{ opacity: grow.shade ?? 1 }, { opacity: 0 }], timing);
     layer
       .querySelector<HTMLElement>("[data-art-shade]")
       ?.animate([{ opacity: 0 }, { opacity: 1 }], timing);
@@ -160,6 +168,7 @@ export function GrowLayer() {
         left: grow.rect.left,
         width: grow.rect.width,
         height: grow.rect.height,
+        borderRadius: grow.radius,
         opacity: leaving ? 0 : 1,
         transitionDuration: `${HANDOFF_MS}ms`,
       }}
@@ -176,7 +185,7 @@ export function GrowLayer() {
         <HeroArt story={grow.story} frame="plate" />
       </div>
       {/* The plate's dimming at a full count, handing over to the page's. */}
-      <div ref={shadeRef} className="absolute inset-0 bg-black/20" />
+      <div ref={shadeRef} className="absolute inset-0 bg-black/20" style={{ opacity: grow.shade ?? 1 }} />
     </div>
   );
 }
