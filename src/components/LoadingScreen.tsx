@@ -3,18 +3,6 @@
 import { type CSSProperties, type RefObject, memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CreatedToCreate } from "@/components/CreatedToCreate";
 import { CyclingWord } from "@/components/CyclingWord";
-import {
-  BODY,
-  BODY_INNER,
-  DROPS,
-  FLOOD_SLOWEST,
-  STREAKS,
-  bodyReach,
-  dropAt,
-  floodReach,
-  outline,
-  streakPath,
-} from "@/components/inkSplat";
 import { PixelWipe } from "@/components/PixelWipe";
 import { TypeOn } from "@/components/TypeOn";
 import { letterStrokes, letteringViewBox, timeline } from "@/data/lettering";
@@ -31,19 +19,17 @@ import { loadingRole, loadingWords, site } from "@/data/site";
  * 3. "I was created to create" writes itself, stroke by stroke, while the
  *    counter runs to 100.
  * 4. The ink drains: every stroke spirals in on the middle, nearest first,
- *    and pools, the strokes melting together on the way as if the lettering
- *    had been written in wet ink, the pool rippling as each one lands. The
- *    last of it lands with a splash: streaks shoot out and spatter flies
- *    (inkSplat). Everything else but the words fades.
- * 5. The splat floods out over the whole screen — spreading, its edge running
- *    out in fingers, the streaks and spatter bleeding wider — and goes white
- *    as it reaches the corners.
+ *    the strokes melting together on the way as if the lettering had been
+ *    written in wet ink, and pools in a clean circle. Everything else but the
+ *    words fades.
+ * 5. The circle goes white where it sits, then opens out over the whole
+ *    screen, slowly at first and gathering speed.
  * 6. The white gives way to the page in fine squares, from the bottom edge
  *    up (PixelWipe), and the page's own entrance plays as it is uncovered.
  *
- * The screen is in no hurry: everything up to the lettering runs on CSS from
- * the first paint, the lettering a fifth slower than its natural hand, and the
- * rest is played off one clock counted from that same first paint.
+ * It keeps moving: everything up to the lettering runs on CSS from the first
+ * paint, the lettering quicker than its natural hand, and the rest is played
+ * off one clock counted from that same first paint.
  *
  * Across the width the 1440 frame is laid out as the home stage is — shares
  * of it, and type in `cqw` — on a 1440/750 stage centred in the window. Below
@@ -59,37 +45,30 @@ import { loadingRole, loadingWords, site } from "@/data/site";
 
 /** The beats, in seconds from the first paint. */
 const LINE_STEP = 45;
-const SPLIT_AT = 1.4;
-const RING_AT = 1.8;
-const WORDS_AT = 2.1;
+const SPLIT_AT = 0.6;
+const RING_AT = 0.8;
+const WORDS_AT = 1;
 /** The columns come in briskly: a row every 30ms, each typed in a blink. */
 const WORD_ROW = 0.03;
 const WORD_STEP = 16;
-const WRITE_AT = 3;
-/** The lettering writes a fifth slower than its natural hand. */
-const WRITE_PACE = 1.2;
+const WRITE_AT = 1.4;
+/** The lettering writes a third quicker than its natural hand. */
+const WRITE_PACE = 0.65;
 const WRITE_END = WRITE_AT + timeline().total * WRITE_PACE;
 /** The ink runs in briskly, straight after the last stroke. */
-const CURL_AT = WRITE_END + 0.3;
-const CURL_S = 1.8;
-/**
- * The splash, on a clock of its own rather than the ink's arrival, which comes
- * in a rush at the end: it sets off as the last strokes are on their way in
- * and opens out unhurriedly, so the streaks and spatter are seen going.
- */
-const SPLASH_AT = CURL_AT + CURL_S * 0.78;
-const SPLASH_S = 0.9;
-/** The pool keeps moving a moment after the last ink lands, then goes still. */
-const SETTLE_S = 0.6;
-const FLOOD_AT = CURL_AT + CURL_S + SETTLE_S;
-/** The flood eases off the splat and eases into the corners. */
-const FLOOD_S = 1.1;
-const REVEAL_AT = FLOOD_AT + FLOOD_S + 0.2;
-const REVEAL_S = 2;
+const CURL_AT = WRITE_END + 0.1;
+const CURL_S = 1;
+/** The finished circle blanches where it sits before it opens out. */
+const WHITEN_S = 0.4;
+const FLOOD_AT = CURL_AT + CURL_S + WHITEN_S;
+/** The circle eases in: it leaves its rest slowly and rushes the corners. */
+const FLOOD_S = 0.8;
+const REVEAL_AT = FLOOD_AT + FLOOD_S + 0.05;
+const REVEAL_S = 1;
 const END = REVEAL_AT + REVEAL_S;
 
 /** "/ dế" follows the name in once the two have parted. */
-const SLASH_AT = (SPLIT_AT + 1.3) * 1000;
+const SLASH_AT = (SPLIT_AT + 0.8) * 1000;
 const NICK_AT = SLASH_AT + 140;
 
 /**
@@ -99,40 +78,15 @@ const NICK_AT = SLASH_AT + 140;
  */
 const DROP = { cx: 211.06, cy: 170.6, r: 107 };
 
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-
-type Hit = { at: number; angle: number };
-
 /**
- * The pool's surface while the ink runs in, as an offset to the body's edge:
- * a few slow waves travelling round the rim, and where each stroke lands, a
- * swell that pushes the edge out, springs back past it and dies away, the
- * way water takes a drop. `calm` (0 → 1) scales the lot, so it can settle to
- * nothing and leave the body exactly at rest.
- */
-function slosh(a: number, t: number, hits: readonly Hit[], calm: number) {
-  let k =
-    0.03 * Math.sin(2 * a + 2.2 * t) +
-    0.022 * Math.sin(3 * a - 3.1 * t + 1) +
-    0.012 * Math.sin(5 * a + 4.7 * t + 2);
-  for (const { at, angle } of hits) {
-    const dt = t - at;
-    if (dt > 1) continue;
-    const off = wrap(a - angle);
-    k += 0.11 * Math.exp(-dt / 0.2) * Math.cos(dt * 16) * Math.exp(-(off * off) / 0.18);
-  }
-  return k * calm;
-}
-
-/**
- * How big the splat's body lands, against the 214 circle Figma pools it in. Each
+ * How big the circle lands, against the 214 circle Figma pools it in. Each
  * stroke dwindles to a speck as it runs in, so the eye credits the lettering
- * with far less ink than its true area; a blot that size reads as more ink
+ * with far less ink than its true area; a circle that size reads as more ink
  * than ever went in. Kept to what the swirl looks like it carried.
  */
 const INK = 0.6;
 
-/** The splat's units, centred on the drop and `size` times its radius. */
+/** The pool's units, centred on the drop and `size` times its radius. */
 const place = (size: number) => `translate(${DROP.cx} ${DROP.cy}) scale(${DROP.r * size})`;
 
 /**
@@ -159,8 +113,7 @@ function dice(i: number, salt: number) {
 }
 
 /**
- * Per stroke: when in the curl it sets off, how far round it swirls, and so
- * where on the pool's rim it lands.
+ * Per stroke: when in the curl it sets off, and how far round it swirls.
  *
  * The strokes nearest the drop go first and the outermost last, so the pull
  * spreads outward from the middle like water finding a drain, with a little
@@ -182,12 +135,9 @@ const SWIRL = (() => {
   const far = Math.max(...reach.map(({ x, y }) => Math.hypot(x, y)));
   return reach.map(({ x, y }, i) => {
     const r = Math.hypot(x, y) / far;
-    const turn = 100 + r * 120 + dice(i, 3) * 30;
     return {
       delay: r * 0.36 + dice(i, 1) * 0.08,
-      turn,
-      // The side of the pool it lands on: where it lay, carried round by its swirl.
-      lands: Math.atan2(y, x) + (turn * Math.PI) / 180,
+      turn: 100 + r * 120 + dice(i, 3) * 30,
     };
   });
 })();
@@ -209,10 +159,7 @@ export function LoadingScreen() {
   const strokesRef = useRef<(SVGPathElement | null)[]>([]);
   const poolRef = useRef<SVGSVGElement>(null);
   const gooRef = useRef<SVGGElement>(null);
-  const splatRef = useRef<SVGGElement>(null);
-  const bodyRef = useRef<SVGPathElement>(null);
-  const streaksRef = useRef<(SVGPathElement | null)[]>([]);
-  const dropsRef = useRef<(SVGEllipseElement | null)[]>([]);
+  const circleRef = useRef<SVGCircleElement>(null);
   const blurRef = useRef<SVGFEGaussianBlurElement>(null);
 
   useEffect(() => {
@@ -235,10 +182,8 @@ export function LoadingScreen() {
     const startedAt = started.length ? Math.min(...started) : performance.now();
 
     let frame = 0;
-    let floodRun = 0;
+    let floodTo = 0;
     let flooded = false;
-    const landed = letterStrokes.map(() => false);
-    const hits: Hit[] = [];
     let shown: Phase = "write";
     const enter = (next: Phase) => {
       if (shown === next) return;
@@ -254,9 +199,9 @@ export function LoadingScreen() {
 
       // The ink drains: each stroke spirals in on the drop's centre, turning
       // faster the closer it gets, the way water does round a plughole, while
-      // the drop swells as the ink reaches it. The blur under the threshold
-      // is what melts the strokes into one another and into the drop; it
-      // rises gently and falls away again, so the drop lands with a clean
+      // the circle swells as the ink reaches it. The blur under the threshold
+      // is what melts the strokes into one another and into the circle; it
+      // rises gently and falls away again, so the circle lands with a clean
       // edge.
       const curl = clamp((t - CURL_AT) / CURL_S);
       if (curl > 0 && t < FLOOD_AT) {
@@ -266,10 +211,6 @@ export function LoadingScreen() {
           const { delay, turn } = SWIRL[i];
           const e = pull(clamp((curl - delay) / PULL_SPAN));
           arrived += clamp((e - 0.75) / 0.25);
-          if (!landed[i] && e >= 0.9) {
-            landed[i] = true;
-            hits.push({ at: t, angle: SWIRL[i].lands });
-          }
           const scale = Math.max(0.02, 1 - 0.98 * e);
           // The turn follows the pull squared, so most of it happens in the
           // last stretch, near the middle.
@@ -280,64 +221,45 @@ export function LoadingScreen() {
           );
         });
         // Fed only by the ink that has run in: a stroke counts once it is
-        // nearly at the middle, and the pool's area keeps pace with the share
-        // that has, so it never swells out over letters still on their way.
-        // It settles with a slight overshoot as the last of it runs in.
+        // nearly at the middle, and the circle's area keeps pace with the
+        // share that has, so it never swells out over letters still on their
+        // way. It settles with a slight overshoot as the last of it runs in.
         const share = arrived / letterStrokes.length;
         const settle = 1 + 0.05 * Math.sin(Math.PI * clamp((curl - 0.86) / 0.14));
-        splatRef.current?.setAttribute("transform", place(INK * Math.sqrt(share) * settle));
-        // Its surface moves like water: it stirs as the ink starts to land,
-        // and calms over the settle so it comes to rest as the body the flood
-        // takes up.
-        const calm =
-          clamp(share * 2.5) * (1 - easeInOut(clamp((t - (FLOOD_AT - SETTLE_S)) / SETTLE_S)));
-        bodyRef.current?.setAttribute(
-          "d",
-          calm > 0 ? outline((a) => bodyReach(a) + slosh(a, t, hits, calm)) : BODY,
-        );
-        // And the last of it lands with a splash: the streaks reach out and
-        // the spatter flies, slowing as it goes.
-        const splash = 1 - (1 - clamp((t - SPLASH_AT) / SPLASH_S)) ** 2;
-        streaksRef.current.forEach((el, i) => el?.setAttribute("d", streakPath(STREAKS[i], splash)));
-        dropsRef.current.forEach((el, i) => el && drawDrop(el, dropAt(DROPS[i], splash)));
-        // The blur gives way as the splash comes, so the streaks land as fine
-        // as they are rather than melted away.
-        blurRef.current?.setAttribute(
-          "stdDeviation",
-          String(5.5 * Math.sin(Math.PI * curl) ** 0.7 * (1 - splash)),
-        );
+        circleRef.current?.setAttribute("transform", place(INK * Math.sqrt(share) * settle));
+        blurRef.current?.setAttribute("stdDeviation", String(5.5 * Math.sin(Math.PI * curl) ** 0.7));
+        // With the blur gone the threshold only roughens the edge, so the
+        // finished circle comes out of the filter as soon as it has formed.
+        if (curl >= 1) gooRef.current?.removeAttribute("filter");
       }
 
-      // Then floods the screen. Not by growing: by spreading. The body's
-      // edge runs outward, faster in some directions than others and fastest
-      // down the streaks, so it advances in fingers; the streaks and spatter
-      // bleed wider as it comes, and it swallows them. It eases off the still
-      // splat rather than leaping from it, and eases into the corners.
+      // Once formed, the circle goes from ink to white where it sits.
+      const whiten = clamp((t - (FLOOD_AT - WHITEN_S)) / WHITEN_S);
+      if (whiten > 0 && t < FLOOD_AT) {
+        const shade = Math.round(23 + (255 - 23) * easeInOut(whiten));
+        gooRef.current?.setAttribute("fill", `rgb(${shade} ${shade} ${shade})`);
+      }
+
+      // Then, white, it opens out until it clears the farthest corner, easing
+      // in: slow off its rest, gathering speed all the way out.
       const flood = clamp((t - FLOOD_AT) / FLOOD_S);
       if (flood > 0 && !flooded) {
         const pool = poolRef.current;
-        if (!floodRun && pool) {
+        if (!floodTo && pool) {
           // Out of the filter, which would clip it to the lettering's box.
           gooRef.current?.removeAttribute("filter");
           const box = pool.getBoundingClientRect();
-          const unit = (box.width / letteringViewBox.width) * DROP.r * INK;
+          const radius = (box.width / letteringViewBox.width) * DROP.r * INK;
           const cx = box.left + (DROP.cx / letteringViewBox.width) * box.width;
           const cy = box.top + (DROP.cy / letteringViewBox.height) * box.height;
           const corner = Math.hypot(
             Math.max(cx, window.innerWidth - cx),
             Math.max(cy, window.innerHeight - cy),
           );
-          // Far enough that even the slowest stretch of edge clears the
-          // farthest corner.
-          floodRun = ((corner / unit) * 1.05 - BODY_INNER) / FLOOD_SLOWEST;
+          floodTo = (corner / radius) * 1.02;
         }
-        const e = (1 - Math.cos(Math.PI * flood)) / 2;
-        bodyRef.current?.setAttribute("d", outline((a) => floodReach(a, floodRun * e, t)));
-        streaksRef.current.forEach((el, i) => el?.setAttribute("d", streakPath(STREAKS[i], 1, 3 * e)));
-        dropsRef.current.forEach((el, i) => el && drawDrop(el, dropAt(DROPS[i], 1, 2.5 * e)));
-        // Ink while it runs, turning white as it reaches the corners.
-        const shade = Math.round(23 + (255 - 23) * easeInOut(clamp((flood - 0.4) / 0.5)));
-        gooRef.current?.setAttribute("fill", `rgb(${shade} ${shade} ${shade})`);
+        gooRef.current?.setAttribute("fill", "rgb(255 255 255)");
+        circleRef.current?.setAttribute("transform", place(INK * (1 + (floodTo - 1) * flood * flood)));
         if (flood >= 1) flooded = true;
       }
 
@@ -385,7 +307,7 @@ export function LoadingScreen() {
 
   const writing = phase === "write";
   // The name, role, counter and ring go as the ink starts to run.
-  const fade = `transition-opacity duration-700 ${writing ? "" : "opacity-0"}`;
+  const fade = `transition-opacity duration-400 ${writing ? "" : "opacity-0"}`;
 
   return (
     <div
@@ -422,10 +344,7 @@ export function LoadingScreen() {
                   poolRef={poolRef}
                   gooRef={gooRef}
                   strokesRef={strokesRef}
-                  splatRef={splatRef}
-                  bodyRef={bodyRef}
-                  streaksRef={streaksRef}
-                  dropsRef={dropsRef}
+                  circleRef={circleRef}
                   blurRef={blurRef}
                 />
               ) : null}
@@ -568,19 +487,10 @@ const Lettering = memo(function Lettering() {
   return <CreatedToCreate id="lettering-loading" at={WRITE_AT} pace={WRITE_PACE} />;
 });
 
-/** A drop's ellipse, turned to lie along the way it flew. */
-function drawDrop(el: SVGEllipseElement, { cx, cy, rx, ry, deg }: ReturnType<typeof dropAt>) {
-  el.setAttribute("cx", String(cx));
-  el.setAttribute("cy", String(cy));
-  el.setAttribute("rx", String(rx));
-  el.setAttribute("ry", String(ry));
-  el.setAttribute("transform", `rotate(${deg} ${cx} ${cy})`);
-}
-
 /**
  * The lettering again, finished, for the ink to run: each stroke its own
- * path, so each can swirl on its own beat, and the splat they pool into —
- * body, streaks and spatter, in the splat's own units. The whole is drawn
+ * path, so each can swirl on its own beat, and the circle they pool into,
+ * in the pool's own units. The whole is drawn
  * through a gooey filter — a blur, then a hard alpha threshold — which is what
  * makes strokes that touch flow into one another like wet ink. The blur starts
  * at nothing, so the swap from the write is seamless, and the filter comes off
@@ -590,19 +500,13 @@ function Pooling({
   poolRef,
   gooRef,
   strokesRef,
-  splatRef,
-  bodyRef,
-  streaksRef,
-  dropsRef,
+  circleRef,
   blurRef,
 }: {
   poolRef: RefObject<SVGSVGElement | null>;
   gooRef: RefObject<SVGGElement | null>;
   strokesRef: RefObject<(SVGPathElement | null)[]>;
-  splatRef: RefObject<SVGGElement | null>;
-  bodyRef: RefObject<SVGPathElement | null>;
-  streaksRef: RefObject<(SVGPathElement | null)[]>;
-  dropsRef: RefObject<(SVGEllipseElement | null)[]>;
+  circleRef: RefObject<SVGCircleElement | null>;
   blurRef: RefObject<SVGFEGaussianBlurElement | null>;
 }) {
   const { width, height } = letteringViewBox;
@@ -637,27 +541,7 @@ function Pooling({
             }}
           />
         ))}
-        <g ref={splatRef} transform={place(0)}>
-          <path ref={bodyRef} d={BODY} />
-          {STREAKS.map((streak, i) => (
-            <path
-              key={streak.a}
-              ref={(el) => {
-                streaksRef.current[i] = el;
-              }}
-            />
-          ))}
-          {DROPS.map((drop, i) => (
-            <ellipse
-              key={i}
-              ref={(el) => {
-                dropsRef.current[i] = el;
-              }}
-              rx={0}
-              ry={0}
-            />
-          ))}
-        </g>
+        <circle ref={circleRef} r={1} transform={place(0)} />
       </g>
     </svg>
   );
