@@ -11,6 +11,7 @@ import { Nav } from "./Nav";
 import { PageTransition } from "./PageTransition";
 import { ScrollRail } from "./ScrollRail";
 import { SlideLayer } from "./SlideLayer";
+import { UiSounds } from "./UiSounds";
 
 /**
  * Nav, full-screen menu, the first-visit intro and the hand-over between
@@ -43,6 +44,7 @@ export function SiteChrome() {
       <SlideLayer />
       <IdleScreen />
       <ScrollRail />
+      <UiSounds />
     </>
   );
 }

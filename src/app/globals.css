@@ -198,6 +198,13 @@ body {
   animation: audio-bar-d 1.5s ease-in-out infinite;
 }
 
+/* Muted: the bars stop and settle low, a quiet line rather than a wave. */
+.audio-lines.audio-lines-muted line {
+  animation: none;
+  transform: scaleY(0.3);
+  transition: transform 300ms ease;
+}
+
 /* The ring of ticks behind the home illustration turns, slowly enough to be
    noticed rather than watched. */
 @keyframes ring-turn {

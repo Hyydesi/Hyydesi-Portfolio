@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { compactNavLinks, languages, navRole, site } from "@/data/site";
 import { AudioLines } from "./AudioLines";
 import { LocalTimeBadge } from "./LocalTimeBadge";
+import { isMuted, onMuted } from "./soundStore";
 
 /**
  * The navigation (Figma 150:10275). Pinned and transparent, and the same on
@@ -31,6 +32,8 @@ export function Nav({
 }) {
   const tucked = useScrolledPast(tuckOnScroll);
   const tuck = tucked ? "pointer-events-none opacity-0" : "";
+  // The press itself is handled by UiSounds, which owns the sounds.
+  const muted = useSyncExternalStore(onMuted, isMuted, () => false);
   // Inline, because globals.css gives the nav's coloured text a colour-only
   // transition that would outrank a utility class and make the fade a cut.
   const fade = { transition: "opacity 300ms ease, color 400ms ease" };
@@ -101,11 +104,13 @@ export function Nav({
 
       <button
         type="button"
-        aria-label="Toggle sound"
+        data-sound-toggle
+        aria-label={muted ? "Turn sound on" : "Mute sound"}
+        aria-pressed={!muted}
         className={`-mt-[2px] hidden shrink-0 text-strong hover:text-navy lg:block ${tuck}`}
         style={fade}
       >
-        <AudioLines size={29} />
+        <AudioLines size={29} className={muted ? "audio-lines-muted" : ""} />
       </button>
 
       {/* No padding on this group (Figma 150:10311): the square sits on the
