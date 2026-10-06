@@ -235,6 +235,49 @@ export type Experience = {
   image: string;
 };
 
+/** Home's services, after About (Figma 371:79756): the heading row over a card a discipline. */
+export const servicesIntro = {
+  heading: "Tech, with a little soul",
+  body: "From the first sketch to the final deploy, every detail is crafted to feel warm, clear and a little delightful.",
+};
+
+export type Service = {
+  title: string;
+  items: string[];
+  /** A looping clip for the card; without one the card is left white. */
+  video?: string;
+};
+
+/** Placeholder clips for now: the cards still waiting on theirs stay white. */
+export const services: Service[] = [
+  {
+    title: "Product Design",
+    items: ["Design System", "Web App", "Mobile App", "Prototyping by Claude Code"],
+    video: "/assets/services/product-design.mp4",
+  },
+  {
+    title: "Logo & Branding",
+    items: ["Logo Design", "Visual Identity", "Brand Guidelines", "Social Media Kit"],
+    video: "/assets/services/logo-branding.mp4",
+  },
+  {
+    title: "Websites & Landingpage",
+    items: ["Landingpage", "Company Website", "Responsive Design", "Deploy with Framer or Claude"],
+  },
+  {
+    title: "Motion Design",
+    items: ["UI Animation", "Product Launch Video", "Logo Animation", "Social Motion Content"],
+  },
+  {
+    title: "Game Design",
+    items: ["Game UI / HUD", "Character & Asset Design", "Gameplay Flow", "Web3 Game Interface"],
+  },
+  {
+    title: "No-Code Development",
+    items: ["Framer", "Figma Site", "CMS Setup", "Deploy by Claude Code"],
+  },
+];
+
 /** Home's Experiences heading, down the left of the cards (Figma 330:16599). */
 export const experiencesIntro = {
   heading: "The people met along the way made all the difference.",

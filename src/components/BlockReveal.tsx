@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 
 /**
  * A line-by-line block reveal, timed off the reference recording. Over each
@@ -23,6 +23,22 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 export const BLOCK_MS = 650;
 /** How far behind the line above it each line starts. */
 export const BLOCK_STAGGER_MS = 100;
+
+/**
+ * For what sits under a block-revealed heading: hidden and a little low until
+ * `shown`, then rising into place once the heading's first line has had its
+ * turn (or `delay` ms on), so the words come before the things they head.
+ * Taken back, it simply goes, at once.
+ */
+export function riseAfterHeading(shown: boolean, delay = BLOCK_MS + BLOCK_STAGGER_MS): CSSProperties {
+  return shown
+    ? {
+        opacity: 1,
+        transform: "none",
+        transition: `opacity 600ms ease ${delay}ms, transform 900ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`,
+      }
+    : { opacity: 0, transform: "translateY(3cqw)", transition: "none" };
+}
 
 export function BlockReveal({
   text,

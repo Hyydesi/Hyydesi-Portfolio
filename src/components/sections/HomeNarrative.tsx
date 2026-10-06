@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal } from "@/components/BlockReveal";
+import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal, riseAfterHeading } from "@/components/BlockReveal";
 import { PixelWipe } from "@/components/PixelWipe";
 import { RollingText } from "@/components/RollingText";
 import { ScrollRevealText } from "@/components/ScrollRevealText";
 import { TypedLines } from "@/components/TypedLines";
 import { HomeHero } from "@/components/sections/HomeHero";
+import { HomeServices } from "@/components/sections/HomeServices";
 import { HomeWorks } from "@/components/sections/HomeWorks";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
-import { about, aboutWords, experiencesIntro } from "@/data/site";
+import { LoopVideo } from "@/components/LoopVideo";
+import { about, aboutWords, experiencesIntro, services, servicesIntro } from "@/data/site";
 
 /**
  * Home, as one pinned sequence (Figma 283:29567 → 273:28925 → 309:30319).
@@ -21,12 +23,15 @@ import { about, aboutWords, experiencesIntro } from "@/data/site";
  *      the illustration with it
  *   2. the About copy follows the page up from below, inking in word by word,
  *      the rails typing either side of it
- *   3. the Experiences come up over the end of it like the next page, and
+ *   3. the services come up over the end of it like the next page, and their
+ *      row of cards runs sideways (or is dragged along)
+ *   4. scrolling on past the last card pushes the whole of the services out
+ *      to the left, the Experiences coming in from the right beside them, and
  *      their cards run past the standing logo, as on /info
- *   4. a band of pixels climbs the window and hands it over to the "Selected
+ *   5. a band of pixels climbs the window and hands it over to the "Selected
  *      works" heading, which comes in once the band is through and then
  *      keeps its letters rolling over one at a time
- *   5. the heading goes up and the works come to rest under it, and the
+ *   6. the heading goes up and the works come to rest under it, and the
  *      column runs through the projects
  *
  * Every layer is positioned as a percentage of the same 1440×750 stage the
@@ -57,11 +62,25 @@ const ABOUT_VH = 0;
  */
 const COPY_VH = 320;
 /**
- * The Experiences come up from the bottom edge as the copy's last lines come
- * up to be inked, a screen's height over a screen of scroll — the copy climbs
+ * The services come up from the bottom edge as the copy's last lines come up
+ * to be inked, a screen's height over a screen of scroll — the copy climbs
  * more slowly, so the panel only catches its foot as it reaches the top.
  */
-const EXP_FROM = 215;
+const SVC_FROM = 215;
+const SVC_VH = 100;
+/**
+ * After a beat on the first card, the row runs sideways a slot at a time,
+ * each card back from the second slot to the first as the next rises into
+ * it, about three and a half screens' width of travel over as many of scroll.
+ */
+const SVC_RUN_FROM = SVC_FROM + SVC_VH + 20;
+const SVC_RUN_VH = 360;
+/**
+ * Straight on from the last card, the services go out to the left and the
+ * Experiences come in from the right, a screen's width over a screen of
+ * scroll, keeping the row's sideways motion going.
+ */
+const EXP_FROM = SVC_RUN_FROM + SVC_RUN_VH;
 const EXP_VH = 100;
 /**
  * Then, after a beat on the first card, the cards run past the logo: about
@@ -118,9 +137,11 @@ const RAILS_IN = span(80, 120);
  * the works' titles arrive just under it, where it would wash them out.
  */
 const VEIL_IN = span(0, 15);
-const VEIL_OUT = span(EXP_FROM + EXP_VH - 15, EXP_FROM + EXP_VH);
+const VEIL_OUT = span(SVC_FROM + SVC_VH - 15, SVC_FROM + SVC_VH);
 const VEIL_BACK = span(ENTER_FROM + ENTER_VH * 0.15, ENTER_FROM + ENTER_VH * 0.25);
 const VEIL_GONE = span(ENTER_FROM + ENTER_VH * 0.8, ENTER_FROM + ENTER_VH * 0.95);
+const SVC_IN = span(SVC_FROM, SVC_FROM + SVC_VH);
+const SVC_RUN = span(SVC_RUN_FROM, SVC_RUN_FROM + SVC_RUN_VH);
 const EXP_IN = span(EXP_FROM, EXP_FROM + EXP_VH);
 const EXP_RUN = span(EXP_RUN_FROM, EXP_RUN_FROM + EXP_RUN_VH);
 const WIPE = span(WIPE_FROM, WIPE_END);
@@ -187,7 +208,22 @@ export function HomeNarrative() {
   const rise = at(p, TEXT_RISE);
   const wipe = at(p, WIPE);
   const enter = at(p, ENTER);
+  const svcIn = at(p, SVC_IN);
   const expIn = at(p, EXP_IN);
+
+  // A drag along the services' row, in shares of its run, handed back to the
+  // page as scroll — held to the run, so dragging past either end doesn't
+  // carry the page on into the acts either side.
+  const scrubServices = (share: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const range = el.getBoundingClientRect().height - window.innerHeight;
+    const now = at(clamp01(-el.getBoundingClientRect().top / range), SVC_RUN);
+    const by = clamp01(now + share) - now;
+    if (!by) return;
+    // The sequence is SCROLL_VH tall in scroll, so a vh of it is a vh of page.
+    window.scrollBy({ top: (by * SVC_RUN_VH * window.innerHeight) / 100, behavior: "instant" });
+  };
 
   return (
     <>
@@ -202,10 +238,12 @@ export function HomeNarrative() {
             <HomeHero lift={at(p, LIFT)} />
           </div>
 
-          {/* The About act, gone from under the wipe once it has passed. */}
+          {/* The About act, gone from under the wipe once it has passed. Only
+              copy and rails, nothing to press, so clicks go through to Home
+              underneath. */}
           <div
-            className="absolute inset-x-0 top-0 hidden aspect-[1440/750] w-full [container-type:inline-size] lg:block"
-            style={{ visibility: expIn >= 1 ? "hidden" : undefined }}
+            className="pointer-events-none absolute inset-x-0 top-0 hidden aspect-[1440/750] w-full [container-type:inline-size] lg:block"
+            style={{ visibility: svcIn >= 1 ? "hidden" : undefined }}
           >
             <Rails show={at(p, RAILS_IN) > 0} />
 
@@ -234,24 +272,50 @@ export function HomeNarrative() {
             </div>
           </div>
 
-          {/* The Experiences, the next page coming up over the About copy, and
+          {/* The services, the next page coming up over the About copy, then
+              pushed out to the left by the Experiences. */}
+          <div
+            className="absolute inset-0 hidden bg-canvas [container-type:inline-size] lg:block"
+            style={{
+              transform: `translate(${-expIn * 100}%, ${(1 - svcIn) * 100}%)`,
+              visibility: svcIn <= 0 || expIn >= 1 ? "hidden" : undefined,
+            }}
+          >
+            <HomeServices
+              progress={at(p, SVC_RUN)}
+              revealed={svcIn >= 1}
+              rolling={svcIn >= 1 && expIn < 1}
+              onScrub={scrubServices}
+            />
+          </div>
+
+          {/* The Experiences, coming in from the right beside the services, and
               gone from under the wipe once it has passed. */}
           <div
             className="absolute inset-0 hidden bg-canvas [container-type:inline-size] lg:block"
             style={{
-              transform: `translateY(${(1 - expIn) * 100}%)`,
+              transform: `translateX(${(1 - expIn) * 100}%)`,
               visibility: expIn <= 0 || wipe >= 1 ? "hidden" : undefined,
             }}
           >
             <ExperiencesHeading revealed={expIn >= 1} rolling={expIn >= 1 && wipe < 1} />
-            {/* Figma 329:16581: 949 wide at 475, from the foot of the nav. */}
-            <InfoExperiences
-              progress={at(p, EXP_RUN)}
-              className="lg:absolute lg:top-[8.75cqw] lg:bottom-0 lg:left-[32.986%] lg:w-[65.903%]"
-            />
+            {/* Figma 329:16581: 949 wide at 475, from the foot of the nav. The
+                panel comes up bare, and the cards rise in once the heading's
+                line is in. */}
+            <div className="absolute inset-0" style={riseAfterHeading(expIn >= 1)}>
+              <InfoExperiences
+                progress={at(p, EXP_RUN)}
+                className="lg:absolute lg:top-[8.75cqw] lg:bottom-0 lg:left-[32.986%] lg:w-[65.903%]"
+              />
+            </div>
           </div>
 
-          <div className="absolute inset-0 hidden lg:block">
+          {/* The works, gone until the wipe starts: at rest the layer still
+              spans the frame and would take the clicks meant for Home. */}
+          <div
+            className="absolute inset-0 hidden lg:block"
+            style={{ visibility: wipe <= 0 ? "hidden" : undefined }}
+          >
             <PixelWipe progress={wipe}>
               <div className="absolute inset-0 bg-canvas">
                 <div className="absolute inset-x-0 top-0 aspect-[1440/750] w-full [container-type:inline-size]">
@@ -498,6 +562,34 @@ function FlowFallback() {
           <li key={word}>{word}</li>
         ))}
       </ul>
+
+      {/* The services' row scrolls natively here, under the thumb. */}
+      <div className="mt-24">
+        <h2 className="font-display text-[28px] leading-[1.05] text-strong">
+          <RollingText text={servicesIntro.heading} />
+        </h2>
+        <p className="mt-6 mb-10 max-w-[320px] font-sans text-[14px] leading-[normal] font-medium text-strong">
+          {servicesIntro.body}
+        </p>
+        <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 no-scrollbar">
+          {services.map((service, i) => (
+            <li key={service.title} className="w-[85vw] shrink-0 snap-start">
+              <div className="aspect-video overflow-hidden bg-white">
+                {service.video ? (
+                  <LoopVideo src={service.video} className="size-full object-cover" />
+                ) : null}
+              </div>
+              <div className="mt-3 flex items-start justify-between font-mono text-[18px] font-medium text-strong">
+                <p>{service.title}</p>
+                <p className="text-muted">{String(i + 1).padStart(2, "0")}</p>
+              </div>
+              <p className="mt-2 font-mono text-[13px] leading-[1.6] font-medium text-muted">
+                {service.items.join(" · ")}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <div className="mt-24">
         <h2 className="font-display text-[28px] leading-[1.05] text-strong">

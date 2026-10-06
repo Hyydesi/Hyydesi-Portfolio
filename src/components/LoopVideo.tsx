@@ -16,7 +16,8 @@ export function LoopVideo({
   style,
 }: {
   src: string;
-  poster: string;
+  /** Without one, the box shows through until the first frame is in. */
+  poster?: string;
   className?: string;
   style?: CSSProperties;
 }) {
