@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PaperCard } from "@/components/PaperCard";
 import { PixelReveal } from "@/components/PixelReveal";
+import { ResumeButton } from "@/components/ResumeButton";
 import { RevealText } from "@/components/Reveal";
 import { TypeOn } from "@/components/TypeOn";
 import { TypeOnEnter } from "@/components/TypeOnEnter";
@@ -95,6 +96,12 @@ export function InfoAbout() {
       {/* The strip down the right edge, 24 wide, the name running down it on
           a loop: two identical runs stacked, the pair sliding down by one run
           and starting over, so the seam never shows. */}
+      {/* Figma 383:27140: 200×41 at 12, 577, under the index. */}
+      <ResumeButton
+        at={FOOT_AT}
+        className="max-lg:order-4 lg:absolute lg:top-[40.069cqw] lg:left-[0.833%]"
+      />
+
       <div
         aria-hidden
         className="absolute inset-y-0 right-0 hidden w-[1.667cqw] overflow-hidden bg-navy lg:block"

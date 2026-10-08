@@ -3,6 +3,8 @@ export const site = {
   email: "hyydesiphan@gmail.com",
   /** Where "Book a call" goes: a 30-minute slot on Calendly. */
   booking: "https://calendly.com/hyydesiphan/30min",
+  /** The resume as a PDF, opened in a new tab from /info. */
+  resume: "/resume/Hyydesi-Phan-Resume.pdf",
   /** Shown as "Working Globally — <city> <local time>" in the nav and menu. */
   city: "HCMC",
   timeZone: "Asia/Ho_Chi_Minh",
