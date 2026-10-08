@@ -519,6 +519,29 @@ body {
   }
 }
 
+/* /info's sections going by as if scrolled: moving on, the open one goes up
+   and out and the next comes up from below; going back, the other way. */
+@keyframes info-section-in-from-below {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes info-section-out-to-top {
+  to {
+    translate: 0 -100%;
+  }
+}
+@keyframes info-section-in-from-above {
+  from {
+    translate: 0 -100%;
+  }
+}
+@keyframes info-section-out-to-bottom {
+  to {
+    translate: 0 100%;
+  }
+}
+
 /* /info's experience cards: the open card's words come up after its picture
    sets off. */
 @keyframes card-in {

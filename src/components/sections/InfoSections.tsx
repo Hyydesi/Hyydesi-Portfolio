@@ -1,7 +1,6 @@
 "use client";
 
-import Image from "next/image";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RevealText } from "@/components/Reveal";
 import { info, site } from "@/data/site";
 
@@ -22,17 +21,35 @@ const FOOT: Partial<Record<SectionId, [string, boolean]>> = {
 };
 
 /**
- * How far along the bar is filled, and so where the marker over it points:
- * 91 of 252 on the first section, as Figma draws it, and an even step from
- * there to full on the last.
+ * A scroll is one gesture until the wheel has been still this long — a
+ * trackpad's coast included — and moves the page on at most one section.
  */
-const progressFor = (index: number) =>
-  (91 + (index * (252 - 91)) / (info.sections.length - 1)) / 252;
+const GESTURE_GAP_MS = 250;
+/** How far a gesture has to go, in wheel pixels, before it changes section. */
+const GESTURE_PX = 40;
+/** A change of section, played as the page scrolling on by a screen. */
+const SLIDE_MS = 900;
+const SLIDE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+
+const order = (id: SectionId) => info.sections.findIndex((section) => section.id === id);
 
 /**
  * The parts of /info that change with the section: the index down the left,
- * whichever section is open, the bar under the index, and the lettering along
- * the foot, which names the section.
+ * whichever section is open, and the lettering along the foot, which names
+ * the section.
+ *
+ * On the stage the wheel walks through the sections in order, one per
+ * gesture. A section that scrolls inside itself (the Experiences' cards, which
+ * mark their box `data-section-scroll`) keeps the wheel until it is at that
+ * end already when a gesture starts; only then does the gesture move on.
+ *
+ * However it is changed, the section doesn't cut: the open one slides up off
+ * the stage as the next comes up from below, as a scroll would carry them —
+ * or down, going back. Every section stays on the page, hidden and inert
+ * while another is open, so one coming back is there whole as it slides in
+ * rather than starting its entrance over; and a section that scrolls inside
+ * itself is met at the end it is entered from, its top going down and its
+ * foot coming back up.
  *
  * The sections themselves are drawn by the page and handed in, so each can
  * stay a server component where it has no reason not to be.
@@ -48,8 +65,93 @@ export function InfoSections({
   footAt: number;
 }) {
   const [active, setActive] = useState<SectionId>("about");
-  const index = info.sections.findIndex((section) => section.id === active);
-  const progress = progressFor(index);
+  const index = order(active);
+  // The section on its way out, and which way the stage is going.
+  const [leaving, setLeaving] = useState<{ id: SectionId; down: boolean } | null>(null);
+  // Read by the wheel handler, which is set up once.
+  const activeRef = useRef(active);
+  const wrappers = useRef<Partial<Record<SectionId, HTMLDivElement | null>>>({});
+
+  const go = useCallback((next: SectionId) => {
+    const from = activeRef.current;
+    if (next === from) return;
+    activeRef.current = next;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setLeaving({ id: from, down: order(next) > order(from) });
+    }
+    setActive(next);
+  }, []);
+
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setLeaving(null), SLIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+
+  // The section coming in is met at the end it is entered from.
+  useLayoutEffect(() => {
+    const box = wrappers.current[active]?.querySelector<HTMLElement>("[data-section-scroll]");
+    if (!box || !leaving) return;
+    box.scrollTop = leaving.down ? 0 : box.scrollHeight;
+  }, [active, leaving]);
+
+  useEffect(() => {
+    const stage = window.matchMedia("(min-width: 64rem)");
+    let last = 0;
+    let travelled = 0;
+    let spent = false;
+    // Whether the open section could be left upward and downward when this
+    // gesture began.
+    let free = { up: true, down: true };
+
+    const ends = () => {
+      const box = document.querySelector<HTMLElement>("[data-section-active] [data-section-scroll]");
+      if (!box) return { up: true, down: true };
+      return {
+        up: box.scrollTop <= 1,
+        down: box.scrollTop + box.clientHeight >= box.scrollHeight - 1,
+      };
+    };
+    // The nearest section that can be opened, that way from the open one.
+    const step = (by: 1 | -1) => {
+      for (let i = order(activeRef.current) + by; i >= 0 && i < info.sections.length; i += by) {
+        if (info.sections[i].ready) return info.sections[i].id;
+      }
+      return null;
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      if (!stage.matches) return;
+      const now = performance.now();
+      if (now - last > GESTURE_GAP_MS) {
+        travelled = 0;
+        spent = false;
+        free = ends();
+      }
+      last = now;
+      // The rest of a gesture that has changed section is swallowed, so its
+      // coast doesn't go on to scroll the section it opened.
+      if (spent) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      travelled += event.deltaY;
+      const by = travelled > GESTURE_PX && free.down ? 1 : travelled < -GESTURE_PX && free.up ? -1 : 0;
+      const next = by ? step(by) : null;
+      if (!next) return;
+      spent = true;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      go(next);
+    };
+
+    // Not passive: swallowing a gesture's coast has to stop the box's own
+    // scrolling too, not just the handlers after this one.
+    window.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    return () => window.removeEventListener("wheel", onWheel, { capture: true });
+  }, [go]);
+
   const [word, withName] = FOOT[active] ?? [info.sections[index].label, true];
 
   return (
@@ -79,7 +181,7 @@ export function InfoSections({
                 <button
                   type="button"
                   aria-current={current ? "true" : undefined}
-                  onClick={() => setActive(section.id)}
+                  onClick={() => go(section.id)}
                   className={`${look} transition-colors duration-300 ${
                     current ? "" : "hover:text-graphite"
                   }`}
@@ -94,28 +196,47 @@ export function InfoSections({
         })}
       </ol>
 
-      {panels[active]}
-
-      {/* The progress bar and its marker (Figma y 622 and 600), placed from
-          the foot. */}
+      {/* Every section, the open one shown and, while it changes, the one
+          going. On the stage each fills it, so the pair can slide by a screen,
+          cut off under the site links so nothing passes over them; below `lg`
+          the open one's wrapper steps out of the way of the stacked layout. */}
       <div
-        aria-hidden
-        className="relative hidden lg:absolute lg:bottom-[8.681cqw] lg:left-[0.833%] lg:block lg:h-[0.208cqw] lg:w-[17.5cqw]"
+        className="max-lg:contents lg:pointer-events-none lg:absolute lg:inset-0"
+        style={leaving ? { clipPath: "inset(5.139cqw 0 0 0)" } : undefined}
       >
-        <div className="absolute inset-0 bg-grey opacity-60" />
-        <div
-          className="absolute inset-y-0 left-0 bg-navy transition-[width] duration-700 ease-out"
-          style={{ width: `${progress * 100}%` }}
-        />
-        {/* The marker's tip sits over the end of the fill. */}
-        <span
-          className="absolute bottom-[0.972cqw] h-[0.764cqw] w-[0.972cqw] -translate-x-1/2 -scale-y-100 transition-[left] duration-700 ease-out"
-          style={{ left: `${progress * 100}%` }}
-        >
-          <span className="absolute inset-x-[6.7%] top-0 bottom-1/4">
-            <Image src="/assets/info-marker.svg" alt="" fill className="max-w-none" />
-          </span>
-        </span>
+        {info.sections
+          .filter((section) => panels[section.id])
+          .map(({ id }) => {
+            const open = id === active;
+            const out = id === leaving?.id;
+            const motion = !leaving || (!open && !out)
+              ? null
+              : out
+                ? leaving.down
+                  ? "info-section-out-to-top"
+                  : "info-section-out-to-bottom"
+                : leaving.down
+                  ? "info-section-in-from-below"
+                  : "info-section-in-from-above";
+            return (
+              <div
+                key={id}
+                ref={(el) => {
+                  wrappers.current[id] = el;
+                }}
+                data-section-active={open ? "" : undefined}
+                inert={!open}
+                className={
+                  open
+                    ? "max-lg:contents lg:absolute lg:inset-0 lg:[&>*]:pointer-events-auto"
+                    : `max-lg:hidden lg:absolute lg:inset-0 ${out ? "" : "lg:invisible"}`
+                }
+                style={motion ? { animation: `${motion} ${SLIDE_MS}ms ${SLIDE_EASE} both` } : undefined}
+              >
+                {panels[id]}
+              </div>
+            );
+          })}
       </div>
 
       {/* The section's name and the person's across the foot, white laid over

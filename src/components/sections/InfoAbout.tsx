@@ -24,8 +24,8 @@ import { about, info, site } from "@/data/site";
  *
  * Like the home stage, across the width everything is a share of the 1440
  * frame and type is in `cqw`. Down the height the page fills the window: the
- * top of it is placed from the top, the progress bar and the lettering at the
- * foot from the bottom, and the strip runs the full height.
+ * top of it is placed from the top, the lettering at the foot from the
+ * bottom, and the strip runs the full height.
  *
  * Below `lg` it stacks in flow.
  */

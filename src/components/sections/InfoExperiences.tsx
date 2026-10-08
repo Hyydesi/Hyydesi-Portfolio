@@ -116,6 +116,8 @@ export function InfoExperiences({
     // else on the page moves. Driven, the wheel is the page's.
     const onWheel = (event: WheelEvent) => {
       if (!wheel || driven || !stage.matches || box.contains(event.target as Node)) return;
+      // Kept on the page while another section of /info is open; not its wheel then.
+      if (box.closest("[inert]")) return;
       box.scrollBy({ top: event.deltaY });
     };
     const onKey = (event: KeyboardEvent) => {
@@ -292,6 +294,9 @@ export function InfoExperiences({
   return (
     <div
       ref={boxRef}
+      // On /info, where it scrolls itself, the section index reads its ends
+      // to know when a scroll should move on to the next section instead.
+      data-section-scroll={driven ? undefined : ""}
       className={`no-scrollbar ${className} ${
         driven ? "lg:overflow-hidden" : "lg:overflow-y-auto lg:overscroll-contain"
       }`}
