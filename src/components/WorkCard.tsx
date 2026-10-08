@@ -1,5 +1,6 @@
-import type { CSSProperties } from "react";
-import type { WorkProject, WorkTag } from "@/data/projects";
+import Link from "next/link";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import type { WorkProject } from "@/data/projects";
 import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal } from "./BlockReveal";
 import { ParallaxImage } from "./ParallaxImage";
 
@@ -16,6 +17,9 @@ import { ParallaxImage } from "./ParallaxImage";
  * The headline is just the project's bracketed name, so it is always one line;
  * the blurb reserves its two lines whether or not it fills them, so a short
  * one doesn't pull its chip row up out of line with the card beside it. The rail's other view is a different shape entirely — see WorkList.
+ *
+ * The whole card is the link into the project's page, /work/<slug>. A project
+ * with a `hoverVideo` plays it over the thumbnail while the card is hovered.
  *
  * The picture drifts inside its frame as the page scrolls; that lives in
  * ParallaxImage, which is why nothing here hovers or scales any more.
@@ -55,12 +59,18 @@ export function WorkCard({
       : intro
         ? { animation: `mask-down ${MASK_MS}ms ${MASK_EASE} ${delay}ms both` }
         : { clipPath: "inset(0 0 100% 0)" };
+  const [hovering, setHovering] = useState(false);
   const slide: CSSProperties | undefined = intro
     ? { animation: `slide-up-in ${MASK_MS}ms ${MASK_EASE} ${delay}ms both` }
     : undefined;
 
   return (
-    <article className="group flex flex-col gap-6">
+    <Link
+      href={`/work/${project.slug}`}
+      className="group flex flex-col gap-6"
+      onPointerEnter={(event) => event.pointerType === "mouse" && setHovering(true)}
+      onPointerLeave={() => setHovering(false)}
+    >
       <div className="relative aspect-[573/321] w-full overflow-hidden">
         <div className="absolute inset-0" style={mask}>
           <div className="absolute inset-0" style={slide}>
@@ -70,6 +80,7 @@ export function WorkCard({
               priority={priority}
             />
           </div>
+          {project.hoverVideo ? <HoverVideo src={project.hoverVideo} play={hovering} /> : null}
         </div>
       </div>
 
@@ -80,36 +91,76 @@ export function WorkCard({
         <p className="min-h-[48px] font-sans text-[20px] leading-[24px] text-muted">
           {project.blurb}
         </p>
-        <ul className="flex flex-wrap items-center">
-          {project.tags.map((tag) => (
-            <Chip key={tag.label} tag={tag} />
+        <ul className="flex flex-wrap items-center gap-2">
+          {[...project.tags, project.year].map((label) => (
+            <Chip key={label} label={label} />
           ))}
-          <Chip tag={{ label: project.year, bg: project.yearBg }} />
         </ul>
       </div>
-    </article>
+    </Link>
   );
 }
 
-/** One tag chip: a 5px dot, then the label, on the project's own tint. */
-function Chip({ tag }: { tag: WorkTag }) {
+/**
+ * The hover clip: nothing is fetched until the first hover, and it only fades
+ * in once it is actually playing, so a slow first load shows the thumbnail
+ * rather than a blank frame. Leaving the card fades it out and rewinds it, so
+ * every hover starts the clip from the top. With reduced motion asked for it
+ * never plays.
+ */
+const HOVER_FADE_MS = 300;
+
+function HoverVideo({ src, play }: { src: string; play: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [shown, setShown] = useState(false);
+  const [requested, setRequested] = useState(false);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    if (!play) {
+      video.pause();
+      return;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // The first hover only gives the video its source; this runs again once
+    // that has rendered, and plays it.
+    if (!requested) {
+      setRequested(true);
+      return;
+    }
+    // A play() cut short by a pause isn't worth reporting.
+    video.play().catch(() => {});
+  }, [play, requested]);
+
   return (
-    <li
-      className="flex items-center gap-2 px-2 py-1"
-      style={{ background: tag.bg }}
-    >
-      <span
-        aria-hidden
-        className="size-[5px] shrink-0 rounded-full"
-        style={{ background: tag.onDark ? "#ffffff" : "var(--color-graphite)" }}
-      />
-      <span
-        className={[
-          "font-mono text-[14px] leading-[18px] font-medium whitespace-nowrap",
-          tag.onDark ? "text-white" : "text-strong",
-        ].join(" ")}
-      >
-        {tag.label}
+    <video
+      ref={ref}
+      src={requested ? src : undefined}
+      muted
+      loop
+      playsInline
+      preload="none"
+      disablePictureInPicture
+      aria-hidden
+      onPlaying={() => setShown(true)}
+      onPause={() => setShown(false)}
+      onTransitionEnd={(event) => {
+        if (!shown) event.currentTarget.currentTime = 0;
+      }}
+      className="pointer-events-none absolute inset-0 size-full object-cover transition-opacity ease-out"
+      style={{ opacity: play && shown ? 1 : 0, transitionDuration: `${HOVER_FADE_MS}ms` }}
+    />
+  );
+}
+
+/** One tag chip (Figma 380:27148): a 5px dot, then the label, on grey. */
+function Chip({ label }: { label: string }) {
+  return (
+    <li className="flex items-center gap-2 bg-[#d7d7d7] px-2 py-1 text-graphite">
+      <span aria-hidden className="size-[5px] shrink-0 rounded-full bg-current" />
+      <span className="font-mono text-[14px] leading-[18px] font-medium whitespace-nowrap">
+        {label}
       </span>
     </li>
   );

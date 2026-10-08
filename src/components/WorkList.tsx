@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { THUMB, type WorkProject } from "@/data/projects";
 
@@ -12,7 +13,8 @@ import { THUMB, type WorkProject } from "@/data/projects";
  * thumbnail over the crafts column. Figma pins the preview at a fixed spot
  * rather than under the cursor — 851 across the 1162-wide list, centred on the
  * row it belongs to — so it lands in the same place whichever row you are on,
- * and that is what these two numbers are.
+ * and that is what these two numbers are. Each row is the link into its
+ * project's page.
  */
 const PREVIEW_LEFT = (851 / 1162.354) * 100;
 const PREVIEW_WIDTH = (250 / 1162.354) * 100;
@@ -53,23 +55,28 @@ export function WorkList({ projects }: { projects: WorkProject[] }) {
                 }
                 onMouseLeave={() => setHover((cur) => (cur?.index === index ? null : cur))}
                 className={[
-                  "relative flex items-center justify-between border-t border-grey/30 px-4 py-3",
+                  "relative border-t border-grey/30",
                   "font-sans text-[16px] leading-[19px] transition-colors duration-200",
                   on ? "bg-graphite text-white" : "text-strong",
                 ].join(" ")}
               >
-                <span className="flex w-[200px] shrink-0 items-center gap-3">
-                  <span aria-hidden className="size-[8px] shrink-0 bg-sand" />
-                  <span className="font-semibold uppercase whitespace-nowrap">
-                    {project.listName}
+                <Link
+                  href={`/work/${project.slug}`}
+                  className="flex items-center justify-between px-4 py-3"
+                >
+                  <span className="flex w-[200px] shrink-0 items-center gap-3">
+                    <span aria-hidden className="size-[8px] shrink-0 bg-sand" />
+                    <span className="font-semibold uppercase whitespace-nowrap">
+                      {project.listName}
+                    </span>
                   </span>
-                </span>
-                <span className="w-[200px] shrink-0">{project.platform}</span>
-                {/* The separator is the design's own full-width middle dot;
-                    Inter has no glyph for it, and the fallback is what gives
-                    the list its wide spacing between crafts. */}
-                <span className="w-[460px] shrink-0 truncate">{project.craft.join("・")}</span>
-                <span className="w-[40px] shrink-0 uppercase">{project.year}</span>
+                  <span className="w-[200px] shrink-0">{project.platform}</span>
+                  {/* The separator is the design's own full-width middle dot;
+                      Inter has no glyph for it, and the fallback is what gives
+                      the list its wide spacing between crafts. */}
+                  <span className="w-[460px] shrink-0 truncate">{project.craft.join("・")}</span>
+                  <span className="w-[40px] shrink-0 uppercase">{project.year}</span>
+                </Link>
               </li>
             );
           })}

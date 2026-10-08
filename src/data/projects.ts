@@ -4,19 +4,7 @@
  * Each project is one flattened 2× thumbnail rather than the stack of mockup
  * layers Figma builds it from: the artwork is static, so compositing it once
  * beats shipping a dozen overlapping plates and re-stacking them in the DOM.
- *
- * The tag chips are tinted per project rather than per tag — Figma pulls each
- * row's palette out of that project's own artwork, so "Finance" is brown under
- * Echo Verse, royal blue under SurfCash and forest green under Klever. That is
- * why the colour lives on the tag and not in a shared lookup.
  */
-export type WorkTag = {
-  label: string;
-  /** The chip's fill, verbatim from the design. */
-  bg: string;
-  /** Set where the fill is dark enough that the label and its dot flip white. */
-  onDark?: boolean;
-};
 
 export type WorkDevice = "mobile" | "desktop";
 
@@ -41,9 +29,10 @@ export type WorkProject = {
   listName: string;
   platform: string;
   craft: string[];
-  tags: WorkTag[];
-  /** The year closes every chip row and is tinted with the rest of it. */
-  yearBg: string;
+  /** The card's chip row (Figma 380:27147); the year closes it. */
+  tags: string[];
+  /** A clip the card plays over its thumbnail while it is hovered. */
+  hoverVideo?: string;
 };
 
 /**
@@ -56,8 +45,6 @@ export type WorkProject = {
  */
 export const THUMB = { width: 1146, height: 642 };
 export const THUMB_TALL = { width: 1146, height: 771 };
-
-const DARK: WorkTag = { label: "Blockchain", bg: "#444444", onDark: true };
 
 export const workProjects: WorkProject[] = [
   {
@@ -72,13 +59,8 @@ export const workProjects: WorkProject[] = [
     listName: "Echo Verse",
     platform: "Mobile App",
     craft: ["Branding", "Product Design", "Social Media"],
-    tags: [
-      { label: "Product Design", bg: "rgba(211,179,148,0.4)" },
-      { label: "Mobile App", bg: "rgba(255,134,16,0.4)" },
-      { label: "Finance", bg: "rgba(138,68,1,0.4)" },
-      DARK,
-    ],
-    yearBg: "rgba(211,179,148,0.4)",
+    tags: ["Product Design", "Mobile App", "Finance", "Blockchain"],
+    hoverVideo: "/assets/works/echo/main-feature.mp4",
   },
   {
     slug: "surfcash",
@@ -91,13 +73,7 @@ export const workProjects: WorkProject[] = [
     listName: "SurfCash",
     platform: "Mobile App / Website",
     craft: ["Branding", "Product Design", "Finance"],
-    tags: [
-      { label: "Product Design", bg: "rgba(255,255,255,0.4)" },
-      { label: "Mobile App", bg: "rgba(51,92,255,0.4)" },
-      { label: "Finance", bg: "#335cff", onDark: true },
-      DARK,
-    ],
-    yearBg: "#d7d7d7",
+    tags: ["Product Design", "Mobile App", "Finance", "Blockchain"],
   },
   {
     slug: "qash",
@@ -111,13 +87,7 @@ export const workProjects: WorkProject[] = [
     listName: "Qash",
     platform: "Web App / Website",
     craft: ["Branding", "Product Design", "Motion", "Finance"],
-    tags: [
-      { label: "Product Design", bg: "#c7c5ff" },
-      { label: "Web App", bg: "rgba(51,92,255,0.4)" },
-      { label: "Finance", bg: "#3392ff", onDark: true },
-      DARK,
-    ],
-    yearBg: "#d7d7d7",
+    tags: ["Product Design", "Web App", "Finance", "Blockchain"],
   },
   {
     slug: "klever",
@@ -131,13 +101,7 @@ export const workProjects: WorkProject[] = [
     listName: "Klever",
     platform: "Website",
     craft: ["Branding", "Motion", "3D", "Finance"],
-    tags: [
-      { label: "Branding", bg: "#ffffff" },
-      { label: "Website", bg: "#7aff4b" },
-      { label: "Finance", bg: "#00813c", onDark: true },
-      DARK,
-    ],
-    yearBg: "#d7d7d7",
+    tags: ["Branding", "Website", "Finance", "Blockchain"],
   },
   {
     slug: "newpay-finance",
@@ -151,15 +115,7 @@ export const workProjects: WorkProject[] = [
     listName: "NewPay",
     platform: "Mobile App / Website",
     craft: ["Branding", "Product Design", "Motion", "Card design", "Finance"],
-    tags: [
-      { label: "Product Design", bg: "#fee7c7" },
-      { label: "Branding", bg: "#fca52e" },
-      { label: "Mobile App", bg: "#f2390a", onDark: true },
-      { label: "Website", bg: "#fee7c7" },
-      { label: "Card Design", bg: "#fca52e" },
-      DARK,
-    ],
-    yearBg: "#e4d8cb",
+    tags: ["Product Design", "Branding", "Mobile App", "Website", "Card Design", "Blockchain"],
   },
 ];
 
