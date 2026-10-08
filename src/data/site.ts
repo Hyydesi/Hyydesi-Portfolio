@@ -78,17 +78,12 @@ export const navLinks: NavLink[] = [
  * it cuts through on each bounce — the palette sampled off the reference
  * recording. Add words freely; a phrase over eight characters is set smaller.
  */
+  { label: "playground", href: "/playground", ready: true },
 export const idleWords = ["Hyydesi", "Phan", "Product Designer", "Visual Narrator"];
 export const idleColors = ["#8fd6f2", "#8f8cf2", "#e08ae8", "#f2908e", "#f2dc9a", "#a8ee7a"];
 
 /** The role line in the nav (Figma 150:10265). */
 export const navRole = "Product Designer, Brand Designer";
-
-/** The language switcher in the nav; the inactive one sits in `faint`. */
-export const languages = [
-  { code: "VN", active: false },
-  { code: "EN", active: true },
-];
 
 /** The loading screen's role, beside the name (Figma 328:16319). */
 export const loadingRole = "Visual Narrator";

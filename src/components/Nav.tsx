@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { compactNavLinks, languages, navRole, site } from "@/data/site";
+import { compactNavLinks, navRole, site } from "@/data/site";
 import { AudioLines } from "./AudioLines";
 import { LocalTimeBadge } from "./LocalTimeBadge";
 import { isMuted, onMuted } from "./soundStore";
@@ -11,8 +11,8 @@ import { isMuted, onMuted } from "./soundStore";
 /**
  * The navigation (Figma 150:10275). Pinned and transparent, and the same on
  * every page at every scroll position: the vertical wordmark in graphite, the
- * clock, the role line, the language switch and the sound toggle, and at the
- * right the links beside the navy square that opens the menu.
+ * clock, the role line and the sound toggle, and at the right the links
+ * beside the navy square that opens the menu.
  *
  * Figma only draws the 1440 frame. Narrower than `sm` there isn't room for the
  * clock and the role line, so those drop out — the overlay carries them.
@@ -88,20 +88,7 @@ export function Nav({
       </div>
 
       {/* `justify-between` on the row splits the space after the first group
-          into three equal gaps, which is how the design spaces these. The
-          slash belongs to the inactive language, so it greys out with it. */}
-      <p
-        className={`hidden font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap lg:block ${tuck}`}
-        style={fade}
-      >
-        {languages.map((lang, i) => (
-          <span key={lang.code} className={lang.active ? "text-strong" : "text-faint"}>
-            {lang.code}
-            {i < languages.length - 1 ? " / " : ""}
-          </span>
-        ))}
-      </p>
-
+          into equal gaps, which is how the design spaces these. */}
       <button
         type="button"
         data-sound-toggle
@@ -114,8 +101,8 @@ export function Nav({
       </button>
 
       {/* No padding on this group (Figma 150:10311): the square sits on the
-          bar's own 16px edge like everything else, and WORK and INFO share a
-          baseline with the role and the languages. */}
+          bar's own 16px edge like everything else, and the links share a
+          baseline with the role. */}
       <div className={`flex shrink-0 items-center gap-6 sm:gap-10 ${tuck}`} style={fade}>
         <nav className="flex items-center gap-6 font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap text-ink uppercase sm:gap-10">
           {compactNavLinks.map((link) => (
