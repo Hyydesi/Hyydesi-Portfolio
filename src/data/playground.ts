@@ -5,7 +5,7 @@ import { logos } from "./logos";
  * /playground — the pieces scattered across the field, after the Universe page
  * on pensatori-irrazionali.com. Every picture the site already carries, set
  * side by side whatever it was made for: the illustrations, the named marks,
- * and the project pictures in both their wide and their upright crops.
+ * and the project pictures.
  *
  * `width` and `height` are the file's own pixels; only their ratio is used,
  * to shape the tile. `title` is what the open view spells out underneath it.
@@ -50,13 +50,6 @@ const heroItems: PlaygroundItem[] = projects.map((project) => ({
   height: 1010,
 }));
 
-const cardItems: PlaygroundItem[] = projects.map((project) => ({
-  src: `/assets/works/card-${project.slug}.webp`,
-  title: `${project.name}, key visual`,
-  width: 554,
-  height: 660,
-}));
-
 const portrait: PlaygroundItem = {
   src: "/assets/home-portrait.png",
   title: "Hyydesi Phan, self portrait",
@@ -66,8 +59,8 @@ const portrait: PlaygroundItem = {
 };
 
 /**
- * Dealt out from the four piles in turn, so the squares, the wide pictures and
- * the upright ones are mixed evenly across the field instead of lying in runs.
+ * Dealt out from the piles in turn, so the squares and the wide pictures are
+ * mixed evenly across the field instead of lying in runs.
  */
 function deal(...piles: PlaygroundItem[][]) {
   const out: PlaygroundItem[] = [];
@@ -82,5 +75,4 @@ export const playgroundItems: PlaygroundItem[] = deal(
   illustrationItems,
   [...heroItems, portrait],
   logoItems,
-  cardItems,
 );
