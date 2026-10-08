@@ -34,17 +34,16 @@ const schoolbell = Schoolbell({
 
 // The design's headline face — see the .font-display rule in globals.css.
 const polestar = localFont({
-  src: [
-    { path: "../fonts/polestar-unica77-tt.woff2" },
-    { path: "../fonts/polestar-unica77-tt.woff" },
-  ],
+  // woff2 alone: every browser the site supports reads it, and listing the
+  // woff too had both files preloaded on every page.
+  src: "../fonts/polestar-unica77-tt.woff2",
   variable: "--font-polestar",
   display: "swap",
 });
 
 // The text face on the About stage — set in Unica77 LL in Figma.
 const unica = localFont({
-  src: [{ path: "../fonts/unica77-ll.woff2" }, { path: "../fonts/unica77-ll.woff" }],
+  src: "../fonts/unica77-ll.woff2",
   variable: "--font-unica",
   display: "swap",
 });
