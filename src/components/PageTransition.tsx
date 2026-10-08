@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { workServices } from "@/data/projects";
 import { navLinks } from "@/data/site";
 import { BLOCK_MS, BlockReveal } from "./BlockReveal";
 
@@ -24,8 +25,13 @@ import { BLOCK_MS, BlockReveal } from "./BlockReveal";
  *
  * Only plain clicks on links to a different page of this site are taken over.
  * Hash links on the current page, other sites, new tabs, downloads, the back
- * button and reduced motion all behave as they always did.
+ * button and reduced motion all behave as they always did — and so does a
+ * move between /work's tabs (Case study, Logo design…), which is the same page
+ * under another heading rather than somewhere new.
  */
+
+/** /work and its service pages, between which a click is just a change of tab. */
+const WORK_TABS = new Set(workServices.map((service) => service.href));
 
 /** How many strips the cover is drawn in, and their timing. */
 const STRIPS = 6;
@@ -78,6 +84,7 @@ export function PageTransition() {
       const url = new URL(link.href, window.location.href);
       if (url.origin !== window.location.origin) return;
       if (url.pathname === window.location.pathname) return;
+      if (WORK_TABS.has(url.pathname) && WORK_TABS.has(window.location.pathname)) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
       e.preventDefault();
