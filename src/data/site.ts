@@ -258,6 +258,8 @@ export type Service = {
   items: string[];
   /** A looping clip for the card; without one the card is left white. */
   video?: string;
+  /** The same clip cut small for phones (960 wide). */
+  videoSmall?: string;
 };
 
 /** A card without a clip is left white. */
@@ -266,31 +268,37 @@ export const services: Service[] = [
     title: "Product Design",
     items: ["Design System", "Web App", "Mobile App", "Prototyping by Claude Code"],
     video: "/assets/services/product-design.mp4",
+    videoSmall: "/assets/services/product-design-sm.mp4",
   },
   {
     title: "Logo & Branding",
     items: ["Logo Design", "Visual Identity", "Brand Guidelines", "Social Media Kit"],
     video: "/assets/services/logo-branding.mp4",
+    videoSmall: "/assets/services/logo-branding-sm.mp4",
   },
   {
     title: "Websites & Landingpage",
     items: ["Landingpage", "Company Website", "Responsive Design", "Deploy with Framer or Claude"],
     video: "/assets/services/websites-landingpage.mp4",
+    videoSmall: "/assets/services/websites-landingpage-sm.mp4",
   },
   {
     title: "Motion Design",
     items: ["UI Animation", "Product Launch Video", "Logo Animation", "Social Motion Content"],
     video: "/assets/services/motion-design.mp4",
+    videoSmall: "/assets/services/motion-design-sm.mp4",
   },
   {
     title: "Game Design",
     items: ["Game UI / HUD", "Character & Asset Design", "Gameplay Flow", "Web3 Game Interface"],
     video: "/assets/services/game-design.mp4",
+    videoSmall: "/assets/services/game-design-sm.mp4",
   },
   {
     title: "No-Code Development",
     items: ["Framer", "Figma Site", "CMS Setup", "Deploy by Claude Code"],
     video: "/assets/services/no-code-development.mp4",
+    videoSmall: "/assets/services/no-code-development-sm.mp4",
   },
 ];
 

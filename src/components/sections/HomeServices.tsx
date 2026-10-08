@@ -191,7 +191,11 @@ function Card({
       <div className="flex flex-col gap-[1.111cqw]" style={shift ? { transform: shift } : undefined}>
         <div className="relative aspect-[950/534.375] w-full overflow-hidden bg-white">
           {service.video ? (
-            <LoopVideo src={service.video} className="pointer-events-none size-full object-cover" />
+            <LoopVideo
+              src={service.video}
+              small={service.videoSmall}
+              className="pointer-events-none size-full object-cover"
+            />
           ) : null}
         </div>
         <div className="flex items-start justify-between px-[0.833cqw] font-mono leading-[normal] font-medium">

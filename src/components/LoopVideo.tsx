@@ -9,13 +9,23 @@ import { type CSSProperties, useEffect, useRef } from "react";
  * is in the window and pauses as it leaves, so only what's being looked at
  * spends anything. With reduced motion asked for it stays on the poster.
  */
+/** Below this a phone is assumed, and a clip's `small` cut is enough. */
+const PHONE = "(max-width: 767px)";
+
 export function LoopVideo({
   src,
+  small,
   poster,
   className,
   style,
 }: {
   src: string;
+  /**
+   * A smaller cut for phones, where the frame is a third the width. The full
+   * one is listed first, for anything that isn't a phone, so a browser that
+   * ignores the query takes the full one rather than a blurry one.
+   */
+  small?: string;
   /** Without one, the box shows through until the first frame is in. */
   poster?: string;
   className?: string;
@@ -56,7 +66,7 @@ export function LoopVideo({
   return (
     <video
       ref={ref}
-      src={src}
+      src={small ? undefined : src}
       poster={poster}
       muted
       loop
@@ -66,6 +76,13 @@ export function LoopVideo({
       aria-hidden
       className={className}
       style={style}
-    />
+    >
+      {small ? (
+        <>
+          <source src={src} type="video/mp4" media={`not all and ${PHONE}`} />
+          <source src={small} type="video/mp4" />
+        </>
+      ) : null}
+    </video>
   );
 }

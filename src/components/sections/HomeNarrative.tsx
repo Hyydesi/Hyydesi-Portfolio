@@ -576,7 +576,7 @@ function FlowFallback() {
             <li key={service.title} className="w-[85vw] shrink-0 snap-start">
               <div className="aspect-video overflow-hidden bg-white">
                 {service.video ? (
-                  <LoopVideo src={service.video} className="size-full object-cover" />
+                  <LoopVideo src={service.video} small={service.videoSmall} className="size-full object-cover" />
                 ) : null}
               </div>
               <div className="mt-3 flex items-start justify-between font-mono text-[18px] font-medium text-strong">
