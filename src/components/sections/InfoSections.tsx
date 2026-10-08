@@ -1,6 +1,15 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { RevealText } from "@/components/Reveal";
 import { info, site } from "@/data/site";
 
@@ -11,14 +20,27 @@ const DISPLAY = "font-display text-[56px] tracking-[-0.04em] lg:text-[5.556cqw]"
 const SMALL = "font-sans text-[14px] leading-normal font-bold uppercase lg:text-[0.972cqw]";
 
 /**
- * What the lettering along the foot reads on each section, and whether the
- * name goes with it: About pairs with the name, the work history carries its
- * years on their own (Figma 319:12096).
+ * What the lettering along the foot reads on each section, left and right:
+ * About pairs with the name, the work history carries its years on their own
+ * (Figma 319:12096), and the skills their two halves (Figma 319:12230). A
+ * section not listed reads its label and the name.
  */
-const FOOT: Partial<Record<SectionId, [string, boolean]>> = {
-  about: ["About", true],
-  experiences: ["2022-2026", false],
+const FOOT: Partial<Record<SectionId, [string, string | null]>> = {
+  about: ["About", site.name],
+  experiences: ["2022-2026", null],
+  skills: ["Skills", "Design × Build"],
 };
+
+/**
+ * Whether the section around it has been opened yet. Every section is on the
+ * page from the start, hidden, so one with an entrance of its own reads this
+ * to hold it until it is first shown, rather than playing it unseen.
+ */
+const SectionShown = createContext(true);
+
+export function useSectionShown() {
+  return useContext(SectionShown);
+}
 
 /**
  * A scroll is one gesture until the wheel has been still this long — a
@@ -71,6 +93,9 @@ export function InfoSections({
   // Read by the wheel handler, which is set up once.
   const activeRef = useRef(active);
   const wrappers = useRef<Partial<Record<SectionId, HTMLDivElement | null>>>({});
+  // Every section opened so far; once shown, a section stays shown.
+  const [shown, setShown] = useState<ReadonlySet<SectionId>>(() => new Set([active]));
+  if (!shown.has(active)) setShown(new Set(shown).add(active));
 
   const go = useCallback((next: SectionId) => {
     const from = activeRef.current;
@@ -152,7 +177,7 @@ export function InfoSections({
     return () => window.removeEventListener("wheel", onWheel, { capture: true });
   }, [go]);
 
-  const [word, withName] = FOOT[active] ?? [info.sections[index].label, true];
+  const [word, right] = FOOT[active] ?? [info.sections[index].label, site.name];
 
   return (
     <>
@@ -233,7 +258,7 @@ export function InfoSections({
                 }
                 style={motion ? { animation: `${motion} ${SLIDE_MS}ms ${SLIDE_EASE} both` } : undefined}
               >
-                {panels[id]}
+                <SectionShown.Provider value={shown.has(id)}>{panels[id]}</SectionShown.Provider>
               </div>
             );
           })}
@@ -253,10 +278,11 @@ export function InfoSections({
           bar="bg-white"
           duration={headingMs}
         />
-        {withName ? (
+        {right ? (
           <RevealText
+            key={right}
             as="span"
-            text={site.name}
+            text={right}
             delay={footAt + 150}
             bar="bg-white"
             duration={headingMs}

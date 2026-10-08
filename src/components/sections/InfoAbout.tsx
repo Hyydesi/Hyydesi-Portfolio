@@ -8,13 +8,15 @@ import { TypeOn } from "@/components/TypeOn";
 import { TypeOnEnter } from "@/components/TypeOnEnter";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
 import { InfoSections } from "@/components/sections/InfoSections";
+import { InfoSkills } from "@/components/sections/InfoSkills";
 import { about, info, site } from "@/data/site";
 
 /**
  * /info (Figma 319:12050): the name set large in the corner, the section index
  * under it, the open section across the middle, and a navy strip at the very
  * edge with the name running down it. The first section is the portrait card
- * with the About copy to its right; the second, the work history.
+ * with the About copy to its right; the second, the work history; the third,
+ * the skills.
  *
  * On arrival the headings come in with the block reveal the rest of the site
  * uses, the copy types itself on, and a beat later the card arrives square by
@@ -90,18 +92,19 @@ export function InfoAbout() {
         panels={{
           about: <AboutPanel />,
           experiences: <InfoExperiences />,
+          skills: <InfoSkills />,
         }}
       />
 
-      {/* The strip down the right edge, 24 wide, the name running down it on
-          a loop: two identical runs stacked, the pair sliding down by one run
-          and starting over, so the seam never shows. */}
       {/* Figma 383:27140: 200×41 at 12, 577, under the index. */}
       <ResumeButton
         at={FOOT_AT}
         className="max-lg:order-4 lg:absolute lg:top-[40.069cqw] lg:left-[0.833%]"
       />
 
+      {/* The strip down the right edge, 24 wide, the name running down it on
+          a loop: two identical runs stacked, the pair sliding down by one run
+          and starting over, so the seam never shows. */}
       <div
         aria-hidden
         className="absolute inset-y-0 right-0 hidden w-[1.667cqw] overflow-hidden bg-navy lg:block"

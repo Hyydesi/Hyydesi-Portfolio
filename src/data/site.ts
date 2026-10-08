@@ -228,9 +228,49 @@ export const info = {
   sections: [
     { id: "about", label: "about hyy", ready: true },
     { id: "experiences", label: "experiences", ready: true },
-    { id: "skills", label: "skills", ready: false },
+    { id: "skills", label: "skills", ready: true },
     { id: "tools", label: "tools use", ready: false },
     { id: "offline", label: "when not in figma", ready: false },
+  ],
+};
+
+/** /info's third section (Figma 319:12230): a line on what Hyydesi does, and the skills under three heads. */
+export const skills = {
+  intro:
+    "Product thinking, brand craft in motion and graphics, plus the people skills to bring everyone along. Hyydesi does all three.",
+  groups: [
+    {
+      title: "Product & UX",
+      items: [
+        "User Research & Analysis",
+        "User Flows & Journey Mapping",
+        "Information Architecture",
+        "Wireframing & Prototyping",
+        "Design Systems",
+        "Responsive Web & Mobile UI",
+      ],
+    },
+    {
+      title: "Brand & Visual",
+      items: [
+        "Brand Identity & Logo",
+        "Art Direction",
+        "Social & Marketing Assets",
+        "Pitch Decks",
+        "Motion Design & Video Editing",
+        "3D & Interactive (Spline, Rive)",
+      ],
+    },
+    {
+      title: "Build & Lead",
+      items: [
+        "AI-Assisted Prototyping (Claude Code)",
+        "Deployment (Vercel, Framer, Figma Sites)",
+        "Developer Handoff & QA",
+        "Team Leadership & Mentorship",
+        "Stakeholder Presentations",
+      ],
+    },
   ],
 };
 
