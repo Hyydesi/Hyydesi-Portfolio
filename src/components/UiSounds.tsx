@@ -7,29 +7,27 @@ import { isMuted, setMuted } from "./soundStore";
 const TAPS = ["tap_01", "tap_02", "tap_03", "tap_04", "tap_05"];
 const VOLUME = 0.15;
 
-/** What counts as something to hover or press. */
-const INTERACTIVE = [
-  "button",
-  "a[href]",
-  "input:not([type='hidden'])",
-  "select",
-  "textarea",
-  "summary",
-  "[role='button']",
-  "[role='link']",
-  "[data-sound]",
-].join(",");
+/** The elements a hover is counted against, so moving inside one isn't a new hover. */
+const CONTROL = "button, a[href], select, summary, [role='button'], [role='link'], [data-sound]";
 
-function interactive(target: EventTarget | null) {
+/**
+ * What a pointer is over, if it can be clicked — which is to say, if the
+ * cursor has turned to the hand there: the sounds follow what the page shows
+ * as pressable, not which tag it happens to be. A clickable thing that draws
+ * its own cursor instead (cursor-none) opts in with `data-sound`.
+ */
+function clickable(target: EventTarget | null) {
   if (!(target instanceof Element)) return null;
-  const el = target.closest(INTERACTIVE);
-  if (!el || el.closest("[inert], [aria-disabled='true']") || el.matches(":disabled")) return null;
-  return el;
+  if (target.closest("[inert], [aria-disabled='true'], :disabled")) return null;
+  const opted = target.closest("[data-sound]");
+  if (opted) return opted;
+  if (getComputedStyle(target).cursor !== "pointer") return null;
+  return target.closest(CONTROL) ?? target;
 }
 
 /**
- * UI sounds from SND (snd.dev, kit 01): a tap on hovering anything
- * interactive, a select on pressing it. Browsers keep audio silent until the
+ * UI sounds from SND (snd.dev, kit 01): a tap on hovering anything that can
+ * be clicked, a select on pressing it. Browsers keep audio silent until the
  * first gesture, so the sounds wait for the first press — hovering before that
  * stays quiet rather than failing. The nav's toggle (`data-sound-toggle`)
  * mutes them, and the choice is remembered (soundStore).
@@ -62,7 +60,7 @@ export function UiSounds() {
     };
 
     const onClick = (e: MouseEvent) => {
-      const el = interactive(e.target);
+      const el = clickable(e.target);
       if (!e.isTrusted || !el) return;
       // The press is the gesture that lets the context sound.
       unlocked = true;
@@ -72,7 +70,7 @@ export function UiSounds() {
 
     const onOver = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
-      const el = interactive(e.target);
+      const el = clickable(e.target);
       // Moving between an element's own children is not a new hover.
       if (!el || (e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) return;
       play(TAPS[Math.floor(Math.random() * TAPS.length)]);

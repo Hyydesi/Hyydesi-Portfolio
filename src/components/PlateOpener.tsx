@@ -165,6 +165,7 @@ export function PlateOpener({ story, enabled }: { story: WorkStory; enabled: boo
     <>
       <div
         ref={boxRef}
+        data-sound
         className={`absolute inset-0 select-none ${hovering ? "cursor-none" : "cursor-pointer"}`}
         style={{ pointerEvents: enabled && !opened ? "auto" : "none" }}
         onPointerEnter={(event) => {

@@ -41,6 +41,16 @@ html::-webkit-scrollbar {
   display: none;
 }
 
+/* Tailwind 4 leaves buttons on the arrow; a hand is what says "press me", and
+   the UI sounds (UiSounds) go by it. In the base layer so a `cursor-*`
+   utility on a button still wins. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
 /* ScrollRail: a grey hairline and an ink thumb, both going white over the
    navy footer the way the nav does. */
 .scroll-rail-track {
