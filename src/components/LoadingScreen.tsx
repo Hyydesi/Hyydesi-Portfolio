@@ -3,6 +3,7 @@
 import { type CSSProperties, type RefObject, memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CreatedToCreate } from "@/components/CreatedToCreate";
 import { CyclingWord } from "@/components/CyclingWord";
+import { introSeen, markIntroSeen } from "@/components/introSeen";
 import { PixelWipe } from "@/components/PixelWipe";
 import { TypeOn } from "@/components/TypeOn";
 import { letterStrokes, letteringViewBox, timeline } from "@/data/lettering";
@@ -36,7 +37,8 @@ import { loadingRole, loadingWords, site } from "@/data/site";
  * `lg` there is no room for the columns or the parting, so the name and role
  * sit above the lettering and the counter below it.
  *
- * It plays on every full page load — a first visit and a refresh alike — and
+ * It plays on the first full page load of a session (see introSeen) — a
+ * refresh or a later full load in the same tab goes straight to the page — and
  * never on a move from one page to another, which keeps the layout, and this
  * with it, mounted. It is rendered up from the server rather than switched on
  * once the page's script has run, so the first thing painted is this screen and
@@ -162,7 +164,15 @@ export function LoadingScreen() {
   const circleRef = useRef<SVGCircleElement>(null);
   const blurRef = useRef<SVGFEGaussianBlurElement>(null);
 
+  // Already seen this session: stand down before anything is painted (the
+  // <head> script has kept the screen hidden until now).
+  useLayoutEffect(() => {
+    if (introSeen()) setPhase("done");
+  }, []);
+
   useEffect(() => {
+    if (introSeen()) return;
+    markIntroSeen();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       // Nothing here moves under reduced motion, so don't sit on it — show it
       // briefly and get out of the way.
@@ -280,7 +290,7 @@ export function LoadingScreen() {
    * case it got there first. A link to an anchor keeps its anchor.
    */
   useLayoutEffect(() => {
-    if (phase === "done" || window.location.hash) return;
+    if (phase === "done" || window.location.hash || introSeen()) return;
     if (phase === "write") window.history.scrollRestoration = "manual";
     if (phase === "write" || phase === "reveal") window.scrollTo({ top: 0, behavior: "instant" });
   }, [phase]);
@@ -292,7 +302,7 @@ export function LoadingScreen() {
   const covering = phase === "write" || phase === "curl" || phase === "flood";
   useLayoutEffect(() => {
     const root = document.documentElement;
-    if (covering) root.dataset.intro = "playing";
+    if (covering && !introSeen()) root.dataset.intro = "playing";
     else delete root.dataset.intro;
     return () => {
       delete root.dataset.intro;
@@ -315,6 +325,7 @@ export function LoadingScreen() {
       role="status"
       aria-live="polite"
       aria-label={`Loading, ${count} percent`}
+      data-loading-screen
       className="fixed inset-0 z-[60]"
     >
       <PixelWipe progress={reveal} reverse columns={96} palette={REVEAL_PALETTE}>

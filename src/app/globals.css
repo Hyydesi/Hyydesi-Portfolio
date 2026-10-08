@@ -273,6 +273,12 @@ body {
   animation-timing-function: linear;
 }
 
+/* A load after the intro has played this session: the screen never shows
+   (see introSeen). */
+html[data-intro-seen] [data-loading-screen] {
+  display: none;
+}
+
 /* The loading screen (Figma 328:16319 → 328:16234). Everything up to the
    lettering runs on CSS from the first paint, each piece on a delay set
    where it is used (`--at`), so the screen is already moving before the

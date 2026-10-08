@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Noto_Serif, Schoolbell } from "next/font/google";
 import localFont from "next/font/local";
+import { INTRO_SEEN_SCRIPT } from "@/components/introSeen";
 import { SiteChrome } from "@/components/SiteChrome";
 import { site } from "@/data/site";
 import "./globals.css";
@@ -63,7 +64,13 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${inter.variable} ${jetbrains.variable} ${notoSerif.variable} ${schoolbell.variable} ${polestar.variable} ${unica.variable}`}
+      // The <head> script may mark <html> before React gets to it.
+      suppressHydrationWarning
     >
+      <head>
+        {/* Settles before the first paint whether this load gets the intro. */}
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SEEN_SCRIPT }} />
+      </head>
       <body className="bg-canvas font-mono antialiased">
         <SiteChrome />
         <div className="w-full">{children}</div>
