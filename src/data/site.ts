@@ -248,7 +248,7 @@ export type Service = {
   video?: string;
 };
 
-/** Placeholder clips for now: the cards still waiting on theirs stay white. */
+/** A card without a clip is left white. */
 export const services: Service[] = [
   {
     title: "Product Design",
@@ -275,18 +275,22 @@ export const services: Service[] = [
   {
     title: "No-Code Development",
     items: ["Framer", "Figma Site", "CMS Setup", "Deploy by Claude Code"],
+    video: "/assets/services/websites-landingpage.mp4",
   },
 ];
 
 /** Home's Experiences heading, down the left of the cards (Figma 330:16599). */
+    video: "/assets/services/motion-design.mp4",
 export const experiencesIntro = {
   heading: "The people met along the way made all the difference.",
   body: "Every chapter here came with people who taught more than any job description ever could. Patient leads, brilliant teammates and a few friends who stayed long after the projects ended.",
 };
+    video: "/assets/services/game-design.mp4",
 
 /** /info's second section, read off the resume (10/2026), oldest first by start date. */
 export const experiences: Experience[] = [
   {
+    video: "/assets/services/no-code-development.mp4",
     company: "LACIANA",
     image: "/assets/experiences/laciana.png",
     role: "Graphic Designer",
