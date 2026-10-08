@@ -226,10 +226,26 @@ body {
   animation: ring-turn 60s linear infinite;
 }
 
+/* And the figure in it bobs up and down either side of its place — no
+   higher than 4%, which keeps the cap clear of the mask's top edge. */
+@keyframes figure-bob {
+  0%,
+  100% {
+    transform: translateY(-4%);
+  }
+  50% {
+    transform: translateY(4%);
+  }
+}
+.home-figure {
+  animation: figure-bob 4s ease-in-out infinite;
+}
+
 /* Left alone these would cycle at 0.01ms and blur; stop them outright. */
 @media (prefers-reduced-motion: reduce) {
   .audio-lines line,
   .home-ring,
+  .home-figure,
   .loader-ring > * {
     animation-name: none;
   }

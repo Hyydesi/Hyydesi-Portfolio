@@ -355,7 +355,8 @@ function Projects() {
 
 /**
  * The illustration (Figma 289:30230): the figure standing in a ring of ticks
- * that turns slowly behind it. The mask opens on both together.
+ * that turns slowly behind it, bobbing gently up and down. The mask opens on
+ * both together.
  */
 const Illustration = memo(function Illustration() {
   return (
@@ -374,8 +375,8 @@ const Illustration = memo(function Illustration() {
             className="max-w-none"
           />
         </div>
-        {/* 371 × 426 inside the 440 ring, 7 down from its top. */}
-        <div className="absolute top-[1.591%] left-1/2 h-[96.818%] w-[84.318%] -translate-x-1/2">
+        {/* 371 × 426 inside the 440 ring, 7 down from its top, bobbing. */}
+        <div className="home-figure absolute top-[1.591%] left-1/2 h-[96.818%] w-[84.318%] -translate-x-1/2">
           <Image
             src="/assets/home-illustration.png"
             alt="Hyydesi Phan, illustrated: a figure in a red-brimmed cap, green hair falling over one eye, smoke curling off a cigarette."
