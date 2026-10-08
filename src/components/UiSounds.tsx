@@ -5,7 +5,7 @@ import { isMuted, setMuted } from "./soundStore";
 
 /** Five taps, one picked at random per hover so a run along a list doesn't drone. */
 const TAPS = ["tap_01", "tap_02", "tap_03", "tap_04", "tap_05"];
-const VOLUME = 0.15;
+const VOLUME = 0.1;
 
 /** The elements a hover is counted against, so moving inside one isn't a new hover. */
 const CONTROL = "button, a[href], select, summary, [role='button'], [role='link'], [data-sound]";
