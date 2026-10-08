@@ -50,14 +50,6 @@ const heroItems: PlaygroundItem[] = projects.map((project) => ({
   height: 1010,
 }));
 
-const portrait: PlaygroundItem = {
-  src: "/assets/home-portrait.png",
-  title: "Hyydesi Phan, self portrait",
-  width: 1087,
-  height: 1246,
-  background: "var(--color-azure)",
-};
-
 /**
  * Dealt out from the piles in turn, so the squares and the wide pictures are
  * mixed evenly across the field instead of lying in runs.
@@ -73,6 +65,6 @@ function deal(...piles: PlaygroundItem[][]) {
 
 export const playgroundItems: PlaygroundItem[] = deal(
   illustrationItems,
-  [...heroItems, portrait],
+  heroItems,
   logoItems,
 );
