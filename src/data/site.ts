@@ -1,6 +1,8 @@
 export const site = {
   name: "Hyydesi Phan",
-  email: "phanhuythe77631@gmail.com",
+  email: "hyydesiphan@gmail.com",
+  /** Where "Book a call" goes: a 30-minute slot on Calendly. */
+  booking: "https://calendly.com/hyydesiphan/30min",
   /** Shown as "Working Globally — <city> <local time>" in the nav and menu. */
   city: "HCMC",
   timeZone: "Asia/Ho_Chi_Minh",
@@ -21,29 +23,44 @@ export type Social = {
   glyphHeight?: number;
 };
 
+/** The profiles, kept in one place so every list on the site points the same way. */
+const links = {
+  behance: "https://www.behance.net/hyythe27",
+  x: "https://x.com/Dehayshj",
+  linkedin: "https://www.linkedin.com/in/hyythe/",
+  telegram: "https://t.me/hyydesi",
+  instagram: "https://www.instagram.com/",
+};
+
+/** Instagram is off the site for now: flip this to bring it back everywhere. */
+const showInstagram = false;
+const withInstagram = <T,>(items: T[]) => (showInstagram ? items : []);
+
 export const socials: Social[] = [
   {
     label: "Behance",
-    href: "https://www.behance.net/",
+    href: links.behance,
     glyph: "/assets/icon-behance.svg",
     glyphWidth: 28.531,
     glyphHeight: 18.771,
   },
-  { label: "Telegram", href: "https://t.me/", card: "/assets/icon-telegram-card.svg" },
+  { label: "Telegram", href: links.telegram, card: "/assets/icon-telegram-card.svg" },
   {
     label: "LinkedIn",
-    href: "https://www.linkedin.com/",
+    href: links.linkedin,
     glyph: "/assets/icon-linkedin.svg",
     glyphWidth: 29,
     glyphHeight: 28,
   },
-  { label: "X", href: "https://x.com/", card: "/assets/icon-x-card.svg" },
+  { label: "X", href: links.x, card: "/assets/icon-x-card.svg" },
 ];
 
 /** The menu's row (Figma 277:29491), which adds Instagram second. */
 export const menuSocials: Social[] = [
   socials[0],
-  { label: "Instagram", href: "https://www.instagram.com/", card: "/assets/icon-instagram-card.svg" },
+  ...withInstagram<Social>([
+    { label: "Instagram", href: links.instagram, card: "/assets/icon-instagram-card.svg" },
+  ]),
   ...socials.slice(1),
 ];
 
@@ -61,6 +78,7 @@ export type NavLink = {
 /** The links in the nav (Figma 150:10275), beside the square that opens the menu. */
 export const compactNavLinks: NavLink[] = [
   { label: "work", href: "/work", ready: true },
+  { label: "playground", href: "/playground", ready: true },
   { label: "info", href: "/info", ready: true },
 ];
 
@@ -78,7 +96,6 @@ export const navLinks: NavLink[] = [
  * it cuts through on each bounce — the palette sampled off the reference
  * recording. Add words freely; a phrase over eight characters is set smaller.
  */
-  { label: "playground", href: "/playground", ready: true },
 export const idleWords = ["Hyydesi", "Phan", "Product Designer", "Visual Narrator"];
 export const idleColors = ["#8fd6f2", "#8f8cf2", "#e08ae8", "#f2908e", "#f2dc9a", "#a8ee7a"];
 
@@ -140,13 +157,13 @@ export const home = {
     "no-code development",
   ],
   tools: ["figma", "after effect", "framer", "claude code"],
-  /** The "Media" list down the left; the email is on Book a call. */
+  /** The "Media" list down the left; booking is on Book a call. */
   media: [
-    { label: "X", href: "https://x.com/Dehayshj" },
-    { label: "behance", href: "https://www.behance.net/" },
-    { label: "instagram", href: "https://www.instagram.com/" },
-    { label: "telegram", href: "https://t.me/hyydesi" },
-    { label: "linkedin", href: "https://www.linkedin.com/" },
+    { label: "X", href: links.x },
+    { label: "behance", href: links.behance },
+    ...withInstagram([{ label: "instagram", href: links.instagram }]),
+    { label: "telegram", href: links.telegram },
+    { label: "linkedin", href: links.linkedin },
   ],
   projects: [
     { no: "01", name: "surfcash", hashtags: "fintech, branding, mobile app", year: "2024", slug: "surfcash" },
@@ -258,34 +275,34 @@ export const services: Service[] = [
   {
     title: "Websites & Landingpage",
     items: ["Landingpage", "Company Website", "Responsive Design", "Deploy with Framer or Claude"],
+    video: "/assets/services/websites-landingpage.mp4",
   },
   {
     title: "Motion Design",
     items: ["UI Animation", "Product Launch Video", "Logo Animation", "Social Motion Content"],
+    video: "/assets/services/motion-design.mp4",
   },
   {
     title: "Game Design",
     items: ["Game UI / HUD", "Character & Asset Design", "Gameplay Flow", "Web3 Game Interface"],
+    video: "/assets/services/game-design.mp4",
   },
   {
     title: "No-Code Development",
     items: ["Framer", "Figma Site", "CMS Setup", "Deploy by Claude Code"],
-    video: "/assets/services/websites-landingpage.mp4",
+    video: "/assets/services/no-code-development.mp4",
   },
 ];
 
 /** Home's Experiences heading, down the left of the cards (Figma 330:16599). */
-    video: "/assets/services/motion-design.mp4",
 export const experiencesIntro = {
   heading: "The people met along the way made all the difference.",
   body: "Every chapter here came with people who taught more than any job description ever could. Patient leads, brilliant teammates and a few friends who stayed long after the projects ended.",
 };
-    video: "/assets/services/game-design.mp4",
 
 /** /info's second section, read off the resume (10/2026), oldest first by start date. */
 export const experiences: Experience[] = [
   {
-    video: "/assets/services/no-code-development.mp4",
     company: "LACIANA",
     image: "/assets/experiences/laciana.png",
     role: "Graphic Designer",
@@ -383,15 +400,15 @@ export const footer = {
   heading: "Let’s create a remarkable journey",
   contacts: [
     { label: "Email", value: site.email, href: `mailto:${site.email}` },
-    { label: "X", value: "Hyydesi Phan (@Dehayshj)", href: "https://x.com/Dehayshj" },
-    { label: "Telegram", value: "@hyydesi", href: "https://t.me/hyydesi" },
+    { label: "X", value: "Hyydesi Phan (@Dehayshj)", href: links.x },
+    { label: "Telegram", value: "@hyydesi", href: links.telegram },
   ],
   /** Alt text for the hand-drawn lettering across the bottom. */
   lettering: "Hyydesi Phan",
   credit: ["Made by", "ninefive seven"],
   socials: [
-    { label: "Instagram", href: "https://www.instagram.com/" },
-    { label: "Behance", href: "https://www.behance.net/" },
-    { label: "Linkedin", href: "https://www.linkedin.com/" },
+    ...withInstagram([{ label: "Instagram", href: links.instagram }]),
+    { label: "Behance", href: links.behance },
+    { label: "Linkedin", href: links.linkedin },
   ],
 };

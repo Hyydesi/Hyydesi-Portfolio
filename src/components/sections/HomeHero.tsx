@@ -181,7 +181,9 @@ const Copy = memo(function Copy() {
               </span>
             </Link>
             <a
-              href={`mailto:${site.email}`}
+              href={site.booking}
+              target="_blank"
+              rel="noopener noreferrer"
               className="enter-mask flex h-[35px] w-[120px] items-center justify-center bg-navy px-3 transition-colors duration-300 hover:bg-ink lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw]"
               style={{ ["--mask-at" as string]: "700ms" }}
             >

@@ -221,7 +221,7 @@ export const workStories: WorkStory[] = [
       body: "Echo Verse is an innovative social networking platform designed for the Web3 era, where users can connect, create, and interact within a decentralized, open environment. Our mission is to redefine the social experience, offering an immersive space where individuals can engage with one another, share unique moments through video, and take part in exciting quests. Echo Verse empowers creators, idols, and fans to build deeper, more meaningful relationships in the digital world, providing a truly next-generation platform across PWA web, Android, and iOS.",
       role: "I am one of the project leads, involved in research, participate in building design system and ideation for both the design and business aspects of the project. I manage the design and internal features, report progress to CTO and related teams, and proactively collaborate with the front-end, back-end, and QA teams regarding in-app features.",
       // The profile for now — swap in the project's own Behance page.
-      behance: "https://www.behance.net/",
+      behance: "https://www.behance.net/hyythe27",
       logo: "/assets/works/detail/echo-logo.png",
       industries: ["Social Media", "Blockchain"],
       types: ["Product Design", "Visual Identity", "Mobile App"],
