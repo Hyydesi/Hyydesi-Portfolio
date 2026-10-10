@@ -1,8 +1,9 @@
 "use client";
 
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
-import { AsciiImage, AsciiText } from "@/components/AsciiArt";
-import { type Palette, PixelWipe } from "@/components/PixelWipe";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { AsciiDecode, AsciiSphere } from "@/components/AsciiArt";
+import { PixelBuild } from "@/components/PixelBuild";
+import type { Palette } from "@/components/PixelWipe";
 import { TypeOn } from "@/components/TypeOn";
 import { useIntroSettled } from "@/components/useIntroSettled";
 import { useSectionShown } from "@/components/sections/InfoSections";
@@ -15,25 +16,24 @@ import { type Tool, tools } from "@/data/site";
  * tiles — the number and name at the top, the mark in a voxel render in the
  * middle, and how well and how often along the foot.
  *
- * Each tile starts covered: its words and the shape of its mark set in blue
- * ASCII, churning, with "Tap to reveal" across the middle. Tapped, the cover
- * breaks up in fine grains, flashing blues as it goes (PixelWipe, run
- * backwards), and leaves the tile itself. What has been revealed is
- * remembered on this browser, so a visitor coming back finds the tiles they
- * opened still open.
+ * Each tile starts covered: "Tap to reveal" where its name will be, the lines
+ * under it in churning noise, and a turning ball in blue ASCII for its mark.
+ * Tapped, the words decode from the noise, left to right, while the ball
+ * fades and the mark builds up in its place in fine squares, inside its own
+ * outline, flashing blues (PixelBuild). Built, it is a live voxel model
+ * (VoxelMark), which turns once round and then floats gently, and lifts
+ * higher while the tile is hovered.
  *
- * Revealed, a tile's mark is a live voxel model that floats while the tile
- * is hovered (VoxelMark).
+ * Every visit starts with the tiles covered again.
  *
  * The grid runs taller than the window, so the section scrolls in its own box,
  * and the wheel anywhere on the page drives it — as the work history does.
  */
 
-const STORE_KEY = "hyy-tools-revealed";
 const INTRO_AT = 300;
 const INTRO_STEP = 14;
 const REVEAL_MS = 900;
-/** Fine grains: about 6px squares on a 228 tile. */
+/** Fine squares: about 5px across the mark. */
 const REVEAL_COLUMNS = 40;
 const BLUES: Palette = [
   ["#321ae0", 0.4],
@@ -42,29 +42,10 @@ const BLUES: Palette = [
   ["#c7ccff", 0.15],
 ];
 
-function readRevealed() {
-  try {
-    return new Set<string>(JSON.parse(localStorage.getItem(STORE_KEY) ?? "[]"));
-  } catch {
-    return new Set<string>();
-  }
-}
-
-function saveRevealed(revealed: Set<string>) {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify([...revealed]));
-  } catch {}
-}
-
 export function InfoTools() {
   const shown = useSectionShown();
   const settled = useIntroSettled();
   const boxRef = useRef<HTMLDivElement>(null);
-  // Covered on the server and on first paint; the visitor's own record comes in after.
-  const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
-
-  useEffect(() => setRevealed(readRevealed()), []);
-
   // The wheel anywhere on the page scrolls the grid while this section is open.
   useEffect(() => {
     const box = boxRef.current;
@@ -77,13 +58,6 @@ export function InfoTools() {
     window.addEventListener("wheel", onWheel, { passive: true });
     return () => window.removeEventListener("wheel", onWheel);
   }, []);
-
-  const reveal = (slug: string) =>
-    setRevealed((current) => {
-      const next = new Set(current).add(slug);
-      saveRevealed(next);
-      return next;
-    });
 
   return (
     <div
@@ -106,8 +80,6 @@ export function InfoTools() {
               key={tool.slug}
               tool={tool}
               number={String(i + 1).padStart(2, "0")}
-              covered={!revealed.has(tool.slug)}
-              onReveal={() => reveal(tool.slug)}
             />
           ))}
         </ul>
@@ -118,28 +90,22 @@ export function InfoTools() {
 
 const SMALL = "font-mono uppercase tracking-[0.02em]";
 
-function ToolTile({
-  tool,
-  number,
-  covered,
-  onReveal,
-}: {
-  tool: Tool;
-  number: string;
-  covered: boolean;
-  onReveal: () => void;
-}) {
-  // The cover's run, 0 → 1; null while it sits whole.
-  const [progress, setProgress] = useState<number | null>(null);
+function ToolTile({ tool, number }: { tool: Tool; number: string }) {
+  const [tapped, setTapped] = useState(false);
+  // The mark's build, 0 → 1.
+  const [progress, setProgress] = useState(0);
   const [hovered, setHovered] = useState(false);
   const frame = useRef(0);
+  const opened = tapped;
+  const building = tapped && progress < 1;
 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const open = () => {
-    if (progress !== null) return;
+    if (opened) return;
+    setTapped(true);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      onReveal();
+      setProgress(1);
       return;
     }
     let began = 0;
@@ -149,7 +115,6 @@ function ToolTile({
       // Gathers pace and settles, as the page's other pixel runs do.
       setProgress(t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
       if (t < 1) frame.current = requestAnimationFrame(step);
-      else onReveal();
     };
     frame.current = requestAnimationFrame(step);
   };
@@ -160,87 +125,62 @@ function ToolTile({
       onPointerEnter={(event) => event.pointerType === "mouse" && setHovered(true)}
       onPointerLeave={() => setHovered(false)}
     >
-      <TileLayout
-        hidden={covered}
-        number={number}
-        name={tool.name}
-        level={`${tool.level} level`}
-        use={`Using ${tool.use}`}
-        mark={
-          <VoxelMark
-            slug={tool.slug}
-            alt={`${tool.name} mark`}
-            active={!covered}
-            hovered={hovered && !covered}
+      <div className="absolute inset-0 flex flex-col justify-between p-2.5 text-left lg:p-[0.749cqw]">
+        <p className={`${SMALL} flex flex-col gap-0.5 text-[11px] font-bold lg:gap-[0.187cqw] lg:text-[0.749cqw]`}>
+          <span className="text-navy">{number}</span>
+          <AsciiDecode
+            text={tool.name}
+            cover="Tap to reveal"
+            play={tapped}
+            className="text-navy"
+            doneClassName="text-graphite"
           />
-        }
-      />
+        </p>
 
-      {covered ? (
-        <PixelWipe reverse progress={progress ?? 0} columns={REVEAL_COLUMNS} palette={BLUES}>
-          <button
-            type="button"
-            onClick={open}
-            aria-label={`Reveal tool ${number}`}
-            className="absolute inset-0 bg-white"
-          >
-            <TileLayout
-              hidden
-              number={number}
-              name={<AsciiText text={tool.name} className="text-navy" />}
-              level={<AsciiText text={`${tool.level} level`} className="text-navy/70" />}
-              use={<AsciiText text={`Using ${tool.use}`} className="text-navy/70" />}
-              mark={<AsciiImage src={`/assets/tools/${tool.slug}.webp`} />}
+        {/* The mark, 90 tall in the 228 tile: an ASCII ball until revealed,
+            then built up in squares, then the live model. */}
+        <div className="relative h-[38%] w-full lg:h-[6.25cqw]">
+          {/* Hidden — poster and all — until it is built. */}
+          <div className={`absolute inset-0 ${!opened || building ? "invisible" : ""}`}>
+            <VoxelMark
+              slug={tool.slug}
+              alt={`${tool.name} mark`}
+              active={opened}
+              intro={tapped && !building}
+              hovered={hovered && opened}
             />
-            <span
-              className={`${SMALL} absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-2 py-1 text-[11px] font-bold whitespace-nowrap text-navy shadow-[0_0_0_1px_rgb(50_26_224_/_0.25)] lg:px-[0.556cqw] lg:py-[0.278cqw] lg:text-[0.749cqw]`}
+          </div>
+          {opened && !building ? null : (
+            <div
+              className={`absolute inset-0 transition-opacity duration-300 ${tapped ? "opacity-0" : ""}`}
             >
-              Tap to reveal
-            </span>
-          </button>
-        </PixelWipe>
-      ) : null}
-    </li>
-  );
-}
+              <AsciiSphere />
+            </div>
+          )}
+          {building ? (
+            <PixelBuild
+              src={`/assets/tools/${tool.slug}.webp`}
+              progress={progress}
+              columns={REVEAL_COLUMNS}
+              palette={BLUES}
+            />
+          ) : null}
+        </div>
 
-/**
- * A tile's parts in their places: the number and name at the top, the mark
- * in the middle — 90 tall in the 228 tile — and the level and use along the
- * foot. The tile and its cover share it, so the ASCII sits where the words
- * and the mark will.
- */
-function TileLayout({
-  hidden,
-  number,
-  name,
-  level,
-  use,
-  mark,
-}: {
-  hidden?: boolean;
-  number: string;
-  name: ReactNode;
-  level: ReactNode;
-  use: ReactNode;
-  mark: ReactNode;
-}) {
-  return (
-    <div
-      aria-hidden={hidden || undefined}
-      className="absolute inset-0 flex flex-col justify-between p-2.5 text-left lg:p-[0.749cqw]"
-    >
-      <p className={`${SMALL} flex flex-col gap-0.5 text-[11px] font-bold lg:gap-[0.187cqw] lg:text-[0.749cqw]`}>
-        <span className="text-navy">{number}</span>
-        <span className="text-graphite">{name}</span>
-      </p>
-      <div className="relative h-[38%] w-full lg:h-[6.25cqw]">{mark}</div>
-      <p
-        className={`${SMALL} flex flex-col gap-0.5 text-[10px] text-grey lg:gap-[0.187cqw] lg:text-[0.656cqw]`}
-      >
-        <span>{level}</span>
-        <span>{use}</span>
-      </p>
-    </div>
+        <p className={`${SMALL} flex flex-col gap-0.5 text-[10px] text-grey lg:gap-[0.187cqw] lg:text-[0.656cqw]`}>
+          <AsciiDecode text={`${tool.level} level`} play={tapped} className="text-navy/70" doneClassName="" />
+          <AsciiDecode text={`Using ${tool.use}`} play={tapped} className="text-navy/70" doneClassName="" />
+        </p>
+      </div>
+
+      {opened ? null : (
+        <button
+          type="button"
+          onClick={open}
+          aria-label={`Reveal tool ${number}`}
+          className="absolute inset-0"
+        />
+      )}
+    </li>
   );
 }

@@ -577,6 +577,42 @@ html[data-intro-seen] [data-loading-screen] {
   }
 }
 
+/* /info's tool marks (VoxelMark), revealed: a slow float, the shadow on the
+   ground under it narrowing as it rises. The hovered lift is drawn on top. */
+@keyframes voxel-idle {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -6%;
+  }
+}
+@keyframes voxel-idle-shadow {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 0.82;
+  }
+}
+.voxel-shadow {
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.14), rgb(0 0 0 / 0));
+}
+.voxel-idle {
+  animation: voxel-idle 3.2s ease-in-out infinite;
+}
+.voxel-idle-shadow {
+  animation: voxel-idle-shadow 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .voxel-idle,
+  .voxel-idle-shadow {
+    animation: none;
+  }
+}
+
 /* /info's resume preview (ResumeButton): a plain white sheet, a hairline
    keeping its edge against the page and a light shadow under it. */
 .resume-sheet {
