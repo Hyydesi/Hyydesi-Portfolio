@@ -229,7 +229,7 @@ export const info = {
     { id: "about", label: "about hyy", ready: true },
     { id: "experiences", label: "experiences", ready: true },
     { id: "skills", label: "skills", ready: true },
-    { id: "tools", label: "tools use", ready: false },
+    { id: "tools", label: "tools use", ready: true },
     { id: "offline", label: "when not in figma", ready: false },
   ],
 };
@@ -271,6 +271,34 @@ export const skills = {
         "Stakeholder Presentations",
       ],
     },
+  ],
+};
+
+export type Tool = {
+  name: string;
+  /** The voxel mark in /assets/tools, `<slug>.webp`. */
+  slug: string;
+  level: "Advanced" | "Intermediate" | "Basic";
+  use: "daily" | "regularly" | "occasionally";
+};
+
+/** /info's fourth section (Figma 319:12273): a line, and the tools, each behind a cover until tapped. */
+export const tools: { intro: string; items: Tool[] } = {
+  intro:
+    "These are the weapons Hyydesi relies on to turn ideas into real things. Tap any one to take a closer look.",
+  items: [
+    { name: "Figma", slug: "figma", level: "Advanced", use: "daily" },
+    { name: "Claude Code", slug: "claude-code", level: "Intermediate", use: "daily" },
+    { name: "Adobe After Effects", slug: "after-effects", level: "Intermediate", use: "regularly" },
+    { name: "Jitter", slug: "jitter", level: "Intermediate", use: "regularly" },
+    { name: "Notion", slug: "notion", level: "Intermediate", use: "daily" },
+    { name: "Linear", slug: "linear", level: "Intermediate", use: "daily" },
+    { name: "Framer", slug: "framer", level: "Basic", use: "regularly" },
+    { name: "Adobe Photoshop", slug: "photoshop", level: "Intermediate", use: "occasionally" },
+    { name: "Adobe Premiere Pro", slug: "premiere-pro", level: "Basic", use: "occasionally" },
+    { name: "Adobe Illustrator", slug: "illustrator", level: "Intermediate", use: "occasionally" },
+    { name: "Spline 3D", slug: "spline", level: "Basic", use: "occasionally" },
+    { name: "Rive", slug: "rive", level: "Basic", use: "occasionally" },
   ],
 };
 

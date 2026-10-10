@@ -22,13 +22,15 @@ const SMALL = "font-sans text-[14px] leading-normal font-bold uppercase lg:text-
 /**
  * What the lettering along the foot reads on each section, left and right:
  * About pairs with the name, the work history carries its years on their own
- * (Figma 319:12096), and the skills their two halves (Figma 319:12230). A
- * section not listed reads its label and the name.
+ * (Figma 319:12096), the skills their two halves (Figma 319:12230), and the
+ * tools their word alone (Figma 319:12273). A section not listed reads its
+ * label and the name.
  */
 const FOOT: Partial<Record<SectionId, [string, string | null]>> = {
   about: ["About", site.name],
   experiences: ["2022-2026", null],
   skills: ["Skills", "Design × Build"],
+  tools: ["Tools", null],
 };
 
 /**

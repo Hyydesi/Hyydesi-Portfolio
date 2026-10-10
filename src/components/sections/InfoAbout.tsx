@@ -9,6 +9,7 @@ import { TypeOnEnter } from "@/components/TypeOnEnter";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
 import { InfoSections } from "@/components/sections/InfoSections";
 import { InfoSkills } from "@/components/sections/InfoSkills";
+import { InfoTools } from "@/components/sections/InfoTools";
 import { about, info, site } from "@/data/site";
 
 /**
@@ -16,7 +17,7 @@ import { about, info, site } from "@/data/site";
  * under it, the open section across the middle, and a navy strip at the very
  * edge with the name running down it. The first section is the portrait card
  * with the About copy to its right; the second, the work history; the third,
- * the skills.
+ * the skills; the fourth, the tools.
  *
  * On arrival the headings come in with the block reveal the rest of the site
  * uses, the copy types itself on, and a beat later the card arrives square by
@@ -93,6 +94,7 @@ export function InfoAbout() {
           about: <AboutPanel />,
           experiences: <InfoExperiences />,
           skills: <InfoSkills />,
+          tools: <InfoTools />,
         }}
       />
 
