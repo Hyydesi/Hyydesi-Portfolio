@@ -33,6 +33,11 @@ export type WorkProject = {
   tags: string[];
   /** A clip the card plays over its thumbnail while it is hovered. */
   hoverVideo?: string;
+  /**
+   * A hover clip framed like `thumbTall` rather than the card — the same
+   * picture, moving — so it rides the parallax with it and lands on it exactly.
+   */
+  hoverVideoTall?: string;
 };
 
 /**
@@ -88,6 +93,9 @@ export const workProjects: WorkProject[] = [
     platform: "Web App / Website",
     craft: ["Branding", "Product Design", "Motion", "Finance"],
     tags: ["Product Design", "Web App", "Finance", "Blockchain"],
+    // The dashboard filling the laptop's screen, set into the still at its
+    // scale so only the screen changes.
+    hoverVideoTall: "/assets/works/qash/hover.mp4",
   },
   {
     slug: "klever",

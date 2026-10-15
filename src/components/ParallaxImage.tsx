@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 /**
  * A picture that drifts inside its frame as the page scrolls — the Work
@@ -129,6 +129,7 @@ export function ParallaxImage({
   priority = false,
   overhang = OVERHANG,
   band = [ACTIVE_FROM, ACTIVE_TO],
+  children,
 }: {
   src: string;
   sizes: string;
@@ -137,6 +138,8 @@ export function ParallaxImage({
   overhang?: number;
   /** The stretch of the crossing the travel is spent over. */
   band?: readonly [number, number];
+  /** Drawn over the picture, inside the layer, so it drifts with it. */
+  children?: ReactNode;
 }) {
   const layer = useRef<HTMLDivElement>(null);
 
@@ -173,6 +176,7 @@ export function ParallaxImage({
         priority={priority}
         className="object-cover"
       />
+      {children}
     </div>
   );
 }

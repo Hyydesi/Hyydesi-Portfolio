@@ -19,7 +19,8 @@ import { ParallaxImage } from "./ParallaxImage";
  * one doesn't pull its chip row up out of line with the card beside it. The rail's other view is a different shape entirely — see WorkList.
  *
  * The whole card is the link into the project's page, /work/<slug>. A project
- * with a `hoverVideo` plays it over the thumbnail while the card is hovered.
+ * with a `hoverVideo` plays it over the thumbnail while the card is hovered;
+ * a `hoverVideoTall` plays inside the drifting picture instead, in step with it.
  *
  * The picture drifts inside its frame as the page scrolls; that lives in
  * ParallaxImage, which is why nothing here hovers or scales any more.
@@ -78,7 +79,11 @@ export function WorkCard({
               src={project.thumbTall}
               sizes="(max-width: 1024px) 100vw, 50vw"
               priority={priority}
-            />
+            >
+              {project.hoverVideoTall ? (
+                <HoverVideo src={project.hoverVideoTall} play={hovering} />
+              ) : null}
+            </ParallaxImage>
           </div>
           {project.hoverVideo ? <HoverVideo src={project.hoverVideo} play={hovering} /> : null}
         </div>
