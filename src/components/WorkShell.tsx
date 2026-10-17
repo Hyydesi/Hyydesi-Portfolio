@@ -1,9 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { workServices } from "@/data/projects";
 import { BlockReveal } from "./BlockReveal";
+import { useDragScroll } from "./useDragScroll";
 
 /**
  * The frame every work page is drawn in (Figma 183:14436 / 218:21395): the
@@ -76,7 +79,7 @@ export function WorkShell({
           className="mb-10 shrink-0 pt-6 lg:mb-0 lg:sticky lg:w-[246px] lg:self-start"
           style={{ top: RAIL_TOP - RAIL_PAD }}
         >
-          <div className="flex flex-row flex-wrap gap-x-12 gap-y-6 text-[14px] uppercase lg:flex-col lg:gap-10">
+          <div className="flex flex-row flex-wrap gap-x-12 gap-y-6 text-[14px] uppercase max-md:flex-nowrap max-md:gap-3 lg:flex-col lg:gap-10">
             {rail}
           </div>
         </aside>
@@ -110,23 +113,36 @@ function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
   useEffect(() => {
     const marker = markerRef.current;
     if (!pinned || !marker) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry) setStuck(!entry.isIntersecting && entry.boundingClientRect.top < 0);
-    });
+    // On a phone it sticks 43px down, under the wordmark's strip, so it
+    // counts as stuck from there rather than from the window's top.
+    const offset = window.matchMedia("(max-width: 767px)").matches ? 43 : 0;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry) setStuck(!entry.isIntersecting && entry.boundingClientRect.top < offset);
+      },
+      { rootMargin: `-${offset}px 0px 0px 0px` },
+    );
     observer.observe(marker);
     return () => observer.disconnect();
   }, [pinned]);
 
   const glass = pinned && stuck;
+  const rowRef = useDragScroll();
 
   return (
     <>
       <div ref={markerRef} aria-hidden className="h-px -mb-px" />
       <div
+        ref={rowRef}
         className={[
-          "no-scrollbar z-10 flex items-center gap-8 overflow-x-auto border-b py-6 lg:justify-between lg:gap-0 lg:overflow-visible",
+          "no-scrollbar z-10 flex items-center gap-8 overflow-x-auto border-b py-6 max-md:gap-2 lg:justify-between lg:gap-0 lg:overflow-visible",
           "transition-[padding,background-color,border-color,backdrop-filter] duration-300",
-          pinned ? "lg:sticky lg:top-0" : "",
+          // On a phone it sticks under the strip behind the flat wordmark
+          // (Nav's 43px), tighter, with a hairline under it while it rides there.
+          pinned ? "lg:sticky lg:top-0 max-md:sticky max-md:top-[43px]" : "",
+          // Out to the screen's edges, so its hairline runs the whole width.
+          "max-md:-mx-4 max-md:px-4",
+          glass ? "max-md:py-3 max-md:!border-rule" : "",
           glass
             ? "border-transparent bg-canvas lg:border-white/50 lg:bg-canvas/40 lg:px-10 lg:backdrop-blur-[20px]"
             : "border-transparent bg-canvas",
@@ -174,10 +190,13 @@ function ServiceItem({
       {label}
     </>
   );
+  // On a phone every service sits on a block of its own — white, or navy for
+  // this one — smaller and closer together, so more of the row is in view.
   const className = [
     "flex shrink-0 items-center gap-2 font-text leading-none uppercase whitespace-nowrap transition-[color,font-size] duration-300",
-    on ? "bg-navy px-4 py-1 text-white" : "text-strong",
+    on ? "bg-navy px-4 py-1 text-white" : "text-strong max-md:bg-white",
     on && compact ? "text-[14px]" : "text-[16px]",
+    "max-md:px-3 max-md:py-[7px] max-md:text-[13px]",
   ].join(" ");
 
   if (on) {
@@ -205,6 +224,9 @@ function ServiceItem({
  * One labelled stack in the rail (Figma 218:21410). The chosen entry is the
  * only one set in the display face, which is what gives it both its weight
  * and its colour.
+ *
+ * On a phone the stack folds into a dropdown: the label over a white field
+ * holding the choice, which opens onto the options under it.
  */
 export function FilterGroup<T extends string>({
   label,
@@ -218,29 +240,177 @@ export function FilterGroup<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <div className="flex flex-col gap-4">
-      <p className="font-text leading-none text-faint">{label}</p>
-      <div className="flex flex-row flex-wrap gap-4 lg:flex-col">
-        {options.map((option) => {
-          const on = option === value;
-          return (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onChange(option)}
-              className={[
-                "text-left uppercase transition-colors",
-                on
-                  ? "font-display leading-[18px] text-navy"
-                  : "font-text leading-none text-strong hover:text-navy",
-              ].join(" ")}
-            >
-              {option}
-            </button>
-          );
-        })}
+    <>
+      <FilterDropdown
+        label={label}
+        options={options}
+        value={value}
+        onChange={onChange}
+      />
+      <div className="flex flex-col gap-4 max-md:hidden">
+        <p className="font-text leading-none text-faint">{label}</p>
+        <div className="flex flex-row flex-wrap gap-4 lg:flex-col">
+          {options.map((option) => {
+            const on = option === value;
+            return (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onChange(option)}
+                className={[
+                  "text-left uppercase transition-colors",
+                  on
+                    ? "font-display leading-[18px] text-navy"
+                    : "font-text leading-none text-strong hover:text-navy",
+                ].join(" ")}
+              >
+                {option}
+              </button>
+            );
+          })}
+        </div>
       </div>
+    </>
+  );
+}
+
+/** The sheet's slide, up and down. */
+const SHEET_MS = 280;
+
+/**
+ * FilterGroup on a phone: the label over a white field holding the choice.
+ * Tapped, a bottom sheet slides up over a dimmed page with the options, the
+ * chosen one in navy with a dot; a choice, a tap on the page, or Escape
+ * slides it away.
+ */
+function FilterDropdown<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  onChange: (next: T) => void;
+}) {
+  // "in" mounts the sheet below the screen, "open" slides it up, "out" back down.
+  const [phase, setPhase] = useState<"closed" | "in" | "open" | "out">(
+    "closed",
+  );
+  const shown = phase === "open";
+
+  useEffect(() => {
+    if (phase === "in") {
+      const id = requestAnimationFrame(() =>
+        requestAnimationFrame(() => setPhase("open")),
+      );
+      return () => cancelAnimationFrame(id);
+    }
+    if (phase === "out") {
+      const id = window.setTimeout(() => setPhase("closed"), SHEET_MS);
+      return () => window.clearTimeout(id);
+    }
+    if (phase === "open") {
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === "Escape") setPhase("out");
+      };
+      document.addEventListener("keydown", onKey);
+      return () => document.removeEventListener("keydown", onKey);
+    }
+  }, [phase]);
+
+  const close = () => setPhase((was) => (was === "closed" ? was : "out"));
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-2 md:hidden">
+      <p className="font-text leading-none text-faint">{label}</p>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={phase !== "closed"}
+        onClick={() => setPhase("in")}
+        className="flex h-11 items-center justify-between gap-2 bg-white px-3 text-left"
+      >
+        <span className="truncate font-display leading-none text-navy uppercase">
+          {value}
+        </span>
+        <span aria-hidden className="relative block h-[6px] w-[10px] shrink-0">
+          <Image src="/assets/chevron-down.svg" alt="" fill sizes="10px" />
+        </span>
+      </button>
+
+      {phase !== "closed"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal
+              aria-label={label}
+              className="fixed inset-0 z-50 md:hidden"
+            >
+              <div
+                aria-hidden
+                onClick={close}
+                className="absolute inset-0 bg-black/40"
+                style={{
+                  opacity: shown ? 1 : 0,
+                  transition: `opacity ${SHEET_MS}ms ease`,
+                }}
+              />
+              <div
+                className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-white px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))]"
+                style={{
+                  transform: shown ? "translateY(0)" : "translateY(100%)",
+                  transition: `transform ${SHEET_MS}ms ${shown ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.4, 0, 1, 1)"}`,
+                }}
+              >
+                {/* The grabber, and the group's name. */}
+                <span
+                  aria-hidden
+                  className="mx-auto block h-1 w-10 rounded-full bg-rule"
+                />
+                <p className="mt-5 mb-2 font-text text-[14px] leading-none text-faint uppercase">
+                  {label}
+                </p>
+                <ul className="flex flex-col">
+                  {options.map((option) => {
+                    const on = option === value;
+                    return (
+                      <li
+                        key={option}
+                        className="border-b border-canvas last:border-b-0"
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => {
+                            onChange(option);
+                            close();
+                          }}
+                          className={`flex h-14 w-full items-center justify-between text-left text-[16px] uppercase ${
+                            on
+                              ? "font-display text-navy"
+                              : "font-text text-strong"
+                          }`}
+                        >
+                          {option}
+                          {on ? (
+                            <span
+                              aria-hidden
+                              className="size-2 rounded-full bg-navy"
+                            />
+                          ) : null}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
