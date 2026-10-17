@@ -117,7 +117,7 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
 
         <ProjectFoot>
           <RevealText text={story.about} bar="bg-white" delay={550} className={ABOUT_CLASS} />
-          <div data-slide-keep className="shrink-0">
+          <div data-slide-keep className="shrink-0 max-md:hidden">
             <ScrollPrompt still="slide" />
           </div>
         </ProjectFoot>

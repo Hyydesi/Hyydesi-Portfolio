@@ -49,8 +49,9 @@ export function BackToWork() {
   }, []);
 
   return (
-    // Figma draws it 38 in from the right and 32 down, at the write-up's top corner.
-    <div className="pointer-events-none fixed top-[max(2.222cqw,16px)] right-[max(2.639cqw,16px)] z-30">
+    // Figma draws it 38 in from the right and 32 down, at the write-up's top
+    // corner. Left off a phone, where the pill nav at the foot leads back.
+    <div className="pointer-events-none fixed top-[max(2.222cqw,16px)] right-[max(2.639cqw,16px)] z-30 max-md:hidden">
       <Link
         href="/work"
         tabIndex={shown ? undefined : -1}

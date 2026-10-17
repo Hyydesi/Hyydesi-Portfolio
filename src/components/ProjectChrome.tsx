@@ -67,7 +67,8 @@ export function ProjectStrip({ story, still }: { story: WorkStory; still?: Still
 export function ProjectFoot({ children }: { children: ReactNode }) {
   return (
     <div
-      className="fixed bottom-[9.333vh] flex items-end justify-between gap-6 font-text"
+      // On a phone, raised clear of the pill nav at the foot.
+      className="fixed bottom-[9.333vh] flex items-end justify-between gap-6 font-text max-md:bottom-[96px]"
       style={{ left: INSET, right: INSET }}
     >
       {children}
@@ -75,8 +76,9 @@ export function ProjectFoot({ children }: { children: ReactNode }) {
   );
 }
 
+/** On a phone the paragraph takes the whole width, set smaller. */
 export const ABOUT_CLASS =
-  "max-w-[max(26.875cqw,280px)] text-[max(1.389cqw,16px)] leading-[max(1.389cqw,16px)]";
+  "max-w-[max(26.875cqw,280px)] text-[max(1.389cqw,16px)] leading-[max(1.389cqw,16px)] max-md:max-w-none max-md:text-[14px] max-md:leading-[1.4]";
 
 export function ScrollPrompt({ still }: { still?: Still }) {
   return (
@@ -85,7 +87,8 @@ export function ScrollPrompt({ still }: { still?: Still }) {
       bar="bg-white"
       delay={700}
       still={still}
-      className="shrink-0 text-[max(1.667cqw,16px)] leading-normal whitespace-nowrap"
+      // Left off a phone, where the paragraph takes the row.
+      className="shrink-0 text-[max(1.667cqw,16px)] leading-normal whitespace-nowrap max-md:hidden"
     />
   );
 }

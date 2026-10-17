@@ -147,7 +147,7 @@ export function SlideLayer() {
       </ProjectTopBar>
       <ProjectFoot>
         <span />
-        <div className="shrink-0">
+        <div className="shrink-0 max-md:hidden">
           <ScrollPrompt still />
         </div>
       </ProjectFoot>

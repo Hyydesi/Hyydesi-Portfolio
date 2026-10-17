@@ -211,6 +211,15 @@ export type WorkDetail = {
    */
   backdrop?: string;
   mockup?: { src: string; width: number; height: number };
+  /**
+   * On a phone, a backdrop whose subject is a wide screen is shown whole
+   * rather than covered: `width` as a share of the screen's width (so the
+   * subject fills it), centred `top` down the screen — or, with no `top`, set
+   * on the screen's foot, for a subject the picture cuts off at its own —
+   * over a blurred cover of itself. `x` moves its centre across (50 if not
+   * given). `ratio` is its width over its height.
+   */
+  phoneFit?: { width: number; top?: number; x?: number; ratio: number };
 };
 
 export const workStories: WorkStory[] = [
@@ -311,6 +320,10 @@ export const workStories: WorkStory[] = [
       tools: ["Figma", "Adobe After Effect", "Adobe Illustrator"],
       // The backdrop, the Studio Display and its screen, flattened at Figma's placing.
       backdrop: "/assets/works/detail/klever-bg.jpg",
+      // The display spans the middle 62% of the picture: 160% of a phone's
+      // width brings it to the screen's edges. Moved right, it starts a
+      // little in from the left and runs off the right.
+      phoneFit: { width: 160, top: 36, x: 65, ratio: 2880 / 1500 },
     },
   },
   {
@@ -347,6 +360,10 @@ export const workStories: WorkStory[] = [
       tools: ["Figma", "Adobe After Effect", "Adobe Illustrator", "Jitter", "CapCut PC"],
       // The backdrop, the phone and the cards on its screen, as Figma renders them at 2×.
       backdrop: "/assets/works/detail/newpay-bg.jpg",
+      // The phone is the middle 28% of the picture and runs off its foot: at
+      // 214% of a phone's width it takes about 60% of the screen, standing
+      // on the screen's own foot.
+      phoneFit: { width: 214, ratio: 2880 / 1500 },
     },
   },
 ];
