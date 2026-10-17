@@ -2,7 +2,7 @@ import { illustrations } from "./illustrations";
 import { logos } from "./logos";
 
 /**
- * /playground — the pieces scattered across the field, after the Universe page
+ * /universe — the pieces scattered across the field, after the Universe page
  * on pensatori-irrazionali.com. Every picture the site already carries, set
  * side by side whatever it was made for: the illustrations, the named marks,
  * and the project pictures.

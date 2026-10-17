@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { PlaygroundUniverse } from "@/components/PlaygroundUniverse";
 
 export const metadata: Metadata = {
-  title: "Playground — Hyydesi Phan",
+  title: "Universe — Hyydesi Phan",
 };
 
-export default function PlaygroundPage() {
+export default function UniversePage() {
   return (
     <main>
       <PlaygroundUniverse />

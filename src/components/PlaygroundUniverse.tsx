@@ -7,7 +7,7 @@ import { ScrambleText } from "@/components/ScrambleText";
 import { type PlaygroundItem, playgroundItems } from "@/data/playground";
 
 /**
- * /playground, after the Universe page on pensatori-irrazionali.com: every
+ * /universe, after the Universe page on pensatori-irrazionali.com: every
  * picture on the site loose on a dark field under a scatter of stars, spread
  * in every direction for as far as anyone drags.
  *
@@ -614,7 +614,7 @@ export function PlaygroundUniverse() {
       ref={rootRef}
       className="fixed inset-0 touch-none overflow-hidden bg-void select-none cursor-grab data-[grabbing]:cursor-grabbing"
     >
-      <h1 className="sr-only">Playground</h1>
+      <h1 className="sr-only">Universe</h1>
       <canvas ref={starsRef} aria-hidden className="absolute inset-0 size-full" />
 
       {/* The lettering, faint behind the field (as the lion is behind the

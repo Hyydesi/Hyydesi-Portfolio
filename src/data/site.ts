@@ -74,7 +74,7 @@ export type NavLink = {
 /** The links in the nav (Figma 150:10275), beside the square that opens the menu. */
 export const compactNavLinks: NavLink[] = [
   { label: "work", href: "/work", ready: true },
-  { label: "playground", href: "/playground", ready: true },
+  { label: "universe", href: "/universe", ready: true },
   { label: "info", href: "/info", ready: true },
 ];
 
@@ -83,7 +83,7 @@ export const navLinks: NavLink[] = [
   { label: "work", href: "/work", ready: true },
   { label: "about hyy", href: "/info", ready: true },
   { label: "blog", href: "/blog", ready: false },
-  { label: "playground", href: "/playground", ready: true },
+  { label: "universe", href: "/universe", ready: true },
   { label: "contact", href: "/#contact", ready: true },
 ];
 
@@ -216,7 +216,7 @@ export const info = {
   links: [
     { label: "home", href: "/" },
     { label: "work", href: "/work" },
-    { label: "playground", href: "/playground" },
+    { label: "universe", href: "/universe" },
     { label: "contact", href: "/#contact" },
   ],
   sections: [

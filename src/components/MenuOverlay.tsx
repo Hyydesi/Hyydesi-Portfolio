@@ -32,7 +32,7 @@ import { playUiSound } from "./UiSounds";
  * its own (HackyText, menu_hover).
  *
  * The panel is navy, except where navy would sit on navy or vanish into the
- * dark: opened over the navy footer it is black, and over the Playground's
+ * dark: opened over the navy footer it is black, and over the Universe's
  * dark field it is white with everything on it inked instead.
  */
 
@@ -75,7 +75,7 @@ const TONES: Record<
 
 /** Which panel suits what is behind the nav at the moment it opens. */
 function toneFor(pathname: string): Tone {
-  if (pathname === "/playground") return "white";
+  if (pathname === "/universe") return "white";
   // The footer turns the nav white once its navy has opened past it.
   if (document.documentElement.dataset.navTone === "light") return "black";
   return "navy";
