@@ -31,12 +31,8 @@ const links = {
   x: "https://x.com/Dehayshj",
   linkedin: "https://www.linkedin.com/in/hyythe/",
   telegram: "https://t.me/hyydesi",
-  instagram: "https://www.instagram.com/",
+  instagram: "https://www.instagram.com/hyydesiphan/",
 };
-
-/** Instagram is off the site for now: flip this to bring it back everywhere. */
-const showInstagram = false;
-const withInstagram = <T,>(items: T[]) => (showInstagram ? items : []);
 
 export const socials: Social[] = [
   {
@@ -60,9 +56,7 @@ export const socials: Social[] = [
 /** The menu's row (Figma 277:29491), which adds Instagram second. */
 export const menuSocials: Social[] = [
   socials[0],
-  ...withInstagram<Social>([
-    { label: "Instagram", href: links.instagram, card: "/assets/icon-instagram-card.svg" },
-  ]),
+  { label: "Instagram", href: links.instagram, card: "/assets/icon-instagram-card.svg" },
   ...socials.slice(1),
 ];
 
@@ -163,7 +157,7 @@ export const home = {
   media: [
     { label: "X", href: links.x },
     { label: "behance", href: links.behance },
-    ...withInstagram([{ label: "instagram", href: links.instagram }]),
+    { label: "instagram", href: links.instagram },
     { label: "telegram", href: links.telegram },
     { label: "linkedin", href: links.linkedin },
   ],
@@ -485,7 +479,7 @@ export const footer = {
   lettering: "Hyydesi Phan",
   credit: ["Made by", "ninefive seven"],
   socials: [
-    ...withInstagram([{ label: "Instagram", href: links.instagram }]),
+    { label: "Instagram", href: links.instagram },
     { label: "Behance", href: links.behance },
     { label: "Linkedin", href: links.linkedin },
   ],
