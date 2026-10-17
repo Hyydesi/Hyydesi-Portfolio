@@ -34,3 +34,13 @@ export function onMuted(listener: Listener) {
     listeners.delete(listener);
   };
 }
+
+// Another tab of the site muting or unmuting: follow it, so a tab left open
+// behind doesn't carry on playing after the reader has switched sound off.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== KEY) return;
+    muted = e.newValue === "true";
+    listeners.forEach((listener) => listener());
+  });
+}
