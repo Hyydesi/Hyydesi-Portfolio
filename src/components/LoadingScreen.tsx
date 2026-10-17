@@ -479,6 +479,9 @@ const Columns = memo(function Columns() {
             text={word}
             at={(WORDS_AT + i * WORD_ROW) * 1000 + (side === "right" ? 60 : 0)}
             step={WORD_STEP}
+            // At the cycle's own pace, so each word clears and types on again
+            // at least once before the screen moves on.
+            pace={1}
             salt={side === "right" ? 7 : 0}
           />
         </li>

@@ -5,6 +5,15 @@ import { TypeOn } from "./TypeOn";
 import { TypedLines } from "./TypedLines";
 
 /**
+ * How far apart the words set off, at most. The loading screen shows its
+ * columns for only about three and a half seconds once they have typed on, so
+ * every word has to be under way inside the first of them; spread wider, most
+ * of a column was still waiting its turn when the screen faded, and read as
+ * standing still.
+ */
+const SPREAD_MS = 1200;
+
+/**
  * A stable offset per word, so a column of them finds its own beat rather
  * than flashing in unison. Taken from the text rather than `Math.random`,
  * which would differ between the server and client renders.
@@ -12,7 +21,7 @@ import { TypedLines } from "./TypedLines";
 function offsetFor(text: string, salt: number) {
   let hash = salt;
   for (const ch of text) hash = (hash * 31 + ch.charCodeAt(0)) % 6007;
-  return hash;
+  return hash % SPREAD_MS;
 }
 
 /**
