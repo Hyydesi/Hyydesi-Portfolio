@@ -457,6 +457,12 @@ function MenuLink({
     return (
       <span aria-disabled className={`${box} cursor-default`} style={boxStyle}>
         {words}
+        {/* A page still to come says so, small and in the mono, a word to a
+            line (the box is only as wide as its longest word), hung off the
+            word's top edge and coming in a beat after it. */}
+        <span className="ml-3 w-min self-start pt-[0.6em] font-mono whitespace-normal text-[12px] leading-[1.2] uppercase">
+          <BlockReveal text="Coming soon" play={play} delay={delay + 120} barClassName={tone.bar} />
+        </span>
       </span>
     );
   }

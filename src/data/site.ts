@@ -82,9 +82,10 @@ export const compactNavLinks: NavLink[] = [
 export const navLinks: NavLink[] = [
   { label: "work", href: "/work", ready: true },
   { label: "about hyy", href: "/info", ready: true },
-  { label: "blog", href: "/blog", ready: false },
   { label: "universe", href: "/universe", ready: true },
   { label: "contact", href: "/#contact", ready: true },
+  // Last while it's still to come.
+  { label: "blog", href: "/blog", ready: false },
 ];
 
 /**
