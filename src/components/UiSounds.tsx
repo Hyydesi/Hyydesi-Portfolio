@@ -6,6 +6,20 @@ import { isMuted, setMuted } from "./soundStore";
 /** Five taps, one picked at random per hover so a run along a list doesn't drone. */
 const TAPS = ["tap_01", "tap_02", "tap_03", "tap_04", "tap_05"];
 const VOLUME = 0.1;
+/** The menu's own set (scripts/menu-sounds.py), after kprverse.com's menu. */
+const MENU = ["menu_hover", "menu_open", "menu_close"];
+
+/** The running UiSounds' player, for sounds that answer a state rather than a press. */
+let player: ((name: string) => void) | null = null;
+
+/**
+ * Play one of the sounds from outside a pointer event — the menu sounding as
+ * it opens or closes, however that happened. Silent until UiSounds is up and
+ * the first press has unlocked it, and while muted.
+ */
+export function playUiSound(name: string) {
+  player?.(name);
+}
 
 /** The elements a hover is counted against, so moving inside one isn't a new hover. */
 const CONTROL = "button, a[href], select, summary, [role='button'], [role='link'], [data-sound]";
@@ -31,6 +45,10 @@ function clickable(target: EventTarget | null) {
  * first gesture, so the sounds wait for the first press — hovering before that
  * stays quiet rather than failing. The nav's toggle (`data-sound-toggle`)
  * mutes them, and the choice is remembered (soundStore).
+ *
+ * A control can ask for its own hover sound with `data-sound-hover="<name>"`,
+ * and `data-sound-quiet` drops the select from a press whose sound comes from
+ * what it sets off instead (playUiSound).
  */
 export function UiSounds() {
   useEffect(() => {
@@ -41,7 +59,7 @@ export function UiSounds() {
     let unlocked = false;
 
     const buffers = new Map<string, AudioBuffer>();
-    for (const name of [...TAPS, "select"]) {
+    for (const name of [...TAPS, "select", ...MENU]) {
       fetch(`/sounds/${name}.wav`)
         .then((res) => res.arrayBuffer())
         .then((data) => ctx.decodeAudioData(data))
@@ -58,6 +76,7 @@ export function UiSounds() {
       source.connect(gain);
       source.start();
     };
+    player = play;
 
     const onClick = (e: MouseEvent) => {
       const el = clickable(e.target);
@@ -65,7 +84,7 @@ export function UiSounds() {
       // The press is the gesture that lets the context sound.
       unlocked = true;
       if (el.matches("[data-sound-toggle]")) setMuted(!isMuted());
-      play("select");
+      if (!el.closest("[data-sound-quiet]")) play("select");
     };
 
     const onOver = (e: PointerEvent) => {
@@ -73,7 +92,8 @@ export function UiSounds() {
       const el = clickable(e.target);
       // Moving between an element's own children is not a new hover.
       if (!el || (e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) return;
-      play(TAPS[Math.floor(Math.random() * TAPS.length)]);
+      const own = el.closest("[data-sound-hover]")?.getAttribute("data-sound-hover");
+      play(own || TAPS[Math.floor(Math.random() * TAPS.length)]);
     };
 
     document.addEventListener("click", onClick, true);
@@ -81,6 +101,7 @@ export function UiSounds() {
     return () => {
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("pointerover", onOver, true);
+      if (player === play) player = null;
       ctx.close();
     };
   }, []);

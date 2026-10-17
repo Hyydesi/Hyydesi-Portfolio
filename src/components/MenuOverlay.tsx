@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { menuSocials, navLinks, site } from "@/data/site";
 import { BlockReveal } from "./BlockReveal";
+import { HackyText } from "./ScrambleText";
 import { SocialIcons } from "./SocialIcons";
+import { playUiSound } from "./UiSounds";
 
 /**
  * Menu (Figma 277:29467) — a narrow navy panel down the right of the window,
@@ -24,6 +26,10 @@ import { SocialIcons } from "./SocialIcons";
  * Once the panel is open the words arrive with the same block reveal as the
  * /work headlines, one after another. Closing takes the words away at once and
  * lets the panel do the leaving.
+ *
+ * Like kprverse.com's menu, it sounds as it opens and closes, and a
+ * destination scrambles and settles again under the pointer with a flicker of
+ * its own (HackyText, menu_hover).
  *
  * The panel is navy, except where navy would sit on navy or vanish into the
  * dark: opened over the navy footer it is black, and over the Playground's
@@ -211,15 +217,20 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
   const [{ square: frame, panel }, setFrames] = useState({ square: NO_FRAME, panel: NO_FRAME });
   const [tone, setTone] = useState<Tone>("navy");
   const t = TONES[tone];
+  const wasOpen = useRef(false);
 
   useEffect(() => {
     if (open) {
       setFrames(measureFrames());
       setTone(toneFor(pathname));
       setPhase("opening");
-      return;
+      playUiSound("menu_open");
+    } else {
+      setPhase((current) => (current === "closed" ? current : "closing"));
+      // However it closed — the cross, Escape, a click off it, a destination.
+      if (wasOpen.current) playUiSound("menu_close");
     }
-    setPhase((current) => (current === "closed" ? current : "closing"));
+    wasOpen.current = open;
   }, [open]);
 
   // The page stays put while the menu is up. It is held by refusing the ways it
@@ -384,6 +395,7 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
             type="button"
             onClick={onClose}
             aria-label="Close menu"
+            data-sound-quiet
             className="absolute top-4 right-4 size-8 transition-opacity hover:opacity-70"
           >
             <span className="block" style={fade(0)}>
@@ -429,12 +441,15 @@ function MenuLink({
     ready && !active ? tone.hover : "",
   ].join(" ");
   const boxStyle = { transitionDelay: lit ? `${delay}ms` : "0ms" };
+  // Bumped on each hover of the whole row, which plays the scramble.
+  const [run, setRun] = useState(0);
   const words = (
     <BlockReveal
       text={label}
       play={play}
       delay={delay}
       barClassName={active ? tone.litBar : tone.bar}
+      after={<HackyText text={label} run={run} />}
     />
   );
 
@@ -446,7 +461,17 @@ function MenuLink({
     );
   }
   return (
-    <Link href={href} onClick={onClose} className={box} style={boxStyle}>
+    <Link
+      href={href}
+      onClick={onClose}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "touch") setRun((n) => n + 1);
+      }}
+      data-sound-hover="menu_hover"
+      data-sound-quiet
+      className={box}
+      style={boxStyle}
+    >
       {words}
     </Link>
   );

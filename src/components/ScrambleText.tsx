@@ -120,3 +120,52 @@ export function ScrambleOnHover({
     </span>
   );
 }
+
+/** kprverse.com's hacky-text draws from the letters alone. */
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+/**
+ * kprverse.com's menu hover ("hacky-text"): the word settles from the left at
+ * a steady rate while everything after the settled part is fresh random
+ * letters on every frame, one short of the word, so the tail flickers rather
+ * than churns. It takes 40ms a letter plus 400ms, linear, as theirs does.
+ *
+ * `run` is a count the parent bumps on each hover, so the hover can be the
+ * whole row rather than just the words; each bump starts a pass over. As with
+ * ScrambleOnHover, the noise is laid over the hidden word so the box holds.
+ */
+export function HackyText({ text, run }: { text: string; run: number }) {
+  const [shown, setShown] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (run === 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const duration = 40 * text.length + 400;
+    const began = performance.now();
+    let raf = 0;
+    const frame = (now: number) => {
+      const settled = Math.floor(((now - began) / duration) * text.length);
+      if (settled >= text.length) {
+        setShown(null);
+        return;
+      }
+      let noise = "";
+      for (let i = settled + 1; i < text.length; i++) {
+        noise += LETTERS[Math.floor(Math.random() * LETTERS.length)];
+      }
+      setShown(text.slice(0, settled) + noise);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [run, text]);
+
+  return (
+    <span className="relative">
+      <span className={shown === null ? undefined : "invisible"}>{text}</span>
+      <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        {shown}
+      </span>
+    </span>
+  );
+}

@@ -116,6 +116,7 @@ export function Nav({
           type="button"
           onClick={onOpenMenu}
           aria-label="Open menu"
+          data-sound-quiet
           className="group grid size-[24.253px] shrink-0 place-items-center"
         >
           <span className="block size-5 rounded-[4px] bg-navy transition-transform duration-300 group-hover:scale-90" />
