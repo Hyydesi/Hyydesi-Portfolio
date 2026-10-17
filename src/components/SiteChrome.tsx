@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { workServices } from "@/data/projects";
+import { BackgroundMusic } from "./BackgroundMusic";
 import { GrowLayer } from "./GrowLayer";
 import { IdleScreen } from "./IdleScreen";
 import { LoadingScreen } from "./LoadingScreen";
@@ -45,6 +46,7 @@ export function SiteChrome() {
       <IdleScreen />
       <ScrollRail />
       <UiSounds />
+      <BackgroundMusic />
     </>
   );
 }
