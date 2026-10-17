@@ -64,6 +64,8 @@ export function PageTransition() {
   const [name, setName] = useState("");
   const phaseRef = useRef<Phase>("idle");
   const target = useRef<URL | null>(null);
+  /** Whether the run goes back in the history (a BackLink) rather than forward. */
+  const goingBack = useRef(false);
   /** When the name will have finished arriving; the sheet holds at least until then. */
   const nameDoneAt = useRef(0);
 
@@ -90,6 +92,7 @@ export function PageTransition() {
       e.preventDefault();
       if (phaseRef.current !== "idle") return;
       target.current = url;
+      goingBack.current = link.hasAttribute("data-back");
       setName(pageName(url.pathname));
       setPhase("covering");
     };
@@ -117,7 +120,8 @@ export function PageTransition() {
     const id = window.setTimeout(() => {
       nameDoneAt.current = performance.now() + BLOCK_MS;
       const url = target.current;
-      if (url) router.push(url.pathname + url.search + url.hash);
+      if (goingBack.current) router.back();
+      else if (url) router.push(url.pathname + url.search + url.hash);
       setPhase("covered");
     }, COVER_MS);
     return () => window.clearTimeout(id);

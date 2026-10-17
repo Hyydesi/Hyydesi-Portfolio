@@ -1,7 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import type { ComponentType } from "react";
 import { type WorkStory, workStories } from "@/data/projects";
+import { BackLink } from "./BackLink";
 import { BackToWork } from "./BackToWork";
 import { atLeast, fluid } from "./CaseFrame";
 import { EchoVerseCaseStudy } from "./EchoVerseCaseStudy";
@@ -81,12 +81,13 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
             below stay on screen through a slide to another project, so a page
             arrived at that way shows them without an entrance. */}
         <ProjectTopBar>
-          {/* The way back Home, an arrow ahead of the name, coming in with it. */}
+          {/* The way back, an arrow ahead of the name, coming in with it: to
+              the page the reader came from, or Home when they landed here. */}
           <div className="flex items-center gap-[max(1.111cqw,12px)]">
             <RevealBlock className="shrink-0">
-              <Link
+              <BackLink
                 href="/"
-                aria-label="Back to Home"
+                aria-label="Back"
                 className="group grid size-[max(2.778cqw,32px)] place-items-center"
               >
                 <Image
@@ -96,7 +97,7 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
                   height={19}
                   className="h-auto w-[max(1.667cqw,20px)] rotate-180 transition-transform duration-300 group-hover:-translate-x-[max(0.278cqw,4px)]"
                 />
-              </Link>
+              </BackLink>
             </RevealBlock>
             <RevealText as="h1" text={story.title} bar="bg-white" className={TITLE_CLASS} />
           </div>

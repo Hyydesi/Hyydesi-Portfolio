@@ -1,13 +1,14 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { workServices } from "@/data/projects";
 import { BackgroundMusic } from "./BackgroundMusic";
 import { GrowLayer } from "./GrowLayer";
 import { IdleScreen } from "./IdleScreen";
 import { LoadingScreen } from "./LoadingScreen";
 import { MenuOverlay } from "./MenuOverlay";
+import { notePageShown } from "./BackLink";
 import { MobileBar, Nav } from "./Nav";
 import { PageTransition } from "./PageTransition";
 import { ScrollRail } from "./ScrollRail";
@@ -25,6 +26,11 @@ export function SiteChrome() {
   // The service pages live under /work/ too — they are the work list under
   // another heading, and keep the nav — so they are named out of it.
   const path = usePathname();
+  // Counted for BackLink, which goes back only when there is a page of ours to
+  // go back to.
+  useEffect(() => {
+    notePageShown(path);
+  }, [path]);
   const onService = workServices.some((service) => service.href === path);
   const onProject = path.startsWith("/work/") && !onService;
   // /info (Figma 285:30122) draws its own header: the name and a row of links.
