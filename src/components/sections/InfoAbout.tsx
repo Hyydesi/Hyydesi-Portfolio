@@ -11,7 +11,7 @@ import { InfoExperiences } from "@/components/sections/InfoExperiences";
 import { InfoSections } from "@/components/sections/InfoSections";
 import { InfoSkills } from "@/components/sections/InfoSkills";
 import { InfoTools } from "@/components/sections/InfoTools";
-import { about, info, site } from "@/data/site";
+import { about, experiencesIntro, info, site } from "@/data/site";
 
 /**
  * /info (Figma 319:12050): the name set large in the corner, the section index
@@ -75,7 +75,7 @@ export function InfoAbout() {
 
       <nav
         aria-label="Site"
-        className={`${SMALL} flex justify-between gap-4 text-grey max-lg:order-2 lg:absolute lg:top-0 lg:left-[31.319%] lg:w-[67.014%] lg:px-[1.111cqw] lg:py-[1.667cqw]`}
+        className={`${SMALL} flex justify-between gap-4 text-grey max-lg:hidden lg:absolute lg:top-0 lg:left-[31.319%] lg:w-[67.014%] lg:px-[1.111cqw] lg:py-[1.667cqw]`}
       >
         {/* Scrambling under the pointer, like the nav's elsewhere. */}
         {info.links.map((link) => (
@@ -93,7 +93,16 @@ export function InfoAbout() {
         footAt={FOOT_AT}
         panels={{
           about: <AboutPanel />,
-          experiences: <InfoExperiences />,
+          experiences: (
+            <>
+              {/* Below `lg`, where the sections run down the page, the work
+                  history opens on a line of its own, as Skills does. */}
+              <h2 className="font-sans text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-graphite lg:hidden">
+                {experiencesIntro.heading}
+              </h2>
+              <InfoExperiences />
+            </>
+          ),
           skills: <InfoSkills />,
           tools: <InfoTools />,
         }}
@@ -103,10 +112,10 @@ export function InfoAbout() {
           shorter than the frame that would crowd the lettering along the
           foot (9.444cqw tall), so it rises to keep 5.556cqw clear above that
           box — the button itself is 2.847cqw — and never past 25cqw, just
-          under the index. */}
+          under the index. Below `lg` it belongs to About (AboutPanel). */}
       <ResumeButton
         at={FOOT_AT}
-        className="max-lg:order-4 lg:absolute lg:top-[clamp(25cqw,calc(100vh_-_17.847cqw),40.069cqw)] lg:left-[0.833%]"
+        className="max-lg:hidden lg:absolute lg:top-[clamp(25cqw,calc(100vh_-_17.847cqw),40.069cqw)] lg:left-[0.833%]"
       />
 
       {/* The strip down the right edge, 24 wide, the name running down it on
@@ -139,6 +148,9 @@ export function InfoAbout() {
 function AboutPanel() {
   return (
     <>
+      {/* Below `lg`, where the sections run down the page, the resume goes
+          with About, between the portrait and the copy. */}
+      <ResumeButton at={FOOT_AT} className="max-lg:order-4 lg:hidden" />
       {/* The portrait card (Figma 319:12209): 364×435 at 467,154, a hairline
           round it. Everything inside is placed against the card's own width,
           so it holds together at any size. Hovered, it lifts off the page

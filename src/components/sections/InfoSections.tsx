@@ -9,15 +9,19 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { RevealText } from "@/components/Reveal";
+import { useDragScroll } from "@/components/useDragScroll";
 import { info, site } from "@/data/site";
 
 type SectionId = (typeof info.sections)[number]["id"];
 
 /** Figma sets the display lines at 80 with -3.2 tracking. */
-const DISPLAY = "font-display text-[56px] tracking-[-0.04em] lg:text-[5.556cqw]";
-const SMALL = "font-sans text-[14px] leading-normal font-bold uppercase lg:text-[0.972cqw]";
+const DISPLAY =
+  "font-display text-[56px] tracking-[-0.04em] lg:text-[5.556cqw]";
+const SMALL =
+  "font-sans text-[14px] leading-normal font-bold uppercase lg:text-[0.972cqw]";
 
 /**
  * What the lettering along the foot reads on each section, left and right:
@@ -55,7 +59,8 @@ const GESTURE_PX = 40;
 const SLIDE_MS = 900;
 const SLIDE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 
-const order = (id: SectionId) => info.sections.findIndex((section) => section.id === id);
+const order = (id: SectionId) =>
+  info.sections.findIndex((section) => section.id === id);
 
 /**
  * The parts of /info that change with the section: the index down the left,
@@ -91,12 +96,19 @@ export function InfoSections({
   const [active, setActive] = useState<SectionId>("about");
   const index = order(active);
   // The section on its way out, and which way the stage is going.
-  const [leaving, setLeaving] = useState<{ id: SectionId; down: boolean } | null>(null);
+  const [leaving, setLeaving] = useState<{
+    id: SectionId;
+    down: boolean;
+  } | null>(null);
   // Read by the wheel handler, which is set up once.
   const activeRef = useRef(active);
-  const wrappers = useRef<Partial<Record<SectionId, HTMLDivElement | null>>>({});
+  const wrappers = useRef<Partial<Record<SectionId, HTMLDivElement | null>>>(
+    {},
+  );
   // Every section opened so far; once shown, a section stays shown.
-  const [shown, setShown] = useState<ReadonlySet<SectionId>>(() => new Set([active]));
+  const [shown, setShown] = useState<ReadonlySet<SectionId>>(
+    () => new Set([active]),
+  );
   if (!shown.has(active)) setShown(new Set(shown).add(active));
 
   const go = useCallback((next: SectionId) => {
@@ -117,7 +129,9 @@ export function InfoSections({
 
   // The section coming in is met at the end it is entered from.
   useLayoutEffect(() => {
-    const box = wrappers.current[active]?.querySelector<HTMLElement>("[data-section-scroll]");
+    const box = wrappers.current[active]?.querySelector<HTMLElement>(
+      "[data-section-scroll]",
+    );
     if (!box || !leaving) return;
     box.scrollTop = leaving.down ? 0 : box.scrollHeight;
   }, [active, leaving]);
@@ -132,7 +146,9 @@ export function InfoSections({
     let free = { up: true, down: true };
 
     const ends = () => {
-      const box = document.querySelector<HTMLElement>("[data-section-active] [data-section-scroll]");
+      const box = document.querySelector<HTMLElement>(
+        "[data-section-active] [data-section-scroll]",
+      );
       if (!box) return { up: true, down: true };
       return {
         up: box.scrollTop <= 1,
@@ -141,7 +157,11 @@ export function InfoSections({
     };
     // The nearest section that can be opened, that way from the open one.
     const step = (by: 1 | -1) => {
-      for (let i = order(activeRef.current) + by; i >= 0 && i < info.sections.length; i += by) {
+      for (
+        let i = order(activeRef.current) + by;
+        i >= 0 && i < info.sections.length;
+        i += by
+      ) {
         if (info.sections[i].ready) return info.sections[i].id;
       }
       return null;
@@ -164,7 +184,12 @@ export function InfoSections({
         return;
       }
       travelled += event.deltaY;
-      const by = travelled > GESTURE_PX && free.down ? 1 : travelled < -GESTURE_PX && free.up ? -1 : 0;
+      const by =
+        travelled > GESTURE_PX && free.down
+          ? 1
+          : travelled < -GESTURE_PX && free.up
+            ? -1
+            : 0;
       const next = by ? step(by) : null;
       if (!next) return;
       spent = true;
@@ -175,40 +200,135 @@ export function InfoSections({
 
     // Not passive: swallowing a gesture's coast has to stop the box's own
     // scrolling too, not just the handlers after this one.
-    window.addEventListener("wheel", onWheel, { capture: true, passive: false });
-    return () => window.removeEventListener("wheel", onWheel, { capture: true });
+    window.addEventListener("wheel", onWheel, {
+      capture: true,
+      passive: false,
+    });
+    return () =>
+      window.removeEventListener("wheel", onWheel, { capture: true });
   }, [go]);
 
   const [word, right] = FOOT[active] ?? [info.sections[index].label, site.name];
 
+  // Below `lg` the index is a row stuck to the top of the window; where it
+  // would sit unstuck, so a change of section can bring the reader back to it.
+  const indexRef = useDragScroll<HTMLOListElement>();
+  const indexHomeRef = useRef<HTMLDivElement>(null);
+  // And whether it has gone past that place and is riding the top of the
+  // window, when a hairline under it keeps the page apart from it.
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const home = indexHomeRef.current;
+    if (!home) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry)
+        setStuck(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
+    observer.observe(home);
+    return () => observer.disconnect();
+  }, []);
+
+  // Below `lg` every section is on the page, one under another, and the index
+  // follows the reading: the open one is whichever section has reached the
+  // foot of the index. A tap scrolls to the section rather than swapping it.
+  const stage = useStage();
+  useEffect(() => {
+    if (stage) return;
+    let frame = 0;
+    const follow = () => {
+      frame = 0;
+      const line = (indexRef.current?.getBoundingClientRect().bottom ?? 0) + 24;
+      let reached: SectionId | null = null;
+      for (const section of info.sections) {
+        const el = wrappers.current[section.id];
+        if (el && el.getBoundingClientRect().top <= line) reached = section.id;
+      }
+      const next = reached ?? info.sections[0].id;
+      if (next !== activeRef.current) {
+        activeRef.current = next;
+        setActive(next);
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(follow);
+    };
+    follow();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [stage, indexRef]);
+
+  // And the open one's name is kept in view along the row.
+  useEffect(() => {
+    if (stage) return;
+    const row = indexRef.current;
+    const item = row?.querySelector<HTMLElement>("[aria-current]");
+    if (!row || !item) return;
+    const left = item.offsetLeft - row.clientWidth / 2 + item.offsetWidth / 2;
+    row.scrollTo({ left, behavior: "smooth" });
+  }, [active, stage, indexRef]);
+
+  const openSection = (id: SectionId) => {
+    if (stage) {
+      go(id);
+      return;
+    }
+    const el = wrappers.current[id];
+    if (!el) return;
+    const under = indexRef.current?.offsetHeight ?? 0;
+    window.scrollTo({
+      top: el.getBoundingClientRect().top + window.scrollY - under,
+      behavior: "smooth",
+    });
+  };
+
   return (
     <>
+      <div
+        ref={indexHomeRef}
+        aria-hidden
+        className="h-0 max-lg:order-2 max-lg:-mb-10 lg:hidden"
+      />
       {/* The section index. The open one is picked out; the ones not written
-          yet are listed but can't be opened. */}
+          yet are listed but can't be opened. Below `lg` it takes the site
+          links' place as a row that stays at the top of the window, and runs
+          sideways under a finger or a dragging mouse — just the names there,
+          the open one in ink, with no numbers and no block. */}
       <ol
+        ref={indexRef}
         aria-label="Sections"
-        className={`${SMALL} flex flex-col gap-1.5 max-lg:order-4 lg:absolute lg:top-[13.75cqw] lg:left-[0.833%] lg:w-[18.056%] lg:gap-[0.417cqw]`}
+        className={`${SMALL} no-scrollbar flex flex-col gap-1.5 max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:order-2 max-lg:-mx-3 max-lg:flex-row max-lg:overflow-x-auto max-lg:border-b max-lg:bg-canvas max-lg:px-3 max-lg:py-2 max-lg:transition-colors max-lg:duration-300 ${
+          stuck ? "max-lg:border-rule" : "max-lg:border-transparent"
+        } lg:absolute lg:top-[13.75cqw] lg:left-[0.833%] lg:w-[18.056%] lg:gap-[0.417cqw]`}
       >
         {info.sections.map((section, i) => {
           const current = section.id === active;
           // Set on the row itself: a button doesn't inherit the list's caps,
           // which Tailwind's reset turns off on form controls.
-          const look = `flex w-full justify-between px-2 text-left uppercase lg:px-[0.556cqw] ${
-            current ? "bg-graphite text-sand" : "text-faint"
+          const look = `flex w-full justify-between px-2 text-left whitespace-nowrap uppercase max-lg:gap-2 max-lg:py-2 lg:px-[0.556cqw] ${
+            current
+              ? "bg-graphite text-sand max-lg:bg-transparent max-lg:text-strong"
+              : "text-faint"
           }`;
           const label = (
             <>
-              <span className="w-[30px] lg:w-[2.083cqw]">[{i + 1}]</span>
+              <span className="w-[30px] max-lg:hidden lg:w-[2.083cqw]">
+                [{i + 1}]
+              </span>
               <span>{section.label}</span>
             </>
           );
           return (
-            <li key={section.id}>
+            <li key={section.id} className="max-lg:shrink-0">
               {section.ready ? (
                 <button
                   type="button"
                   aria-current={current ? "true" : undefined}
-                  onClick={() => go(section.id)}
+                  onClick={() => openSection(section.id)}
                   className={`${look} transition-colors duration-300 ${
                     current ? "" : "hover:text-graphite"
                   }`}
@@ -226,7 +346,7 @@ export function InfoSections({
       {/* Every section, the open one shown and, while it changes, the one
           going. On the stage each fills it, so the pair can slide by a screen,
           cut off under the site links so nothing passes over them; below `lg`
-          the open one's wrapper steps out of the way of the stacked layout. */}
+          they are all there, one under another, each its own column. */}
       <div
         className="max-lg:contents lg:pointer-events-none lg:absolute lg:inset-0"
         style={leaving ? { clipPath: "inset(5.139cqw 0 0 0)" } : undefined}
@@ -236,15 +356,16 @@ export function InfoSections({
           .map(({ id }) => {
             const open = id === active;
             const out = id === leaving?.id;
-            const motion = !leaving || (!open && !out)
-              ? null
-              : out
-                ? leaving.down
-                  ? "info-section-out-to-top"
-                  : "info-section-out-to-bottom"
-                : leaving.down
-                  ? "info-section-in-from-below"
-                  : "info-section-in-from-above";
+            const motion =
+              !leaving || (!open && !out)
+                ? null
+                : out
+                  ? leaving.down
+                    ? "info-section-out-to-top"
+                    : "info-section-out-to-bottom"
+                  : leaving.down
+                    ? "info-section-in-from-below"
+                    : "info-section-in-from-above";
             return (
               <div
                 key={id}
@@ -252,15 +373,25 @@ export function InfoSections({
                   wrappers.current[id] = el;
                 }}
                 data-section-active={open ? "" : undefined}
-                inert={!open}
-                className={
+                inert={stage && !open}
+                className={`max-lg:order-5 max-lg:flex max-lg:flex-col max-lg:gap-10 max-lg:pt-6 lg:absolute lg:inset-0 ${
                   open
-                    ? "max-lg:contents lg:absolute lg:inset-0 lg:[&>*]:pointer-events-auto"
-                    : `max-lg:hidden lg:absolute lg:inset-0 ${out ? "" : "lg:invisible"}`
+                    ? "lg:[&>*]:pointer-events-auto"
+                    : out
+                      ? ""
+                      : "lg:invisible"
+                }`}
+                style={
+                  motion
+                    ? {
+                        animation: `${motion} ${SLIDE_MS}ms ${SLIDE_EASE} both`,
+                      }
+                    : undefined
                 }
-                style={motion ? { animation: `${motion} ${SLIDE_MS}ms ${SLIDE_EASE} both` } : undefined}
               >
-                <SectionShown.Provider value={shown.has(id)}>{panels[id]}</SectionShown.Provider>
+                <SectionShown.Provider value={!stage || shown.has(id)}>
+                  {panels[id]}
+                </SectionShown.Provider>
               </div>
             );
           })}
@@ -292,5 +423,18 @@ export function InfoSections({
         ) : null}
       </p>
     </>
+  );
+}
+
+/** Whether the window is wide enough for the stage (`lg`). */
+function useStage() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia("(min-width: 64rem)");
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia("(min-width: 64rem)").matches,
+    () => false,
   );
 }

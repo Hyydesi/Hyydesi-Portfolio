@@ -28,7 +28,8 @@ import { type Experience, experiences } from "@/data/site";
  * its new place, and the words come up after it. Clicking it again, or
  * Escape, closes it the same way backwards.
  *
- * Below `lg` the cards simply stack, each picture in its card.
+ * Below `lg` the cards simply stack, each with its picture the card's full
+ * width over the words, and no number.
  *
  * Home carries the same section inside its pinned sequence, where nothing
  * scrolls but the page: there the box is driven instead — `progress` (0 → 1)
@@ -344,19 +345,19 @@ function Closed({ job, index }: { job: Experience; index: number }) {
   const [from, to] = job.dates.split(" – ");
   return (
     <span className="flex flex-col justify-between gap-6 px-4 py-6 lg:h-[14.861cqw] lg:gap-0 lg:px-[1.111cqw] lg:py-[1.667cqw]">
-      <span className="font-mono text-[14px] leading-[24px] text-grey lg:text-[1.111cqw] lg:leading-[1.667cqw]">
+      <span className="font-mono text-[14px] leading-[24px] text-grey max-lg:hidden lg:text-[1.111cqw] lg:leading-[1.667cqw]">
         {String(index + 1).padStart(2, "0")}
       </span>
 
       {/* The picture, held at one place on the screen whatever the card's
-          scroll; below `lg`, simply in the card. */}
+          scroll; below `lg`, simply in the card, across its full width. */}
       <span
         data-standing
         aria-hidden
-        className="relative block aspect-square w-[160px] overflow-hidden bg-[#d9d9d9] lg:absolute lg:top-[calc(var(--picture-top)-var(--card-top,0px))] lg:left-1/2 lg:w-[13.889cqw] lg:-translate-x-1/2"
+        className="relative block aspect-square w-full overflow-hidden bg-[#d9d9d9] lg:absolute lg:top-[calc(var(--picture-top)-var(--card-top,0px))] lg:left-1/2 lg:w-[13.889cqw] lg:-translate-x-1/2"
         style={{ ["--picture-top" as string]: PICTURE_TOP }}
       >
-        <Image src={job.image} alt="" fill sizes="(min-width: 64rem) 14vw, 160px" className="object-cover" />
+        <Image src={job.image} alt="" fill sizes="(min-width: 64rem) 14vw, 100vw" className="object-cover" />
       </span>
 
       <span className="flex flex-col gap-4 lg:flex-row lg:items-end lg:gap-0">
