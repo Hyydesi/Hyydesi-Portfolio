@@ -109,15 +109,16 @@ function useEnter() {
 const Copy = memo(function Copy() {
   return (
     <>
-      {/* Left, top: services and tools (Figma y 155). */}
-      <div className="flex flex-col gap-10 max-lg:order-4 lg:absolute lg:top-[10.764cqw] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[4.167cqw]">
+      {/* Left, top: services and tools (Figma y 155). Like the media and the
+          project list, left off a phone. */}
+      <div className="flex flex-col gap-10 max-lg:order-4 max-md:hidden lg:absolute lg:top-[10.764cqw] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[4.167cqw]">
         <List label="Services" items={home.services} at={150} />
         <List label="Main tools" items={home.tools} at={550} />
       </div>
 
       {/* Left, foot: the media links, and the scroll cue under them. Figma
           ends it at y 723. */}
-      <div className="flex flex-col gap-8 max-lg:order-5 lg:absolute lg:bottom-[max(1.875cqw,calc(100%-50.208cqw))] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.222cqw]">
+      <div className="flex flex-col gap-8 max-lg:order-5 max-md:hidden lg:absolute lg:bottom-[max(1.875cqw,calc(100%-50.208cqw))] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.222cqw]">
         <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
           <p className={`${LIST} tracking-[0.02em] text-faint`}>
             <TypeOn text="Media" at={300} />
@@ -159,7 +160,7 @@ const Copy = memo(function Copy() {
           </p>
         </div>
 
-        <div className="flex items-end justify-between">
+        <div className="flex items-end justify-between max-md:flex-col max-md:items-stretch max-md:gap-6">
           <div className={`${SMALL} flex flex-col gap-px`}>
             <p className="text-faint">
               <TypeOn text="Founded" at={600} />
@@ -169,11 +170,12 @@ const Copy = memo(function Copy() {
             </p>
           </div>
           {/* Two calls side by side, 120 wide each with 4 between: the story
-              on white, the booking on navy. */}
+              on white, the booking on navy. On a phone they take a row of
+              their own under the founding, sharing its full width. */}
           <div className="flex gap-1 lg:gap-[0.278cqw]">
             <Link
               href="/info"
-              className="enter-mask flex h-[35px] w-[120px] items-center justify-center bg-white px-3 transition-colors duration-300 hover:bg-graphite lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw] [&:hover_span]:text-sand"
+              className="enter-mask flex h-[35px] w-[120px] items-center justify-center bg-white px-3 max-md:h-11 max-md:w-auto max-md:flex-1 transition-colors duration-300 hover:bg-graphite lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw] [&:hover_span]:text-sand"
               style={{ ["--mask-at" as string]: "650ms" }}
             >
               <span className={`${SMALL} block tracking-normal text-strong transition-colors duration-300`}>
@@ -184,7 +186,7 @@ const Copy = memo(function Copy() {
               href={site.booking}
               target="_blank"
               rel="noopener noreferrer"
-              className="enter-mask flex h-[35px] w-[120px] items-center justify-center bg-navy px-3 transition-colors duration-300 hover:bg-ink lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw]"
+              className="enter-mask flex h-[35px] w-[120px] items-center justify-center bg-navy px-3 max-md:h-11 max-md:w-auto max-md:flex-1 transition-colors duration-300 hover:bg-ink lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw]"
               style={{ ["--mask-at" as string]: "700ms" }}
             >
               <span className={`${SMALL} block tracking-normal text-white`}>
@@ -195,13 +197,14 @@ const Copy = memo(function Copy() {
         </div>
       </div>
 
-      {/* Right: the project list (Figma y 424)… */}
-      <div className="max-lg:order-3 lg:absolute lg:top-[29.444cqw] lg:left-[52.639%] lg:w-[45%]">
+      {/* Right: the project list (Figma y 424)… Left off a phone, which
+          reaches the work through the nav instead. */}
+      <div className="max-lg:order-3 max-md:hidden lg:absolute lg:top-[29.444cqw] lg:left-[52.639%] lg:w-[45%]">
         <Projects />
       </div>
 
       {/* …and at the foot, the way through to /work (Figma ends it at y 721). */}
-      <div className="flex items-center justify-between max-lg:order-3 lg:absolute lg:bottom-[max(2.014cqw,calc(100%-50.069cqw))] lg:left-[52.639%] lg:w-[45%]">
+      <div className="flex items-center justify-between max-lg:order-3 max-md:hidden lg:absolute lg:bottom-[max(2.014cqw,calc(100%-50.069cqw))] lg:left-[52.639%] lg:w-[45%]">
         <span className="enter-mask relative block size-5 lg:size-[1.389cqw]" style={{ ["--mask-at" as string]: "1100ms" }}>
           <Image
             src="/assets/home-arrow-right.gif"

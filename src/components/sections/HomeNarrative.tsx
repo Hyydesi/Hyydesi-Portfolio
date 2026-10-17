@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal, riseAfterHeading } from "@/components/BlockReveal";
 import { PixelWipe } from "@/components/PixelWipe";
@@ -11,6 +13,7 @@ import { HomeServices } from "@/components/sections/HomeServices";
 import { HomeWorks } from "@/components/sections/HomeWorks";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
 import { LoopVideo } from "@/components/LoopVideo";
+import { workStories } from "@/data/projects";
 import { about, aboutWords, experiencesIntro, services, servicesIntro } from "@/data/site";
 
 /**
@@ -554,16 +557,17 @@ function FlowFallback() {
         ))}
       </div>
 
+      {/* The column of words; left off a phone. */}
       <ul
         aria-hidden
-        className="mt-10 font-mono text-[13px] tracking-[0.02em] text-grey uppercase"
+        className="mt-10 font-mono text-[13px] tracking-[0.02em] text-grey uppercase max-md:hidden"
       >
         {aboutWords.map((word) => (
           <li key={word}>{word}</li>
         ))}
       </ul>
 
-      {/* The services' row scrolls natively here, under the thumb. */}
+      {/* The services, one under another, read down the page with the rest. */}
       <div className="mt-24">
         <h2 className="font-display text-[28px] leading-[1.05] text-strong">
           <RollingText text={servicesIntro.heading} />
@@ -571,9 +575,9 @@ function FlowFallback() {
         <p className="mt-6 mb-10 max-w-[320px] font-sans text-[14px] leading-[normal] font-medium text-strong">
           {servicesIntro.body}
         </p>
-        <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 no-scrollbar">
+        <ul className="flex flex-col gap-12">
           {services.map((service, i) => (
-            <li key={service.title} className="w-[85vw] shrink-0 snap-start">
+            <li key={service.title}>
               <div className="aspect-video overflow-hidden bg-white">
                 {service.video ? (
                   <LoopVideo src={service.video} small={service.videoSmall} className="size-full object-cover" />
@@ -609,6 +613,38 @@ function FlowFallback() {
           <RollingText text="A few years, a few products, a lot of learning" />
         </h2>
       </div>
+
+      {/* The works, just each one's plate with its name under it and the year
+          at the other end, opening onto the project's page. */}
+      <ul className="mt-12 flex flex-col gap-10">
+        {workStories.map((story) => (
+          <li key={story.slug}>
+            <Link href={`/work/${story.slug}`} className="block">
+              <span className="relative block aspect-[750/504] overflow-hidden bg-[#f8f7f2]">
+                <Image src={story.hero} alt="" fill sizes="100vw" quality={90} className="object-cover" />
+              </span>
+              <span className="mt-3 flex items-baseline justify-between gap-4">
+                <span className="font-display text-[24px] leading-[1.1] text-strong">{story.title}</span>
+                <span className="font-sans text-[16px] leading-none font-medium text-strong">{story.year}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      {/* And the way through to all of it: the desktop's "View all", on white
+          here, the whole width, with the arrow in its graphite square. */}
+      <Link href="/work" aria-label="View all projects" className="mt-12 flex h-11">
+        <span className="flex flex-1 items-center gap-2 bg-white px-4">
+          <span aria-hidden className="size-[5px] rounded-full bg-strong" />
+          <span className="font-text text-[14px] leading-none text-strong uppercase">View all</span>
+        </span>
+        <span aria-hidden className="relative w-11 shrink-0 bg-graphite">
+          <span className="absolute inset-[30%]">
+            <Image src="/assets/icon-arrow-right.svg" alt="" fill sizes="20px" />
+          </span>
+        </span>
+      </Link>
     </div>
   );
 }
