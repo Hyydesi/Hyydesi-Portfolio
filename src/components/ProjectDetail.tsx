@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ComponentType } from "react";
 import { type WorkStory, workStories } from "@/data/projects";
 import { BackToWork } from "./BackToWork";
@@ -16,7 +17,7 @@ import {
   TITLE_CLASS,
 } from "./ProjectChrome";
 import { ProjectHero } from "./ProjectHero";
-import { RevealText } from "./Reveal";
+import { RevealBlock, RevealText } from "./Reveal";
 
 /**
  * A project's page (Figma 209:20780).
@@ -80,7 +81,25 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
             below stay on screen through a slide to another project, so a page
             arrived at that way shows them without an entrance. */}
         <ProjectTopBar>
-          <RevealText as="h1" text={story.title} bar="bg-white" className={TITLE_CLASS} />
+          {/* The way back Home, an arrow ahead of the name, coming in with it. */}
+          <div className="flex items-center gap-[max(1.111cqw,12px)]">
+            <RevealBlock className="shrink-0">
+              <Link
+                href="/"
+                aria-label="Back to Home"
+                className="group grid size-[max(2.778cqw,32px)] place-items-center"
+              >
+                <Image
+                  src="/assets/icon-arrow-right.svg"
+                  alt=""
+                  width={19}
+                  height={19}
+                  className="h-auto w-[max(1.667cqw,20px)] rotate-180 transition-transform duration-300 group-hover:-translate-x-[max(0.278cqw,4px)]"
+                />
+              </Link>
+            </RevealBlock>
+            <RevealText as="h1" text={story.title} bar="bg-white" className={TITLE_CLASS} />
+          </div>
           <div data-slide-keep>
             <ProjectStrip story={story} still="slide" />
           </div>
