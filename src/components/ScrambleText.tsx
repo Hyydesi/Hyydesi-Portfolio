@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type CSSProperties, useEffect, useState } from "react";
 
 const GLYPHS = "abcdefghijklmnopqrstuvwxyz#$&!^*+@%";
@@ -167,5 +168,21 @@ export function HackyText({ text, run }: { text: string; run: number }) {
         {shown}
       </span>
     </span>
+  );
+}
+
+/** A link whose words scramble and settle under the pointer (HackyText) — the nav's. */
+export function HackyLink({ href, label, className }: { href: string; label: string; className?: string }) {
+  const [run, setRun] = useState(0);
+  return (
+    <Link
+      href={href}
+      className={className}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "touch") setRun((n) => n + 1);
+      }}
+    >
+      <HackyText text={label} run={run} />
+    </Link>
   );
 }

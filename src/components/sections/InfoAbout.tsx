@@ -4,6 +4,7 @@ import { PaperCard } from "@/components/PaperCard";
 import { PixelReveal } from "@/components/PixelReveal";
 import { ResumeButton } from "@/components/ResumeButton";
 import { RevealText } from "@/components/Reveal";
+import { HackyLink } from "@/components/ScrambleText";
 import { TypeOn } from "@/components/TypeOn";
 import { TypeOnEnter } from "@/components/TypeOnEnter";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
@@ -76,14 +77,14 @@ export function InfoAbout() {
         aria-label="Site"
         className={`${SMALL} flex justify-between gap-4 text-grey max-lg:order-2 lg:absolute lg:top-0 lg:left-[31.319%] lg:w-[67.014%] lg:px-[1.111cqw] lg:py-[1.667cqw]`}
       >
+        {/* Scrambling under the pointer, like the nav's elsewhere. */}
         {info.links.map((link) => (
-          <Link
+          <HackyLink
             key={link.label}
             href={link.href}
+            label={link.label}
             className="transition-colors duration-300 hover:text-strong"
-          >
-            {link.label}
-          </Link>
+          />
         ))}
       </nav>
 

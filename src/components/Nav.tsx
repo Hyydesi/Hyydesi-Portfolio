@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { compactNavLinks, navRole, site } from "@/data/site";
 import { AudioLines } from "./AudioLines";
 import { LocalTimeBadge } from "./LocalTimeBadge";
+import { HackyLink } from "./ScrambleText";
 import { isMuted, onMuted } from "./soundStore";
 
 /**
@@ -126,8 +127,19 @@ export function Nav({
   );
 }
 
-/** Destinations the site doesn't have yet read the same but don't navigate. */
-function NavItem({ label, href, ready }: { label: string; href: string; ready: boolean }) {
+/**
+ * Destinations the site doesn't have yet read the same but don't navigate.
+ * The rest scramble and settle under the pointer, as the menu's do.
+ */
+function NavItem({
+  label,
+  href,
+  ready,
+}: {
+  label: string;
+  href: string;
+  ready: boolean;
+}) {
   if (!ready) {
     return (
       <span aria-disabled className="cursor-default">
@@ -136,9 +148,11 @@ function NavItem({ label, href, ready }: { label: string; href: string; ready: b
     );
   }
   return (
-    <Link href={href} className="transition-colors duration-300 hover:text-navy">
-      {label}
-    </Link>
+    <HackyLink
+      href={href}
+      label={label}
+      className="transition-colors duration-300 hover:text-navy"
+    />
   );
 }
 
