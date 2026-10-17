@@ -8,7 +8,7 @@ import { GrowLayer } from "./GrowLayer";
 import { IdleScreen } from "./IdleScreen";
 import { LoadingScreen } from "./LoadingScreen";
 import { MenuOverlay } from "./MenuOverlay";
-import { Nav } from "./Nav";
+import { MobileBar, Nav } from "./Nav";
 import { PageTransition } from "./PageTransition";
 import { ScrollRail } from "./ScrollRail";
 import { SlideLayer } from "./SlideLayer";
@@ -39,6 +39,10 @@ export function SiteChrome() {
           tuckOnScroll={onService}
         />
       )}
+      {/* /info and the project pages draw their own headers, but on a phone
+          they still have the pill at the foot (MobileBar), the way around the
+          site from anywhere on it. */}
+      {onProject || onInfo ? <MobileBar onOpenMenu={() => setMenuOpen(true)} /> : null}
       <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} />
       <PageTransition />
       <GrowLayer />

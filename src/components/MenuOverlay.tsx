@@ -31,6 +31,10 @@ import { playUiSound } from "./UiSounds";
  * destination scrambles and settles again under the pointer with a flicker of
  * its own (HackyText, menu_hover).
  *
+ * On a phone none of that: the panel is a bottom sheet, the width of the
+ * screen with its top corners rounded, that slides up over a dimmed page with
+ * everything already on it, and slides back down to close.
+ *
  * The panel is navy, except where navy would sit on navy or vanish into the
  * dark: opened over the navy footer it is black, and over the Universe's
  * dark field it is white with everything on it inked instead.
@@ -91,6 +95,25 @@ const WORDS_STAGGER = 70;
 
 type Phase = "closed" | "opening" | "closing";
 
+/** The bottom sheet's slide, up and down. */
+const SHEET_IN = "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)";
+const SHEET_OUT = "transform 300ms cubic-bezier(0.4, 0, 1, 1)";
+/** As tall as the menu needs, leaving a strip of the page showing above it. */
+const SHEET_HEIGHT = 560;
+const SHEET_GAP = 48;
+
+/** The bottom sheet's box on a phone: the full width, up from the foot. */
+function sheetFrame(): Frame {
+  const height = window.innerHeight;
+  return {
+    top: Math.max(SHEET_GAP, height - SHEET_HEIGHT),
+    right: 0,
+    bottom: 0,
+    left: 0,
+    radius: PANEL_RADIUS,
+  };
+}
+
 /**
  * A box as insets from the window. A fixed box already stops at the window's
  * scrollbar, so the insets are taken against the width inside it, not the
@@ -117,11 +140,16 @@ const PANEL_FOOT = 24;
 const PANEL_HEIGHT = 713;
 const PANEL_MARGIN = 16;
 
-/** Where the panel starts from — the nav's menu square — and where it ends. */
+/**
+ * Where the panel starts from — the mark that opened it: the nav's square, or
+ * on a phone the two bars in the pill at the foot — and where it ends.
+ */
 function measureFrames(): { square: Frame; panel: Frame } {
   const width = document.documentElement.clientWidth;
   const height = window.innerHeight;
-  const el = document.querySelector<HTMLElement>('[data-site-nav] [aria-label="Open menu"] span');
+  const el = [...document.querySelectorAll<HTMLElement>("[data-menu-origin]")].find(
+    (mark) => mark.offsetWidth > 0,
+  );
   // The square shrinks under the pointer, and it is under the pointer when
   // it is clicked, so its drawn box is a little small. It shrinks about its
   // middle, though, so the middle and its unscaled size give the real box —
@@ -144,15 +172,20 @@ function measureFrames(): { square: Frame; panel: Frame } {
     left: box.left,
     radius: SQUARE_RADIUS,
   };
-  const top = Math.max(0, square.top - PANEL_ABOVE_SQUARE);
-  const panelWidth = Math.min(PANEL_WIDTH, width - square.right - PANEL_MARGIN);
+  // Opened from the pill at the foot of a phone's screen, the panel can't hang
+  // from its mark: it takes the screen inside the margins, and the strip it
+  // runs out into first sits down at the mark, so the sheet opens upward.
+  const fromFoot = box.top > height / 2;
+  const top = fromFoot ? PANEL_MARGIN : Math.max(0, square.top - PANEL_ABOVE_SQUARE);
+  const right = fromFoot ? PANEL_MARGIN : square.right;
+  const panelWidth = Math.min(PANEL_WIDTH, width - right - PANEL_MARGIN);
   return {
     square,
     panel: {
       top,
-      right: square.right,
+      right,
       bottom: Math.max(PANEL_FOOT, height - top - PANEL_HEIGHT),
-      left: width - square.right - panelWidth,
+      left: width - right - panelWidth,
       radius: PANEL_RADIUS,
     },
   };
@@ -218,10 +251,15 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
   const [tone, setTone] = useState<Tone>("navy");
   const t = TONES[tone];
   const wasOpen = useRef(false);
+  // Settled as it opens, and kept through the close, so a sheet goes back the
+  // way it came even if the window changes size meanwhile.
+  const [sheetMode, setSheetMode] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setFrames(measureFrames());
+      const phone = window.matchMedia("(max-width: 767px)").matches;
+      setSheetMode(phone);
+      setFrames(phone ? { square: NO_FRAME, panel: sheetFrame() } : measureFrames());
       setTone(toneFor(pathname));
       setPhase("opening");
       playUiSound("menu_open");
@@ -281,6 +319,32 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
   useLayoutEffect(() => {
     const el = sheetRef.current;
     if (!el || phase === "closed") return;
+
+    if (sheetMode) {
+      el.style.clipPath = `inset(${panel.top}px 0 0 0 round ${PANEL_RADIUS}px ${PANEL_RADIUS}px 0 0)`;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (phase === "opening") {
+        // From below the screen, laid on before this render is painted.
+        el.style.transition = "none";
+        el.style.transform = "translateY(100%)";
+        el.getBoundingClientRect();
+        el.style.transition = reduced ? "none" : SHEET_IN;
+        el.style.transform = "translateY(0)";
+        return;
+      }
+      el.style.transition = reduced ? "none" : SHEET_OUT;
+      el.style.transform = "translateY(100%)";
+      if (reduced) {
+        setPhase("closed");
+        return;
+      }
+      const done = () => setPhase("closed");
+      el.addEventListener("transitionend", done, { once: true });
+      return () => el.removeEventListener("transitionend", done);
+    }
+    el.style.transition = "";
+    el.style.transform = "";
+
     const strip: Frame = {
       top: frame.top,
       right: panel.right,
@@ -319,17 +383,22 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [phase, frame, panel]);
+  }, [phase, frame, panel, sheetMode]);
 
   const sheet: CSSProperties = phase === "closed" ? { visibility: "hidden" } : {};
 
   const at = (step: number) => WORDS_AT + step * WORDS_STAGGER;
   /** For the pieces that fade rather than reveal: the cross and the icons. */
-  const fade = (step: number): CSSProperties => ({
-    opacity: open ? 1 : 0,
-    transition: "opacity 500ms cubic-bezier(0.16, 1, 0.3, 1)",
-    transitionDelay: open ? `${at(step)}ms` : "0ms",
-  });
+  const fade = (step: number): CSSProperties =>
+    sheetMode
+      ? {}
+      : {
+          opacity: open ? 1 : 0,
+          transition: "opacity 500ms cubic-bezier(0.16, 1, 0.3, 1)",
+          transitionDelay: open ? `${at(step)}ms` : "0ms",
+        };
+  /** The words' entrance — none in a sheet, which arrives with them on it. */
+  const reveal = sheetMode ? null : open;
 
   return (
     <div
@@ -343,6 +412,14 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
       }}
       className={`fixed inset-0 z-50 ${phase === "closed" ? "pointer-events-none" : ""}`}
     >
+      {/* Under a sheet, the page dims. */}
+      {sheetMode ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-black/40"
+          style={{ opacity: open ? 1 : 0, transition: "opacity 300ms ease" }}
+        />
+      ) : null}
       <div
         ref={sheetRef}
         className={`menu-sheet absolute inset-0 overflow-y-auto overscroll-contain ${t.sheet}`}
@@ -363,8 +440,8 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
                 href={link.href}
                 ready={link.ready}
                 active={link.ready && !link.href.includes("#") && pathname === link.href}
-                play={open}
-                delay={at(1 + i)}
+                play={reveal}
+                delay={sheetMode ? 0 : at(1 + i)}
                 tone={t}
                 onClose={onClose}
               />
@@ -375,13 +452,13 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
           <div className="flex flex-col items-start gap-8 p-4">
             <div className="flex flex-col items-start gap-2">
               <p className="font-mono text-[14.147px] leading-normal tracking-[0.2829px] whitespace-nowrap">
-                <BlockReveal text="Let’s talk" play={open} delay={at(6)} barClassName={t.bar} />
+                <BlockReveal text="Let’s talk" play={reveal} delay={at(6)} barClassName={t.bar} />
               </p>
               <a
                 href={`mailto:${site.email}`}
                 className="font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap underline decoration-solid [text-underline-position:from-font] transition-opacity hover:opacity-70"
               >
-                <BlockReveal text={site.email} play={open} delay={at(7)} barClassName={t.bar} />
+                <BlockReveal text={site.email} play={reveal} delay={at(7)} barClassName={t.bar} />
               </a>
             </div>
 
@@ -427,14 +504,15 @@ function MenuLink({
   href: string;
   ready: boolean;
   active: boolean;
-  play: boolean;
+  /** As BlockReveal takes it: `null` for no entrance, the words just there. */
+  play: boolean | null;
   delay: number;
   tone: (typeof TONES)[Tone];
   onClose: () => void;
 }) {
   // The current page's block waits for its own words: shown from the start, it
   // would appear in the corner while the sheet is still unfolding around it.
-  const lit = active && play;
+  const lit = active && play !== false;
   const box = [
     "group/link flex items-center px-2 py-1 font-display text-[40px] leading-[1.25] tracking-[-0.02em] whitespace-nowrap transition-colors duration-200 sm:text-[48px]",
     lit ? tone.lit : tone.rest,
