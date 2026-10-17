@@ -97,7 +97,7 @@ export function Nav({
         className={`-mt-[2px] hidden shrink-0 text-strong hover:text-navy lg:block ${tuck}`}
         style={fade}
       >
-        <AudioLines size={29} className={muted ? "audio-lines-muted" : ""} />
+        <AudioLines on={!muted} size={29} />
       </button>
 
       {/* No padding on this group (Figma 150:10311): the square sits on the

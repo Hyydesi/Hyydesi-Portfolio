@@ -145,74 +145,14 @@ body {
   animation-delay: calc(var(--enter, 0ms) + var(--mask-at, 0ms));
 }
 
-/* The nav's audio-lines mark. The reference morphs each bar between two
-   vertical lines sharing a centre, so each is a Y scale: 3/11, 5/18, 11/7 and
-   9/13, at the reference's own durations. The outer two bars never move. */
+/* The nav's audio-lines mark (AudioLines). Each bar is scaled about its own
+   centre; the component sets the heights and this carries it between them, at
+   the same 200ms the component steps at, so the bars never stop mid-run. */
 .audio-lines line {
   transform-box: fill-box;
   transform-origin: center;
-}
-
-@keyframes audio-bar-a {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-  50% {
-    transform: scaleY(0.273);
-  }
-}
-
-@keyframes audio-bar-b {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-  50% {
-    transform: scaleY(0.278);
-  }
-}
-
-@keyframes audio-bar-c {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-  50% {
-    transform: scaleY(1.571);
-  }
-}
-
-@keyframes audio-bar-d {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-  50% {
-    transform: scaleY(0.692);
-  }
-}
-
-/* The four durations are deliberately not multiples of one another, so the
-   bars drift out of step and the figure never repeats on a short loop. */
-.audio-lines line:nth-of-type(2) {
-  animation: audio-bar-a 1.5s ease-in-out infinite;
-}
-.audio-lines line:nth-of-type(3) {
-  animation: audio-bar-b 1s ease-in-out infinite;
-}
-.audio-lines line:nth-of-type(4) {
-  animation: audio-bar-c 0.8s ease-in-out infinite;
-}
-.audio-lines line:nth-of-type(5) {
-  animation: audio-bar-d 1.5s ease-in-out infinite;
-}
-
-/* Muted: the bars stop and settle low, a quiet line rather than a wave. */
-.audio-lines.audio-lines-muted line {
-  animation: none;
-  transform: scaleY(0.3);
-  transition: transform 300ms ease;
+  transform: scaleY(0.2);
+  transition: transform 200ms linear;
 }
 
 /* The ring of ticks behind the home illustration turns, slowly enough to be
@@ -243,7 +183,6 @@ body {
 
 /* Left alone these would cycle at 0.01ms and blur; stop them outright. */
 @media (prefers-reduced-motion: reduce) {
-  .audio-lines line,
   .home-ring,
   .home-figure,
   .loader-ring > * {
