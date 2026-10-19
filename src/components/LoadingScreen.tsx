@@ -4,6 +4,7 @@ import { type CSSProperties, type RefObject, memo, useEffect, useLayoutEffect, u
 import { CreatedToCreate } from "@/components/CreatedToCreate";
 import { CyclingWord } from "@/components/CyclingWord";
 import { introSeen, markIntroSeen } from "@/components/introSeen";
+import { PigmentTrail } from "@/components/PigmentTrail";
 import { PixelWipe } from "@/components/PixelWipe";
 import { TypeOn } from "@/components/TypeOn";
 import { letterStrokes, letteringViewBox, timeline } from "@/data/lettering";
@@ -330,6 +331,8 @@ export function LoadingScreen() {
     >
       <PixelWipe progress={reveal} reverse columns={96} palette={REVEAL_PALETTE}>
         <div data-typing className="absolute inset-0 overflow-hidden bg-canvas">
+          {/* While it plays, the cursor paints behind everything on it. */}
+          <PigmentTrail className="absolute inset-0 size-full" />
           {/* The 1440/750 frame, centred down the window. */}
           <div className="absolute inset-0 lg:inset-auto lg:inset-x-0 lg:top-1/2 lg:aspect-[1440/750] lg:-translate-y-1/2 lg:[container-type:inline-size]">
             <div className={fade}>
