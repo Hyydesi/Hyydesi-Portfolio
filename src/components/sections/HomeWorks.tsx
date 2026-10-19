@@ -48,6 +48,12 @@ const BLOCK_STEP_CQW = TITLE_CQW + PLATE_GAP_CQW + PLATE_CQW + BLOCK_GAP_CQW;
 
 /** A block that isn't the one at the top, as Figma draws Qash under Echo Verse. */
 const DIMMED = 0.2;
+/**
+ * The block the column is leaving holds its full strength for this much of
+ * the way to the next one, and only then dims — so it is still read as it
+ * goes, rather than greying the moment the column moves.
+ */
+const LEAVING_HOLD = 0.6;
 
 /** The same measurements as a share of the stage's height, 750 to its 1440. */
 const asHeight = (cqw: number) => (cqw * 14.4 * 100) / 750;
@@ -87,9 +93,11 @@ const HEAD_TRIGGER = 0.5;
  * has room to travel through. The plates spend that travel over a narrower
  * stretch of their crossing than the cards on /work do: a plate here is wide
  * and short inside a frame that clips well above the bottom of the window, so
- * it is on screen briefly, and the drift has to happen while it is.
+ * it is on screen briefly, and the drift has to happen while it is. The
+ * picture is 45% taller than the plate — well past Figma's overhang — so the
+ * drift is strong enough to be felt, not just seen.
  */
-const PLATE_OVERHANG = 0.2;
+const PLATE_OVERHANG = 0.45;
 const PLATE_BAND = [0.28, 0.72] as const;
 
 /** The notes down the left (309:30330) — 380 wide at 16,183. */
@@ -197,7 +205,13 @@ export function HomeWorks({
               const top = i === active;
               const headTop = below + COLUMN.y + (i - depth) * BLOCK_STEP_PCT;
               const head = clamp01((100 - headTop) / HEAD_SPAN);
-              const lit = DIMMED + (1 - DIMMED) * clamp01(1 - Math.abs(i - depth));
+              // Coming up, a block brightens as it nears the top; leaving, it
+              // holds, then dims (LEAVING_HOLD).
+              const off = i - depth;
+              const lit =
+                DIMMED +
+                (1 - DIMMED) *
+                  (off >= 0 ? clamp01(1 - off) : clamp01(1 - (-off - LEAVING_HOLD) / (1 - LEAVING_HOLD)));
               const live = shown && settled && top;
 
               return (
@@ -266,11 +280,11 @@ export function HomeWorks({
                       {/* The plate is 52% of the frame wide, but the picture
                           is cut to the plate's height plus the drift's overhang
                           and keeps its own 3:2, so it is drawn a good deal
-                          wider than the plate: 63% at most. Asking for that
+                          wider than the plate: 76% at most. Asking for that
                           is what keeps it sharp on a 2× screen. */}
                       <ParallaxImage
                         src={project.hero}
-                        sizes="63vw"
+                        sizes="76vw"
                         overhang={PLATE_OVERHANG}
                         band={PLATE_BAND}
                       />
