@@ -40,7 +40,7 @@ export function HeroArt({
   priority?: boolean;
 }) {
   const g = HERO_FRAMES[frame];
-  const { backdrop, mockup, phoneFit } = story.detail;
+  const { backdrop, mockup, phoneFit, focus } = story.detail;
   const layered = Boolean(backdrop && mockup);
 
   return (
@@ -69,6 +69,7 @@ export function HeroArt({
           sizes="(max-aspect-ratio: 2/1) 300vh, 100vw"
           quality={90}
           className={`object-cover ${phoneFit ? "max-md:scale-125 max-md:blur-2xl" : ""}`}
+          style={focus ? { objectPosition: focus } : undefined}
         />
       </div>
       {/* A wide screen shown whole on a phone, over the blurred cover above. */}

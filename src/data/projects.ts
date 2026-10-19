@@ -220,6 +220,8 @@ export type WorkDetail = {
    * given). `ratio` is its width over its height.
    */
   phoneFit?: { width: number; top?: number; x?: number; ratio: number };
+  /** Where a backdrop that is cut to its frame keeps in view (object-position). */
+  focus?: string;
 };
 
 export const workStories: WorkStory[] = [
@@ -307,7 +309,8 @@ export const workStories: WorkStory[] = [
     roles: ["Lead Designer", "Web Designer", "Brand Designer", "Graphic Designer"],
     about:
       "Klever is a modular tool that streamlines the development of decentralized finance (DeFi) applications.",
-    hero: "/assets/works/hero-klever.webp",
+    // The MacBook mockup the page's hero shows too, so the plate grows into it.
+    hero: "/assets/works/detail/klever-macbook.jpg",
     detail: {
       // Figma 251:27838.
       facets: ["Product Design", "Branding", "2025", "Fintech"],
@@ -318,12 +321,13 @@ export const workStories: WorkStory[] = [
       industries: ["Fintech", "Blockchain"],
       types: ["Visual Identity", "Mobile App", "Landing Page", "Pitchdeck"],
       tools: ["Figma", "Adobe After Effect", "Adobe Illustrator"],
-      // The backdrop, the Studio Display and its screen, flattened at Figma's placing.
-      backdrop: "/assets/works/detail/klever-bg.jpg",
-      // The display spans the middle 62% of the picture: 160% of a phone's
-      // width brings it to the screen's edges. Moved right, it starts a
-      // little in from the left and runs off the right.
-      phoneFit: { width: 160, top: 36, x: 65, ratio: 2880 / 1500 },
+      // A MacBook on a dark sofa with Klever's hero on its screen, warped in
+      // from the Studio Display shot (klever-bg.jpg) at 2× the photo.
+      backdrop: "/assets/works/detail/klever-macbook.jpg",
+      // The laptop spans 15–76% of the picture across: at 140% of a phone's
+      // width it takes most of the screen with room either side (the hero's
+      // drift enlarges it a little more), its middle on the screen's.
+      phoneFit: { width: 140, top: 40, x: 56, ratio: 2200 / 1788 },
     },
   },
   {
@@ -340,7 +344,8 @@ export const workStories: WorkStory[] = [
     ],
     about:
       "NewPay is the USDT Card for the Web3 World USDT-powered virtual/physical card for Web3\u2014spend crypto globally.",
-    hero: "/assets/works/hero-newpay.webp",
+    // The iPhone mockup the page's hero shows too, so the plate grows into it.
+    hero: "/assets/works/detail/newpay-iphone.jpg",
     detail: {
       // Figma 251:28028.
       facets: ["Product Design", "Mobile App", "2025", "Fintech"],
@@ -358,12 +363,11 @@ export const workStories: WorkStory[] = [
         "Pitchdeck",
       ],
       tools: ["Figma", "Adobe After Effect", "Adobe Illustrator", "Jitter", "CapCut PC"],
-      // The backdrop, the phone and the cards on its screen, as Figma renders them at 2×.
-      backdrop: "/assets/works/detail/newpay-bg.jpg",
-      // The phone is the middle 28% of the picture and runs off its foot: at
-      // 214% of a phone's width it takes about 60% of the screen, standing
-      // on the screen's own foot.
-      phoneFit: { width: 214, ratio: 2880 / 1500 },
+      // A hand holding an iPhone with NewPay's home screen on it, warped in
+      // from Figma's 1243×2688 screen at 2× the photo. Upright, so a wide
+      // frame keeps the phone (23–61% down) in view by its focus.
+      backdrop: "/assets/works/detail/newpay-iphone.jpg",
+      focus: "50% 25%",
     },
   },
 ];
