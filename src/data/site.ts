@@ -129,15 +129,6 @@ export const loadingWords = [
   "ship",
 ];
 
-export type HomeProject = {
-  no: string;
-  name: string;
-  hashtags: string;
-  year: string;
-  /** The project page it opens, /work/<slug>; the rest have no page yet. */
-  slug?: string;
-};
-
 /**
  * Home (Figma 283:29567, the bio and its buttons from 283:29647). The copy is
  * read straight off the frame.
@@ -162,16 +153,6 @@ export const home = {
     { label: "telegram", href: links.telegram },
     { label: "linkedin", href: links.linkedin },
   ],
-  projects: [
-    { no: "01", name: "surfcash", hashtags: "fintech, branding, mobile app", year: "2024", slug: "surfcash" },
-    { no: "02", name: "newpay", hashtags: "fintech, branding, mobile app, web design", year: "2025", slug: "newpay-finance" },
-    { no: "03", name: "Klever finance", hashtags: "fintech, logo design, web design", year: "2025", slug: "klever" },
-    { no: "04", name: "Qash", hashtags: "fintech, branding, web app", year: "2025", slug: "qash" },
-    { no: "05", name: "Echo verse", hashtags: "social media, branding, mobile app", year: "2024", slug: "echo-verse" },
-    { no: "06", name: "Bewandric", hashtags: "travel, branding, mobile app", year: "2024" },
-    { no: "07", name: "laciana", hashtags: "fashion, branding, graphic design", year: "2022" },
-    { no: "08", name: "solfeggio", hashtags: "fashion, branding, mobile app", year: "2023" },
-  ] satisfies HomeProject[],
 };
 
 /**
