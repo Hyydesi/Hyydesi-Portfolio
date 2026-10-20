@@ -12,6 +12,7 @@ import { HomeHero } from "@/components/sections/HomeHero";
 import { HomeServices } from "@/components/sections/HomeServices";
 import { HomeWorks } from "@/components/sections/HomeWorks";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
+import { ScrollTextCylinder, TextCylinder } from "@/components/TextCylinder";
 import { LoopVideo } from "@/components/LoopVideo";
 import { workStories } from "@/data/projects";
 import { about, aboutWords, experiencesIntro, services, servicesIntro } from "@/data/site";
@@ -22,19 +23,20 @@ import { about, aboutWords, experiencesIntro, services, servicesIntro } from "@/
  * The stage holds still while the scrollbar runs down a tall empty track, and
  * everything on screen is driven from how far down that track we are:
  *
- *   1. the home page goes up the way a page does, at the reader's own pace,
- *      the illustration with it
- *   2. the About copy follows the page up from below, inking in word by word,
- *      the rails typing either side of it
- *   3. the services come up over the end of it like the next page, and their
+ *   1. the home page goes up the way a page does, at the reader's own pace
+ *   2. "I was created to create" turns up on a drum in navy, a word at a
+ *      time, and rolls away over the top (TextCylinder)
+ *   3. the About copy follows it up from below, inking in word by word, the
+ *      rails typing either side of it
+ *   4. the services come up over the end of it like the next page, and their
  *      row of cards runs sideways (or is dragged along)
- *   4. scrolling on past the last card pushes the whole of the services out
+ *   5. scrolling on past the last card pushes the whole of the services out
  *      to the left, the Experiences coming in from the right beside them, and
  *      their cards run past the standing logo, as on /info
- *   5. a band of pixels climbs the window and hands it over to the "Selected
+ *   6. a band of pixels climbs the window and hands it over to the "Selected
  *      works" heading, which comes in once the band is through and then
  *      keeps its letters rolling over one at a time
- *   6. the heading goes up and the works come to rest under it, and the
+ *   7. the heading goes up and the works come to rest under it, and the
  *      column runs through the projects
  *
  * Every layer is positioned as a percentage of the same 1440×750 stage the
@@ -52,12 +54,18 @@ import { about, aboutWords, experiencesIntro, services, servicesIntro } from "@/
  */
 const LIFT_VH = 100;
 /**
- * The About copy comes up behind the page from the bottom edge, setting off
- * with it but at a calmer pace than the page's own, so it is read on the way
- * rather than scrolled past: the page runs ahead and clears, and the copy
- * arrives into the space it leaves.
+ * The line on its drum: it starts turning as the page sets off, so its first
+ * word rises under the page's foot, and has turned its last word over the top
+ * three screens of scroll later.
  */
-const ABOUT_VH = 0;
+const DRUM_FROM = 30;
+const DRUM_VH = 300;
+/**
+ * The About copy comes up from the bottom edge as the drum's last word rolls
+ * away, at a calmer pace than a page's own, so it is read on the way rather
+ * than scrolled past. Everything after it counts from here.
+ */
+const ABOUT_VH = DRUM_FROM + DRUM_VH - 40;
 /**
  * How long the copy would take to cross the frame, from its top at the bottom
  * edge to its foot over the top. The wipe takes the screen before it gets
@@ -69,7 +77,7 @@ const COPY_VH = 320;
  * to be inked, a screen's height over a screen of scroll — the copy climbs
  * more slowly, so the panel only catches its foot as it reaches the top.
  */
-const SVC_FROM = 215;
+const SVC_FROM = ABOUT_VH + 215;
 const SVC_VH = 100;
 /**
  * After a beat on the first card, the row runs sideways a slot at a time,
@@ -125,12 +133,13 @@ const TRACK_VH = SCROLL_VH + 100;
 const span = (from: number, to: number) => [from / SCROLL_VH, to / SCROLL_VH] as const;
 
 const LIFT = span(0, LIFT_VH);
+const DRUM = span(DRUM_FROM, DRUM_FROM + DRUM_VH);
 const TEXT_RISE = span(ABOUT_VH, ABOUT_VH + COPY_VH);
 /**
  * The rails come in once the page's left column has gone from under the left
  * one and its right column from under the right.
  */
-const RAILS_IN = span(80, 120);
+const RAILS_IN = span(ABOUT_VH + 80, ABOUT_VH + 120);
 /**
  * The band under the nav comes up as the page starts under it — the bio sits
  * just below the nav at rest, and would otherwise be washed out the moment
@@ -165,6 +174,9 @@ const RAIL_WIDTH = 13.194; // 190 wide
  */
 const RISE_MS = 900;
 const RISE_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+/** The line the drum carries, a phrase to a face. */
+const CREATED = ["I was", "created", "to", "create"];
+
 const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
 /** Progress through `[a, b]`, clamped flat outside it. */
 const at = (p: number, [a, b]: readonly [number, number]) => clamp01((p - a) / (b - a));
@@ -240,6 +252,15 @@ export function HomeNarrative() {
           <div className="lg:absolute lg:inset-0">
             <HomeHero lift={at(p, LIFT)} />
           </div>
+
+          {/* The line on its drum, between the page and the About act, in the
+              middle of the frame. */}
+          <TextCylinder
+            words={CREATED}
+            progress={at(p, DRUM)}
+            className="absolute inset-0 hidden font-display text-[7vw] leading-none text-navy uppercase lg:flex"
+            style={{ visibility: at(p, DRUM) <= 0 || at(p, DRUM) >= 1 ? "hidden" : undefined }}
+          />
 
           {/* The About act, gone from under the wipe once it has passed. Only
               copy and rails, nothing to press, so clicks go through to Home
@@ -549,6 +570,14 @@ function Rail({
 function FlowFallback() {
   return (
     <div className="px-4 py-20 lg:hidden">
+      {/* The line on its drum, turned by the scroll through its own stretch. */}
+      <div className="-mx-4 -mt-20 mb-10">
+        <ScrollTextCylinder
+          words={CREATED}
+          className="font-display text-[8vw] leading-none text-navy uppercase"
+        />
+      </div>
+
       <div className="font-display normal-case text-[24px] leading-[1.18] text-strong [&>p+p]:mt-[1.18em]">
         {about.map((paragraph) => (
           <p key={paragraph}>
