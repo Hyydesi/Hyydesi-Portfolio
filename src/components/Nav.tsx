@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { compactNavLinks, navRole, site } from "@/data/site";
 import { AudioLines } from "./AudioLines";
@@ -176,6 +177,9 @@ const HOME = { label: "home", href: "/", ready: true };
 
 export function MobileBar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const hidden = useHiddenWhileScrollingDown();
+  const pathname = usePathname();
+  const current = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <div
@@ -186,36 +190,68 @@ export function MobileBar({ onOpenMenu }: { onOpenMenu: () => void }) {
         transition: "translate 500ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
-      <div
-        className="flex items-center gap-5 rounded-full bg-ink py-3 pr-3 pl-5 font-sans text-[14px] leading-none font-semibold tracking-[0.28px] whitespace-nowrap text-white uppercase shadow-[0_8px_24px_rgb(0_0_0/0.18)] ring-1 ring-white/10"
-        style={{ pointerEvents: hidden ? "none" : "auto" }}
-      >
-        {/* Home leads the row here, within the thumb's reach. */}
-        <nav className="flex items-center gap-5">
+      <div className="flex items-center gap-2" style={{ pointerEvents: hidden ? "none" : "auto" }}>
+        {/* After React Bits' Pill Nav: the bar a black pill holding a pill
+            for each destination; the page you are on, and the one under the
+            pointer, fill white from below as its name rolls up. */}
+        <nav className="flex items-center gap-[3px] rounded-full bg-ink p-1 font-sans text-[12px] leading-none font-medium whitespace-nowrap text-white shadow-[0_8px_24px_rgb(0_0_0/0.18)] ring-1 ring-white/10">
+          {/* Home leads the row here, within the thumb's reach. */}
           {[HOME, ...compactNavLinks].map((link) => (
-            <NavItem
-              key={link.label}
-              label={link.label}
-              href={link.href}
-              ready={link.ready}
-            />
+            <PillLink key={link.label} label={link.label} href={link.href} on={current(link.href)} />
           ))}
         </nav>
+        {/* The menu, a circle of its own beside the pill, as tall as it, its
+            mark a four-pointed star that turns a little under the pointer.
+            The menu opens out of the star. */}
         <button
           type="button"
           onClick={onOpenMenu}
           aria-label="Open menu"
           data-sound-quiet
-          className="grid size-8 place-items-center rounded-full bg-white/10"
+          className="group/star grid size-10 place-items-center rounded-full bg-ink text-white shadow-[0_8px_24px_rgb(0_0_0/0.18)] ring-1 ring-white/10"
         >
-          {/* Two bars: the menu. The menu opens out of this mark. */}
-          <span data-menu-origin className="flex w-4 flex-col gap-[5px]">
-            <span className="block h-[2px] rounded-full bg-white" />
-            <span className="block h-[2px] rounded-full bg-white" />
+          <span
+            data-menu-origin
+            className="block size-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/star:rotate-45"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="block size-full">
+              <path d="M12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0Z" />
+            </svg>
           </span>
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * One destination in the pill: a pill of its own. On it, or under the
+ * pointer, a white circle swells up from below it while the name rolls up
+ * and out and comes back in ink from beneath.
+ */
+function PillLink({ label, href, on }: { label: string; href: string; on: boolean }) {
+  const roll = "translate-y-[calc(16px+0.7em)]";
+  return (
+    <Link
+      href={href}
+      aria-current={on ? "page" : undefined}
+      data-on={on ? "" : undefined}
+      className="group/pill relative isolate inline-flex h-8 items-center justify-center overflow-hidden rounded-full px-3 capitalize [background:linear-gradient(180deg,#2e2e2e,#1c1c1c)] [box-shadow:inset_0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.12)]"
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute top-full left-1/2 -z-10 -mt-[100%] -ml-[100%] size-[200%] scale-0 rounded-full bg-white transition-transform duration-[360ms] ease-[cubic-bezier(0.4,0,0.2,1)] group-hover/pill:scale-100 group-hover/pill:duration-[550ms] group-hover/pill:ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[on]/pill:scale-100 motion-reduce:transition-none"
+      />
+      <span className="transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/pill:-translate-y-[calc(16px+0.7em)] group-hover/pill:duration-500 group-data-[on]/pill:-translate-y-[calc(16px+0.7em)] motion-reduce:transition-none">
+        {label}
+      </span>
+      <span
+        aria-hidden
+        className={`absolute inset-0 inline-flex items-center justify-center text-ink transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${roll} group-hover/pill:translate-y-0 group-hover/pill:duration-500 group-data-[on]/pill:translate-y-0 motion-reduce:transition-none`}
+      >
+        {label}
+      </span>
+    </Link>
   );
 }
 
