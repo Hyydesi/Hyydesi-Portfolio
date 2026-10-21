@@ -20,9 +20,10 @@ const FADE_OUT_S = 0.6;
 
 /**
  * The background music, on the same switch as the UI sounds (soundStore): the
- * nav's audio-lines toggle starts and stops it. Browsers hold audio until the
- * reader's first press, so it begins on that, unless they muted on an earlier
- * visit; it rests while the tab is out of sight.
+ * nav's audio-lines toggle starts and stops it. It tries to start as the page
+ * opens, which a browser allows on a site the reader often plays sound on;
+ * otherwise it holds until the reader's first press — a click, a tap or a key,
+ * not a scroll — and begins on that. It rests while the tab is out of sight.
  *
  * The level is a Web Audio gain rather than the element's volume, which iOS
  * ignores — there, the element alone would play at full.
@@ -36,7 +37,18 @@ export function BackgroundMusic() {
     let gain: GainNode | null = null;
     let pauseTimer = 0;
 
-    /** Built on the first press, which is what lets it sound. */
+    /**
+     * The events a browser counts as the reader pressing, which let a page
+     * sound: on a touch screen that is the end of the tap, not its start.
+     */
+    const PRESSES = ["pointerdown", "pointerup", "touchend", "keydown"] as const;
+    const listen = (on: boolean) =>
+      PRESSES.forEach((type) =>
+        on
+          ? document.addEventListener(type, onPress, true)
+          : document.removeEventListener(type, onPress, true),
+      );
+
     const wire = () => {
       if (ctx) return;
       ctx = new AudioContext();
@@ -58,7 +70,13 @@ export function BackgroundMusic() {
       if (!ctx) return;
       window.clearTimeout(pauseTimer);
       ctx.resume().catch(() => {});
-      audio.play().catch(() => {});
+      audio
+        .play()
+        .then(() => {
+          // Sounding at last: no need to wait on presses any more.
+          if (ctx?.state === "running") listen(false);
+        })
+        .catch(() => {});
       fadeTo(LEVEL, FADE_IN_S);
     };
 
@@ -74,22 +92,21 @@ export function BackgroundMusic() {
       else start();
     };
 
-    const onFirstPress = (e: Event) => {
-      if (!e.isTrusted) return;
-      document.removeEventListener("pointerdown", onFirstPress, true);
-      document.removeEventListener("keydown", onFirstPress, true);
-      wire();
-      if (!isMuted()) start();
-    };
+    // Every press tries again until the music is playing: the first one may
+    // not have been enough (a tap's start, a press the browser didn't count).
+    function onPress(e: Event) {
+      if (!e.isTrusted || isMuted() || document.hidden) return;
+      start();
+    }
 
-    document.addEventListener("pointerdown", onFirstPress, true);
-    document.addEventListener("keydown", onFirstPress, true);
+    wire();
+    listen(true);
+    if (!isMuted()) start();
     document.addEventListener("visibilitychange", sync);
     const offMuted = onMuted(sync);
 
     return () => {
-      document.removeEventListener("pointerdown", onFirstPress, true);
-      document.removeEventListener("keydown", onFirstPress, true);
+      listen(false);
       document.removeEventListener("visibilitychange", sync);
       offMuted();
       window.clearTimeout(pauseTimer);
