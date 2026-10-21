@@ -37,7 +37,6 @@ export function Nav({
   tuckOnScroll?: boolean;
 }) {
   const tucked = useScrolledPast(tuckOnScroll);
-  const flat = useScrolledPast(useIsPhone());
   const tuck = tucked ? "pointer-events-none opacity-0" : "";
   // The press itself is handled by UiSounds, which owns the sounds.
   const muted = useSyncExternalStore(onMuted, isMuted, () => false);
@@ -57,7 +56,7 @@ export function Nav({
             ground, so the line doesn't sit on the text scrolling under it. */}
         <span
           aria-hidden
-          data-shown={flat ? "" : undefined}
+          data-shown=""
           className="nav-strip md:hidden"
         />
         <div className="flex flex-wrap items-start gap-x-16 gap-y-6 xl:flex-nowrap xl:gap-x-[200px]">
@@ -65,30 +64,19 @@ export function Nav({
             <Link
               href="/"
               aria-label={`${site.name} — home`}
-              className="pointer-events-auto flex shrink-0 items-start"
-              style={{
-                gap: flat ? 6 : 3,
-                transition: `gap ${MARK_MS}ms ${MARK_EASE}`,
-              }}
+              className="pointer-events-auto flex shrink-0 items-start gap-[3px] max-md:gap-[6px]"
             >
-              <MarkWord
-                src="/assets/mark-hyydesi-vertical-dark.svg"
-                width={11.016}
-                height={94.08}
-                flat={flat}
-              />
-              <MarkWord
-                src="/assets/mark-phan-vertical-dark.svg"
-                width={10.516}
-                height={59.695}
-                flat={flat}
-              />
+              <MarkWord src="/assets/mark-hyydesi-vertical-dark.svg" width={11.016} height={94.08} />
+              <MarkWord src="/assets/mark-phan-vertical-dark.svg" width={10.516} height={59.695} />
             </Link>
 
             {/* "Working Globally" is set smaller than the rest of the row, so it
-              sits 3px high; this puts its baseline on the others'. */}
+              sits 3px high; this puts its baseline on the others'. On a wide
+              window it stands on the Home page's main column, 262 of 1440 —
+              a share of the bar, as the hero places it — rather than at the
+              end of the logo's group. */}
             <LocalTimeBadge
-              className={`hidden shrink-0 pt-[3px] transition-opacity duration-300 sm:flex ${tuck}`}
+              className={`hidden shrink-0 pt-[3px] transition-opacity duration-300 sm:flex lg:absolute lg:top-4 lg:left-[18.194%] ${tuck}`}
             />
           </div>
 
@@ -326,68 +314,26 @@ function NavItem({
   );
 }
 
-const MARK_MS = 500;
-const MARK_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-
 /**
- * One word of the wordmark, drawn standing (it reads bottom to top). Laid
- * `flat`, its box swaps its width and height and the word turns a quarter
- * back to upright inside it, so the pair settle onto one line as they turn.
+ * One word of the wordmark, drawn standing (it reads bottom to top). On a
+ * phone it lies flat from the first paint: its box swaps its width and height
+ * and the word turns a quarter back to upright inside it, so the pair sit on
+ * one line (`.mark-word` in globals.css — CSS, so it never shows standing
+ * first).
  */
-function MarkWord({
-  src,
-  width,
-  height,
-  flat,
-}: {
-  src: string;
-  width: number;
-  height: number;
-  flat: boolean;
-}) {
-  const ease = `${MARK_MS}ms ${MARK_EASE}`;
+function MarkWord({ src, width, height }: { src: string; width: number; height: number }) {
   return (
     <span
-      className="relative block shrink-0"
-      style={{
-        width: flat ? height : width,
-        height: flat ? width : height,
-        transition: `width ${ease}, height ${ease}`,
-      }}
+      className="mark-word relative block shrink-0"
+      style={{ ["--mw" as string]: `${width}px`, ["--mh" as string]: `${height}px` }}
     >
       <span
         className="absolute top-1/2 left-1/2 block"
-        style={{
-          width,
-          height,
-          translate: "-50% -50%",
-          rotate: flat ? "90deg" : "0deg",
-          transition: `rotate ${ease}`,
-        }}
+        style={{ width, height, translate: "-50% -50%" }}
       >
-        <Image
-          src={src}
-          alt=""
-          fill
-          sizes="12px"
-          priority
-          className="max-w-none"
-        />
+        <Image src={src} alt="" fill sizes="12px" priority className="max-w-none" />
       </span>
     </span>
-  );
-}
-
-/** Whether the window is phone-sized (narrower than `md`). */
-function useIsPhone() {
-  return useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia("(max-width: 767px)");
-      query.addEventListener("change", onChange);
-      return () => query.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia("(max-width: 767px)").matches,
-    () => false,
   );
 }
 

@@ -140,6 +140,12 @@ body {
   animation-delay: calc(var(--enter, 0ms) + var(--mask-at, 0ms));
 }
 
+/* The same mask for something that draws past its own box once it is in —
+   the Home wordmark's hover frame — so its end state leaves room round it. */
+[data-typing] .enter-mask.enter-spill {
+  animation-name: rail-mask-spill;
+}
+
 [data-typing] .enter-rise {
   animation: plate-rise 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(var(--enter, 0ms) + var(--mask-at, 0ms));
@@ -299,6 +305,21 @@ html[data-intro-seen] [data-loading-screen] {
    wordmark's 11px line with the bar's 16px above and below, a hairline under
    it. It drops in with the wordmark lying down, and stays away where the nav
    has gone white, whose ground is the footer's or the Universe's own. */
+/* The nav's wordmark (MarkWord): standing, and lying flat on a phone. */
+.mark-word {
+  width: var(--mw);
+  height: var(--mh);
+}
+@media (max-width: 767px) {
+  .mark-word {
+    width: var(--mh);
+    height: var(--mw);
+  }
+  .mark-word > span {
+    rotate: 90deg;
+  }
+}
+
 .nav-strip {
   position: absolute;
   inset: 0 0 auto;
@@ -396,6 +417,14 @@ html[data-intro-seen] [data-loading-screen] {
     clip-path: inset(0 0 0 0);
   }
 }
+@keyframes rail-mask-spill {
+  from {
+    clip-path: inset(100% -60px -60px -60px);
+  }
+  to {
+    clip-path: inset(-60px);
+  }
+}
 @keyframes rail-rise {
   from {
     transform: translateY(40%);
@@ -418,6 +447,78 @@ html[data-intro-seen] [data-loading-screen] {
 [data-reveal="ink"][data-armed] > span[data-inked] {
   color: inherit;
   filter: blur(0);
+}
+
+/* GhostType: the caret, the Tab key after a suggestion, and the sweep through
+   an accepted one — all in the accent, all laid over the text so it never
+   reflows. */
+.ghost-caret {
+  position: absolute;
+  top: 0.12em;
+  bottom: 0.08em;
+  right: -0.08em;
+  width: 0.07em;
+  min-width: 2px;
+  background: var(--color-navy);
+}
+.ghost-caret-blink {
+  animation: ghost-blink 1s steps(1) infinite;
+}
+@keyframes ghost-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.ghost-hint {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 0.4em);
+  translate: 0 -50%;
+  padding: 0.18em 0.45em;
+  border: 1px solid var(--color-rule);
+  border-radius: 0.35em;
+  background: white;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: max(0.36em, 10px);
+  line-height: 1;
+  white-space: nowrap;
+  /* Not the paragraph's first-line indent, which it would otherwise inherit. */
+  text-indent: 0;
+  transition:
+    scale 120ms ease-out,
+    background-color 120ms ease-out,
+    color 120ms ease-out,
+    opacity 400ms ease 250ms;
+}
+.ghost-hint-pressed {
+  scale: 0.88;
+  background: var(--color-navy);
+  border-color: var(--color-navy);
+  color: white;
+  opacity: 0;
+}
+.ghost-swept {
+  animation: ghost-sweep 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ghost-sweep {
+  0% {
+    color: var(--color-navy);
+    opacity: 0.38;
+  }
+  30% {
+    color: var(--color-navy);
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ghost-swept,
+  .ghost-caret-blink {
+    animation: none;
+  }
 }
 
 /* The screensaver (IdleScreen) fades up out of the page and back into it. */

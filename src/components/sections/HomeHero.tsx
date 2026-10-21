@@ -3,7 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { memo, useEffect, useState } from "react";
+import { GhostType } from "@/components/GhostType";
 import { TypeOn } from "@/components/TypeOn";
+import { WordmarkTech } from "@/components/WordmarkTech";
 import { useIntroSettled } from "@/components/useIntroSettled";
 import { home, site } from "@/data/site";
 
@@ -26,7 +28,8 @@ import { home, site } from "@/data/site";
  * lower than Figma draws them: a tall window leaves room under the page
  * rather than stretching it apart, and a short one keeps the name whole.
  *
- * Below `lg` it stacks in flow and nothing moves.
+ * Below `lg` it stacks in flow and nothing moves, the name in navy leading
+ * the page, under the nav.
  */
 
 /**
@@ -53,11 +56,11 @@ export function HomeHero({ lift = 0 }: { lift?: number }) {
     <section
       id="home"
       data-typing={enter === null ? undefined : ""}
-      className="relative flex w-full flex-col gap-12 px-4 pt-[150px] pb-16 lg:block lg:h-screen lg:overflow-hidden lg:p-0 lg:[container-type:inline-size]"
+      className="relative flex w-full flex-col gap-12 px-4 pt-[150px] pb-16 max-md:pt-[64px] lg:block lg:h-screen lg:overflow-hidden lg:p-0 lg:[container-type:inline-size]"
       style={{ ["--enter" as string]: `${enter ?? 0}ms` }}
     >
       <div className="max-lg:contents lg:absolute lg:inset-0" style={{ transform: climb }}>
-        <Copy />
+        <Copy enter={enter} />
       </div>
     </section>
   );
@@ -79,10 +82,17 @@ function useEnter() {
 }
 
 /**
- * The page. Memoised: the lift re-renders the hero on every scroll frame, and
- * this is a thousand characters of spans that never change.
+ * The bio's opening sentence is typed; the rest is what Ghost Type offers and
+ * accepts after it.
  */
-const Copy = memo(function Copy() {
+const BIO_CUT = home.bio.indexOf(". ") + 1;
+
+/**
+ * The page. Memoised: the lift re-renders the hero on every scroll frame, and
+ * this is a thousand characters of spans that never change. `enter` changes
+ * once, when the page is clear.
+ */
+const Copy = memo(function Copy({ enter }: { enter: number | null }) {
   return (
     <>
       {/* Left (Figma 467:27663, at 16,154 and 166 wide): services and tools,
@@ -120,7 +130,7 @@ const Copy = memo(function Copy() {
       </div>
 
       {/* The portrait (Figma 468:27769): 207 × 283 at 1216,126, its right edge
-          on the calls'. On a phone it leads the page. */}
+          on the calls'. On a phone it comes under the name. */}
       <div
         className={`enter-mask relative aspect-[207/283] w-[140px] overflow-hidden max-lg:order-1 lg:absolute lg:top-[8.75cqw] lg:left-[84.444%] lg:w-[14.375cqw]`}
         style={{ ["--mask-at" as string]: "350ms" }}
@@ -149,7 +159,12 @@ const Copy = memo(function Copy() {
           </span>
         </p>
         <p className="font-text text-[24px] leading-[1.375] font-normal text-strong indent-[78px] lg:text-[2.222cqw] lg:leading-[3.056cqw] lg:indent-[6.667cqw]">
-          <TypeOn text={home.bio} at={200} step={9} />
+          {/* Written like an editor taking an AI completion (GhostType). */}
+          <GhostType
+            text={home.bio.slice(0, BIO_CUT)}
+            completion={home.bio.slice(BIO_CUT)}
+            startAt={enter === null ? null : enter + 200}
+          />
         </p>
       </div>
 
@@ -194,13 +209,17 @@ const Copy = memo(function Copy() {
       </div>
 
       {/* The name (Figma 467:27666): 1160.6 × 180.2 at 262,542, its foot 28
-          above the frame's. */}
+          above the frame's. On a phone it heads the page instead. */}
       <div
-        className={`enter-mask relative aspect-[1160.6/180.152] w-full max-lg:order-4 lg:absolute lg:bottom-[max(1.934cqw,calc(100%-50.149cqw))] lg:w-[80.597%] ${MAIN_LEFT}`}
+        className={`enter-mask enter-spill relative aspect-[1160.6/180.152] w-full max-lg:order-0 lg:absolute lg:bottom-[max(1.934cqw,calc(100%-50.149cqw))] lg:w-[80.597%] ${MAIN_LEFT}`}
         style={{ ["--mask-at" as string]: "500ms" }}
       >
         <div className="enter-rise absolute inset-0">
-          <Image src="/assets/home-wordmark.svg" alt={site.name} fill priority className="max-w-none" />
+          {/* Live under the cursor, letter by letter (WordmarkTech); the
+              picture is what shows until it has drawn. */}
+          <WordmarkTech>
+            <Image src="/assets/home-wordmark.svg" alt={site.name} fill priority className="max-w-none" />
+          </WordmarkTech>
         </div>
       </div>
     </>
