@@ -4,6 +4,7 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal, riseAfterHeading } from "@/components/BlockReveal";
 import { LoopVideo } from "@/components/LoopVideo";
 import { RollingText } from "@/components/RollingText";
+import { anton } from "@/components/anton";
 import { type Service, services, servicesIntro } from "@/data/site";
 
 /**
@@ -165,8 +166,8 @@ const CARD_STAGGER_MS = 90;
 
 /**
  * One discipline (Figma 371:79693): the 16:9 picture, and 16 under it the
- * caption, 12 in — what it covers, its name, and its number. It comes in after
- * the heading, a beat behind the card before it.
+ * caption (ServiceCaption). It comes in after the heading, a beat behind the
+ * card before it.
  */
 function Card({
   service,
@@ -188,7 +189,14 @@ function Card({
         ...riseAfterHeading(shown, BLOCK_MS + BLOCK_STAGGER_MS + index * CARD_STAGGER_MS),
       }}
     >
-      <div className="flex flex-col gap-[1.111cqw]" style={shift ? { transform: shift } : undefined}>
+      {/* Measured against the card from here in, so the caption keeps Figma's
+          proportions to the picture however wide the window lets the card be:
+          950 across is 100cqw. (The 16 under the picture is the caption's
+          own padding: a gap here would be measured against the page.) */}
+      <div
+        className="flex flex-col [container-type:inline-size]"
+        style={shift ? { transform: shift } : undefined}
+      >
         <div className="relative aspect-[950/534.375] w-full overflow-hidden bg-white">
           {service.video ? (
             <LoopVideo
@@ -198,18 +206,58 @@ function Card({
             />
           ) : null}
         </div>
-        <div className="flex items-start justify-between px-[0.833cqw] font-mono leading-[normal] font-medium">
-          <ul className="flex w-[17.361cqw] flex-col gap-[0.556cqw] text-[0.972cqw] whitespace-nowrap text-muted">
-            {service.items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-          <p className="w-[22.222cqw] text-[1.389cqw] text-strong">{service.title}</p>
-          <p className="text-[1.389cqw] whitespace-nowrap text-muted">
-            {String(index + 1).padStart(2, "0")}
-          </p>
-        </div>
+        <ServiceCaption service={service} index={index} />
       </div>
+    </div>
+  );
+}
+
+/**
+ * A discipline's caption (Figma 363:79015), 12 in: its number on the left in
+ * JetBrains Mono 20, its name from 202 in Anton caps — 44 rather than Figma's
+ * 32, on a line as tall as itself with the number centred on it — and what it
+ * covers flush right down the other side in Mono 14, 4 apart — in `cqw` of
+ * the card, 950 wide in Figma. `compact` sets it for a phone: the name on the
+ * left with the number in the right-hand corner, and the list under the name.
+ */
+export function ServiceCaption({
+  service,
+  index,
+  compact = false,
+}: {
+  service: Service;
+  index: number;
+  compact?: boolean;
+}) {
+  const number = String(index + 1).padStart(2, "0");
+  if (compact) {
+    return (
+      <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 leading-[normal]">
+        <p className={`${anton.className} text-[26px] leading-none text-strong uppercase`}>
+          {service.title}
+        </p>
+        <p className="font-mono text-[16px] font-medium text-muted">{number}</p>
+        <ul className="flex flex-col gap-1 font-mono text-[13px] font-medium text-muted">
+          {service.items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return (
+    <div className="grid grid-cols-[20cqw_1fr_auto] items-start px-[1.263cqw] pt-[1.684cqw] leading-[normal]">
+      <p className="font-mono text-[2.105cqw] leading-[4.632cqw] font-medium whitespace-nowrap text-muted">
+        {number}
+      </p>
+      <p className={`${anton.className} pr-[1.684cqw] text-[4.632cqw] leading-none text-strong uppercase`}>
+        {service.title}
+      </p>
+      <ul className="flex flex-col items-end gap-[0.421cqw] font-mono text-[1.474cqw] font-medium whitespace-nowrap text-muted">
+        {service.items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
     </div>
   );
 }

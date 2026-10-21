@@ -9,10 +9,11 @@ import { RollingText } from "@/components/RollingText";
 import { ScrollRevealText } from "@/components/ScrollRevealText";
 import { TypedLines } from "@/components/TypedLines";
 import { HomeHero } from "@/components/sections/HomeHero";
-import { HomeServices } from "@/components/sections/HomeServices";
+import { HomeServices, ServiceCaption } from "@/components/sections/HomeServices";
 import { HomeWorks } from "@/components/sections/HomeWorks";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
 import { ScrollTextCylinder, TextCylinder } from "@/components/TextCylinder";
+import { anton } from "@/components/anton";
 import { LoopVideo } from "@/components/LoopVideo";
 import { workStories } from "@/data/projects";
 import { about, aboutWords, experiencesIntro, services, servicesIntro } from "@/data/site";
@@ -258,7 +259,7 @@ export function HomeNarrative() {
           <TextCylinder
             words={CREATED}
             progress={at(p, DRUM)}
-            className="absolute inset-0 hidden font-display text-[7vw] leading-none text-navy uppercase lg:flex"
+            className={`absolute inset-0 hidden ${anton.className} text-[7vw] leading-none text-navy uppercase lg:flex`}
             style={{ visibility: at(p, DRUM) <= 0 || at(p, DRUM) >= 1 ? "hidden" : undefined }}
           />
 
@@ -574,7 +575,7 @@ function FlowFallback() {
       <div className="-mx-4 -mt-20 mb-10">
         <ScrollTextCylinder
           words={CREATED}
-          className="font-display text-[8vw] leading-none text-navy uppercase"
+          className={`${anton.className} text-[13vw] leading-none text-navy uppercase`}
         />
       </div>
 
@@ -612,13 +613,9 @@ function FlowFallback() {
                   <LoopVideo src={service.video} small={service.videoSmall} className="size-full object-cover" />
                 ) : null}
               </div>
-              <div className="mt-3 flex items-start justify-between font-mono text-[18px] font-medium text-strong">
-                <p>{service.title}</p>
-                <p className="text-muted">{String(i + 1).padStart(2, "0")}</p>
+              <div className="mt-4">
+                <ServiceCaption service={service} index={i} compact />
               </div>
-              <p className="mt-2 font-mono text-[13px] leading-[1.6] font-medium text-muted">
-                {service.items.join(" · ")}
-              </p>
             </li>
           ))}
         </ul>
