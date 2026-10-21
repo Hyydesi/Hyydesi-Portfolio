@@ -13,6 +13,7 @@ import { MobileBar, Nav } from "./Nav";
 import { PageTransition } from "./PageTransition";
 import { ScrollRail } from "./ScrollRail";
 import { SlideLayer } from "./SlideLayer";
+import { Tracker } from "./Tracker";
 import { UiSounds } from "./UiSounds";
 
 /**
@@ -35,6 +36,14 @@ export function SiteChrome() {
   const onProject = path.startsWith("/work/") && !onService;
   // /info (Figma 285:30122) draws its own header: the name and a row of links.
   const onInfo = path === "/info";
+  // Inside the dashboard's page previews: no screensaver, music or UI sounds.
+  const [embedded, setEmbedded] = useState(false);
+  useEffect(() => {
+    setEmbedded(window.self !== window.top);
+  }, []);
+
+  // The dashboard is a tool, not a page of the portfolio.
+  if (path.startsWith("/dashboard")) return null;
 
   return (
     <>
@@ -53,10 +62,11 @@ export function SiteChrome() {
       <PageTransition />
       <GrowLayer />
       <SlideLayer />
-      <IdleScreen />
+      {embedded ? null : <IdleScreen />}
       <ScrollRail />
-      <UiSounds />
-      <BackgroundMusic />
+      {embedded ? null : <UiSounds />}
+      {embedded ? null : <BackgroundMusic />}
+      <Tracker />
     </>
   );
 }
