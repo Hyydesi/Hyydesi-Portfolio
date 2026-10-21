@@ -180,7 +180,9 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
               </h2>
             ) : null}
           </div>
-          <p className="font-text leading-[1.5] text-strong" style={{ fontSize: READ }}>
+          {/* As wide as the role under it, 663 on the 1440 frame — about the
+              headline's own width, so the read keeps a comfortable measure. */}
+          <p className="font-text leading-[1.5] text-strong lg:max-w-[46.042cqw]" style={{ fontSize: READ }}>
             {detail.body}
           </p>
           {detail.role ? (
