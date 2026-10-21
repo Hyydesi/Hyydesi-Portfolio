@@ -108,14 +108,14 @@ export function InfoAbout() {
         }}
       />
 
-      {/* Figma 383:27140: 200×41 at 12, 577, under the index. On a window
-          shorter than the frame that would crowd the lettering along the
-          foot (9.444cqw tall), so it rises to keep 5.556cqw clear above that
-          box — the button itself is 2.847cqw — and never past 25cqw, just
-          under the index. Below `lg` it belongs to About (AboutPanel). */}
+      {/* Figma 383:27140: 200×41 at 12, under the index — set down on the
+          lettering along the foot (9.444cqw tall), 0.556cqw clear of its box,
+          the button itself 2.847cqw, so it stands right over ABOUT at any
+          window height; never higher than 25cqw, just under the index. Below
+          `lg` it belongs to About (AboutPanel). */}
       <ResumeButton
         at={FOOT_AT}
-        className="max-lg:hidden lg:absolute lg:top-[clamp(25cqw,calc(100vh_-_17.847cqw),40.069cqw)] lg:left-[0.833%]"
+        className="max-lg:hidden lg:absolute lg:top-[max(25cqw,calc(100vh_-_12.847cqw))] lg:left-[0.833%]"
       />
 
       {/* The strip down the right edge, 24 wide, the name running down it on

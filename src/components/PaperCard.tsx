@@ -10,6 +10,11 @@ import { type ReactNode, useEffect, useRef } from "react";
  * along by it. Let go, it is drawn back flat, and once it lies exactly where
  * the card was the card itself is shown again.
  *
+ * Left alone, while it is on screen, it doesn't lie quite still: a light
+ * breeze (IDLE_BREEZE) keeps the sheet stirring, its free edge lifting and
+ * settling a little, the way a pinned print moves in a room with a window
+ * open. Off screen it lies flat and the card is shown, so nothing runs.
+ *
  * The sheet is printed with the card: on the way in its contents are painted
  * to a canvas off what is on screen — backgrounds, pictures, hairlines and each
  * character where the browser set it — so it is the same card, not a copy of
@@ -18,8 +23,9 @@ import { type ReactNode, useEffect, useRef } from "react";
  *
  * The card's contents are `children`, laid in a box filling the wrapper, which
  * carries the size and the place (`className`). The sheet waits while
- * anything inside is still clipped — a reveal under way — and doesn't play at
- * all for touch or for someone who has asked for less movement.
+ * anything inside is still clipped — a reveal under way. Touch gets the
+ * breeze but not the hover; someone who has asked for less movement gets
+ * neither.
  */
 
 /** Particles across and down; 15 × 18 cells keep the portrait card's 364:435. */
@@ -45,6 +51,13 @@ const HOME_LET_GO = 0.07;
 const REACH = 0.5;
 const LIFT = 0.55;
 const SWEEP = 0.3;
+/**
+ * The breeze while it is left alone, as a share of a hover's wind, and how
+ * much looser it lets the paper hang than a sheet being drawn back flat:
+ * enough to flutter, not so much it ever seems to be hovered.
+ */
+const IDLE_BREEZE = 0.55;
+const IDLE_LOOSE = 1.7;
 
 export function PaperCard({ className, children }: { className?: string; children: ReactNode }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -56,8 +69,8 @@ export function PaperCard({ className, children }: { className?: string; childre
     const face = faceRef.current;
     const canvas = canvasRef.current;
     if (!wrap || !face || !canvas) return;
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
     const gl = (canvas.getContext("webgl2", { antialias: true, premultipliedAlpha: true }) ??
       canvas.getContext("webgl", { antialias: true, premultipliedAlpha: true })) as
@@ -69,9 +82,12 @@ export function PaperCard({ className, children }: { className?: string; childre
     if (!sheet) return;
 
     let hovered = false;
+    let inView = false;
     let active = false;
     let frame = 0;
     let wind = 0;
+    let breeze = 0;
+    let retry = 0;
     let letGoAt = 0;
     let lastT = 0;
     let acc = 0;
@@ -88,7 +104,13 @@ export function PaperCard({ className, children }: { className?: string; childre
     };
 
     const activate = () => {
-      if (active || !ready()) return;
+      if (active) return;
+      if (!ready()) {
+        // Still arriving: try again shortly, as long as there's reason to.
+        window.clearTimeout(retry);
+        if (inView || hovered) retry = window.setTimeout(activate, 250);
+        return;
+      }
       const box = face.getBoundingClientRect();
       if (!box.width || !box.height) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -103,6 +125,7 @@ export function PaperCard({ className, children }: { className?: string; childre
       sheet.layout(box.width, box.height, view, { x: box.width * SPILL_X, y: box.height * SPILL_TOP });
       active = true;
       wind = 0;
+      breeze = 0;
       lastT = 0;
       acc = 0;
       sweep.lastX = mouse.x;
@@ -128,19 +151,28 @@ export function PaperCard({ className, children }: { className?: string; childre
       lastT = now;
       while (acc >= STEP_MS) {
         wind += ((hovered ? 1 : 0) - wind) * (hovered ? 0.05 : 0.08);
+        breeze += ((inView ? IDLE_BREEZE : 0) - breeze) * 0.02;
         // The cursor's own travel, smoothed, is what sweeps the paper along.
         sweep.x = sweep.x * 0.8 + (mouse.x - sweep.lastX) * 0.2;
         sweep.y = sweep.y * 0.8 + (mouse.y - sweep.lastY) * 0.2;
         sweep.lastX = mouse.x;
         sweep.lastY = mouse.y;
-        sheet.simulate(t, wind, mouse, sweep);
+        sheet.simulate(t, wind, breeze, mouse, sweep);
         acc -= STEP_MS;
       }
       sheet.draw();
       // Only hide the card once the sheet has been drawn over it.
       face.style.visibility = "hidden";
-      if (!hovered && wind < 0.01 && (sheet.settled() || now - letGoAt > 3000)) deactivate();
+      if (!hovered && !inView && wind < 0.01 && (sheet.settled() || now - letGoAt > 3000)) deactivate();
     };
+
+    // The breeze runs only while the card is on screen.
+    const seen = new IntersectionObserver(([entry]) => {
+      inView = !!entry?.isIntersecting;
+      if (inView) activate();
+      else letGoAt = performance.now();
+    });
+    seen.observe(wrap);
 
     const track = (e: PointerEvent) => {
       const r = face.getBoundingClientRect();
@@ -148,13 +180,13 @@ export function PaperCard({ className, children }: { className?: string; childre
       mouse.y = e.clientY - r.top;
     };
     const onEnter = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
+      if (!canHover || e.pointerType === "touch") return;
       track(e);
       hovered = true;
       activate();
     };
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
+      if (!canHover || e.pointerType === "touch") return;
       track(e);
       hovered = true;
       // The pointer may have come in while the card was still arriving.
@@ -172,6 +204,8 @@ export function PaperCard({ className, children }: { className?: string; childre
       wrap.removeEventListener("pointerenter", onEnter);
       wrap.removeEventListener("pointermove", onMove);
       wrap.removeEventListener("pointerleave", onLeave);
+      seen.disconnect();
+      window.clearTimeout(retry);
       deactivate();
       sheet.dispose();
     };
@@ -452,7 +486,14 @@ function makeSheet(gl: WebGLRenderingContext | WebGL2RenderingContext) {
     }
   };
 
-  const simulate = (t: number, wind: number, mouse: Point, sweep: Point) => {
+  /**
+   * One step. `wind` is the hover, eased in and out: it alone brings the
+   * cursor's lift and sweep. `breeze` is the stir it has when left alone. The
+   * air the sheet hangs in is whichever is stronger.
+   */
+  const simulate = (t: number, wind: number, breeze: number, mouse: Point, sweep: Point) => {
+    const air = Math.max(wind, breeze);
+    const loose = Math.min(1, Math.max(wind, breeze * IDLE_LOOSE));
     // The top edge is held as if pinched along its width: it bows toward the
     // viewer, leans the way the cursor is moving and ripples a little.
     const lean = Math.max(-0.08, Math.min(0.08, sweep.x * 0.01)) * wind;
@@ -461,15 +502,15 @@ function makeSheet(gl: WebGLRenderingContext | WebGL2RenderingContext) {
       const u = c / (COLS - 1);
       const off = R[k] - W / 2;
       P[k] = W / 2 + off * Math.cos(lean);
-      P[k + 1] = off * Math.sin(lean) + Math.sin(t * 1.7 + c * 0.5) * 1.2 * wind;
-      P[k + 2] = (Math.sin(u * Math.PI) * 22 + Math.sin(t * 1.3 + c * 0.4) * 4) * wind;
+      P[k + 1] = off * Math.sin(lean) + Math.sin(t * 1.7 + c * 0.5) * 1.2 * air;
+      P[k + 2] = (Math.sin(u * Math.PI) * 22 + Math.sin(t * 1.3 + c * 0.4) * 4) * air;
       Q[k] = P[k];
       Q[k + 1] = P[k + 1];
       Q[k + 2] = P[k + 2];
     }
 
-    const home = HOME_HELD + (HOME_LET_GO - HOME_HELD) * (1 - wind);
-    const damp = DAMP_HELD + (DAMP_LET_GO - DAMP_HELD) * (1 - wind);
+    const home = HOME_HELD + (HOME_LET_GO - HOME_HELD) * (1 - loose);
+    const damp = DAMP_HELD + (DAMP_LET_GO - DAMP_HELD) * (1 - loose);
     const reach = (W * REACH) ** 2;
     for (let r = 1; r < ROWS; r++)
       for (let c = 0; c < COLS; c++) {
@@ -487,11 +528,11 @@ function makeSheet(gl: WebGLRenderingContext | WebGL2RenderingContext) {
         let fz = -P[k + 2] * home;
 
         // A breeze, freer the further from the pin.
-        fx += Math.sin(t * 0.9 + r * 0.25) * 0.03 * wind * fr;
+        fx += Math.sin(t * 0.9 + r * 0.25) * 0.03 * air * fr;
         fz +=
           (Math.sin(t * 1.8 + r * 0.42 + c * 0.22) + Math.sin(t * 2.9 - r * 0.3 + c * 0.15)) *
           0.22 *
-          wind *
+          air *
           fr;
 
         // Near the cursor the paper lifts toward it and is carried along.
