@@ -110,6 +110,11 @@ export const workProjects: WorkProject[] = [
     platform: "Website",
     craft: ["Branding", "Motion", "3D", "Finance"],
     tags: ["Branding", "Website", "Finance", "Blockchain"],
+    // Ten and a half seconds of the site recording the case study's Studio
+    // Display plays, from just after the click on System (27.7s in) through
+    // its pages, set into this still's screen at its full width, so the
+    // display stays put and only the page on it moves.
+    hoverVideoTall: "/assets/works/klever/hover.mp4",
   },
   {
     slug: "newpay-finance",
@@ -320,7 +325,7 @@ export const workStories: WorkStory[] = [
       roles: ["Lead Designer", "Product Designer", "Brand Designer", "Graphic Designer"],
       industries: ["Fintech", "Blockchain"],
       types: ["Visual Identity", "Mobile App", "Landing Page", "Pitchdeck"],
-      tools: ["Figma", "Adobe After Effect", "Adobe Illustrator"],
+      tools: ["Figma", "Adobe Illustrator", "Adobe After Effect", "Blender"],
       // A MacBook on a dark sofa with Klever's hero on its screen, warped in
       // from the Studio Display shot (klever-bg.jpg) at 2× the photo.
       backdrop: "/assets/works/detail/klever-macbook.jpg",

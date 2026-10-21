@@ -6,6 +6,7 @@ import { BackToWork } from "./BackToWork";
 import { atLeast, fluid } from "./CaseFrame";
 import { EchoVerseCaseStudy } from "./EchoVerseCaseStudy";
 import { HeroParallax } from "./HeroParallax";
+import { KleverCaseStudy } from "./KleverCaseStudy";
 import { NextProject } from "./NextProject";
 import {
   ABOUT_CLASS,
@@ -47,6 +48,7 @@ type Fact = { label: string; values: string[] };
 /** The projects whose case study is built, by slug. */
 const CASE_STUDIES: Partial<Record<string, ComponentType>> = {
   "echo-verse": EchoVerseCaseStudy,
+  klever: KleverCaseStudy,
 };
 
 /**
