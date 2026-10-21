@@ -19,6 +19,8 @@
   --color-strong: #1c1c1c;
   --color-muted: #5d5d5d;
   --color-faint: #c1c1c1;
+  /* The highlighter behind marked phrases: React Bits' Blur Highlight pink. */
+  --color-mark: #ff9ffc;
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
@@ -519,6 +521,37 @@ html[data-intro-seen] [data-loading-screen] {
   .ghost-caret-blink {
     animation: none;
   }
+}
+
+/* A marked phrase in revealed copy (ScrollRevealText's `marks`), after React
+   Bits Pro's Blur Highlight: once its words are in, a highlighter sweeps in
+   behind them from the left, 0.4s on over 1s, and draws back if they go back
+   out. Copy that isn't being revealed shows it already drawn. */
+.reveal-mark {
+  border-radius: 5px;
+  padding: 0.02em 0.16em;
+  background-image: linear-gradient(var(--color-mark), var(--color-mark));
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 100% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 1s cubic-bezier(0.22, 1, 0.36, 1) 0.4s;
+}
+/* The red one turns its words white as the red comes in behind them. */
+.reveal-mark-red {
+  --color-mark: #ff3b30;
+  color: white;
+  transition:
+    background-size 1s cubic-bezier(0.22, 1, 0.36, 1) 0.4s,
+    color 0.5s ease 0.6s;
+}
+[data-reveal="ink"][data-armed] > span:not([data-inked]) .reveal-mark-red {
+  color: inherit;
+}
+[data-reveal="ink"][data-armed] > span:not([data-inked]) .reveal-mark {
+  background-size: 0% 100%;
+  transition-delay: 0s;
 }
 
 /* The screensaver (IdleScreen) fades up out of the page and back into it. */

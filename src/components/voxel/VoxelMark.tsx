@@ -43,6 +43,7 @@ export function VoxelMark({
   intro = false,
   introDelay = 0,
   hovered,
+  spinKey = 0,
 }: {
   slug: string;
   alt: string;
@@ -51,9 +52,11 @@ export function VoxelMark({
   intro?: boolean;
   introDelay?: number;
   hovered: boolean;
+  /** Turn once round again each time this changes, once it is in. */
+  spinKey?: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const shadowRef = useRef<HTMLDivElement>(null);
+  const shadowRef = useRef<HTMLSpanElement>(null);
   const draw = useRef<(lift: number, time: number, turn: number) => void>(() => {});
   const [ready, setReady] = useState(false);
   // When the turn began (ms, performance.now) while it is on, and whether it is over.
@@ -141,6 +144,15 @@ export function VoxelMark({
     return () => window.clearTimeout(timer);
   }, [active, intro, introDelay, ready, spun]);
 
+  // Another turn on request (a hover on an inline mark), unless one is under way.
+  const spinning = useRef(false);
+  spinning.current = spinFrom !== null;
+  useEffect(() => {
+    if (!spinKey || !ready || spinning.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setSpinFrom(performance.now());
+  }, [spinKey, ready]);
+
   // Redrawn every frame only while turning, hovered, or settling from a hover.
   const lift = useRef(0);
   useEffect(() => {
@@ -179,14 +191,15 @@ export function VoxelMark({
 
   return (
     <>
-      <div
+      {/* Spans, not divs, so a mark can sit in a line of text (InlineTool). */}
+      <span
         aria-hidden
         ref={shadowRef}
         className={`voxel-shadow pointer-events-none absolute -bottom-[7%] left-1/2 h-[12%] w-[60%] -translate-x-1/2 transition-opacity duration-300 ${
           idle ? "voxel-idle-shadow" : "invisible"
         }`}
       />
-      <div className={`absolute inset-0 ${idle ? "voxel-idle" : ""}`}>
+      <span className={`absolute inset-0 block ${idle ? "voxel-idle" : ""}`}>
         <Image
           src={`/assets/tools/${slug}.webp`}
           alt={alt}
@@ -200,7 +213,7 @@ export function VoxelMark({
           aria-hidden
           className="pointer-events-none absolute -top-[30%] -left-[15%] h-[140%] w-[130%] max-w-none"
         />
-      </div>
+      </span>
     </>
   );
 }

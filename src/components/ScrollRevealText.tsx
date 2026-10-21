@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { InlineTool } from "@/components/InlineTool";
 
 /**
  * Copy that surfaces word by word as it climbs the screen — the "I've
@@ -123,13 +124,22 @@ function track(block: HTMLElement) {
  *
  * `variant="ink"` turns the fade into the About stage's word-by-word grey to
  * ink; see INK_AT. The element around it should set the settled colour.
+ *
+ * `marks` are phrases to highlight, after React Bits Pro's Blur Highlight:
+ * each, at its first appearance, inks in as one piece, and a highlighter
+ * then sweeps in behind it left to right (`.reveal-mark` in globals.css) —
+ * pink, or red for `tone: "red"`. A mark with a `tool` isn't highlighted:
+ * the tool's voxel mark comes up before it instead (InlineTool). Punctuation
+ * after a phrase stays outside its highlight.
  */
 export function ScrollRevealText({
   text,
   variant = "fade",
+  marks = [],
 }: {
   text: string;
   variant?: "fade" | "ink";
+  marks?: Mark[];
 }) {
   const block = useRef<HTMLSpanElement>(null);
 
@@ -144,12 +154,72 @@ export function ScrollRevealText({
   const words = text.split(" ");
   return (
     <span ref={block} data-reveal={variant}>
-      {words.map((word, i) => (
-        <span key={i}>
-          {word}
-          {i < words.length - 1 ? " " : null}
+      {group(words, marks).map(({ from, to, mark, after, spec }) => (
+        <span key={from}>
+          {mark && spec?.tool ? (
+            <>
+              <InlineTool slug={spec.tool} name={mark} />
+              {mark}
+              {after}
+            </>
+          ) : mark ? (
+            <>
+              <span className={`reveal-mark ${spec?.tone === "red" ? "reveal-mark-red" : ""}`}>{mark}</span>
+              {after}
+            </>
+          ) : (
+            words.slice(from, to).join(" ")
+          )}
+          {to < words.length ? " " : null}
         </span>
       ))}
     </span>
   );
+}
+
+/** A phrase to pick out: highlighted, red, or led by a tool's mark. */
+export type Mark = string | { text: string; tone?: "red"; tool?: string };
+type Spec = Exclude<Mark, string>;
+type Piece = { from: number; to: number; mark?: string; after?: string; spec?: Spec };
+
+/**
+ * The words as the pieces the reveal moves: one word each, except where a
+ * mark's words run together, which go as one, with any punctuation trailing
+ * its last word split off to sit outside the highlight.
+ */
+function group(words: string[], marks: Mark[]): Piece[] {
+  const runs: { from: number; to: number; after: string; spec: Spec }[] = [];
+  for (const entry of marks) {
+    const spec = typeof entry === "string" ? { text: entry } : entry;
+    const want = spec.text.split(" ");
+    for (let i = 0; i + want.length <= words.length; i++) {
+      if (runs.some((run) => i < run.to && i + want.length > run.from)) continue;
+      const last = words[i + want.length - 1];
+      const head = want.slice(0, -1).every((w, k) => words[i + k] === w);
+      const tail = want[want.length - 1];
+      if (head && last.startsWith(tail) && /^[^\p{L}\p{N}]*$/u.test(last.slice(tail.length))) {
+        runs.push({ from: i, to: i + want.length, after: last.slice(tail.length), spec });
+        break;
+      }
+    }
+  }
+  const pieces: Piece[] = [];
+  for (let i = 0; i < words.length; ) {
+    const run = runs.find((r) => r.from === i);
+    if (run) {
+      const text = words.slice(run.from, run.to).join(" ");
+      pieces.push({
+        from: run.from,
+        to: run.to,
+        mark: text.slice(0, text.length - run.after.length),
+        after: run.after,
+        spec: run.spec,
+      });
+      i = run.to;
+    } else {
+      pieces.push({ from: i, to: i + 1 });
+      i += 1;
+    }
+  }
+  return pieces;
 }

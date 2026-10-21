@@ -1,3 +1,5 @@
+import type { Mark } from "@/components/ScrollRevealText";
+
 export const site = {
   name: "Hyydesi Phan",
   email: "hyydesiphan@gmail.com",
@@ -185,8 +187,23 @@ export const aboutWords = [
 
 /** Figma 273:29055 — the centre column of the About stage, one entry a paragraph. */
 export const about = [
-  "Hyydesi Phan is a Product Designer with over three years of experience, specializing in Web3 and digital finance products. Beyond his core role, he works across Brand identity, Web design, Motion design, Basic 3D, Digital Illustration, carrying ideas from first sketch to finished product. He doesn't just design. He also builds real websites, using no-code tools like Framer or AI to turn his designs into live sites. He has worked on more than 60 projects, big and small, from Web3 products on Solana, Ethereum, BRC-20, Arbitrum, and Starknet to brands and businesses outside of blockchain.",
+  "Hyydesi Phan is a Product Designer with 4 years of experience, specializing in Web3 and digital finance products. Beyond his core role, he works across Visual Identity, Social Media Design, Web Design, Motion Design, Basic 3D, Digital Illustration. He doesn't just design. He also builds real websites, using no-code tools like Framer or Claude Code to turn his designs into live sites. Starting with consulting and strategy, he carries ideas from first sketch to finished product. He has worked on more than 60 projects, big and small, from Web3 products on Solana, Ethereum, BRC-20, Arbitrum, and Starknet to brands and businesses outside of blockchain.",
   "He is the founder of 957, a design studio he started with close friends to help startups around the world with design and development. Hyydesi loves bringing technology and art together. He believes technology should feel easy and friendly, so he uses art to make it feel more human.",
+];
+
+/**
+ * The phrases in the About copy picked out as they ink in (ScrollRevealText's
+ * `marks`), each at its first appearance in its paragraph: a highlighter swept
+ * behind them — the studio's name in red — and the two build tools led by
+ * their voxel marks from /info.
+ */
+export const aboutMarks: Mark[] = [
+  "4 years",
+  "Web3",
+  "60 projects",
+  { text: "957", tone: "red" },
+  { text: "Framer", tool: "framer" },
+  { text: "Claude Code", tool: "claude-code" },
 ];
 
 /**

@@ -16,7 +16,7 @@ import { ScrollTextCylinder, TextCylinder } from "@/components/TextCylinder";
 import { anton } from "@/components/anton";
 import { LoopVideo } from "@/components/LoopVideo";
 import { workStories } from "@/data/projects";
-import { about, aboutWords, experiencesIntro, services, servicesIntro } from "@/data/site";
+import { about, aboutMarks, aboutWords, experiencesIntro, services, servicesIntro } from "@/data/site";
 
 /**
  * Home, as one pinned sequence (Figma 283:29567 → 273:28925 → 309:30319).
@@ -290,7 +290,7 @@ export function HomeNarrative() {
               <div className="ml-[18.194%] w-[66.319%] font-display normal-case text-[2.072cqw] leading-[2.434cqw] text-strong [&>p+p]:mt-[2.434cqw]">
                 {about.map((paragraph) => (
                   <p key={paragraph}>
-                    <ScrollRevealText text={paragraph} variant="ink" />
+                    <ScrollRevealText text={paragraph} variant="ink" marks={aboutMarks} />
                   </p>
                 ))}
               </div>
@@ -582,7 +582,7 @@ function FlowFallback() {
       <div className="font-display normal-case text-[24px] leading-[1.18] text-strong [&>p+p]:mt-[1.18em]">
         {about.map((paragraph) => (
           <p key={paragraph}>
-            <ScrollRevealText text={paragraph} variant="ink" />
+            <ScrollRevealText text={paragraph} variant="ink" marks={aboutMarks} />
           </p>
         ))}
       </div>
