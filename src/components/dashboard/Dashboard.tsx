@@ -168,7 +168,9 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
   );
 }
 
-const CLICK_COLORS = { normal: "#0b0b0b", rage: "#d03b3b", dead: "#fab219" };
+// Magenta for a plain click: it stands off the page, the blue gaze and the
+// orange cursor heat, and from the red and amber of rage and dead clicks.
+const CLICK_COLORS = { normal: "#ff2d95", rage: "#d03b3b", dead: "#fab219" };
 
 function AttentionTab({ data }: { data: DashboardData }) {
   const [path, setPath] = useState(data.attention[0]?.path ?? "/");
@@ -189,7 +191,7 @@ function AttentionTab({ data }: { data: DashboardData }) {
         for (const [x, y, , flags] of l.clicks) {
           if (y < view.scrollY || y > view.scrollY + view.height) continue;
           const color = flags & RAGE ? CLICK_COLORS.rage : flags & DEAD ? CLICK_COLORS.dead : CLICK_COLORS.normal;
-          drawDot(ctx, x * view.width * view.scale, (y - view.scrollY) * view.scale, 4, color);
+          drawDot(ctx, x * view.width * view.scale, (y - view.scrollY) * view.scale, 5, color);
         }
       }
     },

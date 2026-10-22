@@ -36,7 +36,7 @@ const TABS: { name: string; what: string; parts: [string, string][] }[] = [
       ["Attention map", "Trang thật của portfolio được nhúng vào khung xem trước, ở kích thước cửa sổ phổ biến nhất của người xem. Lăn chuột trên khung để cuộn trang. Chọn trang ở ô bên trên, và Desktop hoặc Phone."],
       ["Lớp Gaze (est.)", "Bản đồ nhiệt màu xanh: nơi ánh mắt nhiều khả năng đã dừng lại (ước lượng — xem mục “Ánh mắt được ước lượng thế nào”). Càng đậm càng được nhìn nhiều, so với điểm được nhìn nhiều nhất của trang."],
       ["Lớp Cursor", "Bản đồ nhiệt màu cam: nơi con trỏ chuột đã đi qua. Chỉ có trên desktop."],
-      ["Clicks", "Chấm đen là click thường, đỏ là rage click, vàng là dead click."],
+      ["Clicks", "Chấm hồng là click thường, đỏ là rage click, vàng là dead click."],
       ["Dải attention (bên trái)", "Toàn bộ chiều dài trang từ trên xuống dưới, mỗi đoạn tô đậm theo thời gian nó nằm trên màn hình. Khung viền đen là phần đang hiển thị trong khung xem trước. Bấm vào dải để nhảy tới đoạn đó."],
       ["Scroll reach", "Tỉ lệ lượt xem cuộn tới từng độ sâu của trang. Chỗ đường dốc xuống mạnh là nơi nhiều người dừng đọc."],
       ["Areas of interest", "Bảng các phần tử (tiêu đề, đoạn văn, ảnh, nút, link, khu vực) mà ánh mắt đã dừng lại, cùng các chỉ số Seen by, Avg dwell, Time to first look và số click."],
