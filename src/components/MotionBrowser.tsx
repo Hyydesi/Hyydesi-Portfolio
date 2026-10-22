@@ -9,7 +9,8 @@ import { useIntroSettled } from "./useIntroSettled";
 
 /**
  * /work/motion-design — the films (Figma 231:25535), in the same frame as the
- * case studies and the logos, with a rail of years and one film to a row.
+ * case studies and the logos, with a rail of years and two films to a row
+ * (one on a phone).
  * This page alone lets the service row scroll away rather than pinning it, by
  * request — the films are big enough that a bar over them just gets in the way.
  */
@@ -35,7 +36,7 @@ export function MotionBrowser() {
           Nothing under those filters yet.
         </p>
       ) : (
-        <div className="mt-5 flex flex-col gap-[100px]">
+        <div className="mt-5 grid grid-cols-1 gap-x-4 gap-y-16 md:grid-cols-2">
           {visible.map((film) => (
             <Film key={film.slug} film={film} />
           ))}
@@ -46,13 +47,13 @@ export function MotionBrowser() {
 }
 
 /**
- * One film: the player, then its title and year on the left and the link on
- * the right, 20px under it (231:25654).
+ * One film: the player, then its title on the left and its year on the
+ * right, 20px under it (231:25654).
  *
  * The player is Vimeo's background mode — autoplaying, muted, looping, with
  * none of its own chrome — because it is a preview, not the place to watch.
  * It takes no pointer events; the link laid over it catches the click and
- * opens the film on Vimeo in a new tab, as "Watch video" does.
+ * opens the film on Vimeo in a new tab.
  *
  * The player isn't loaded until the film scrolls into view, so each one starts
  * from its first frame as it arrives rather than having played unseen below
@@ -67,7 +68,7 @@ function Film({ film }: { film: MotionFilm }) {
 
   return (
     <article ref={ref} className="flex flex-col gap-5">
-      <RevealBlock className="relative aspect-video w-full overflow-hidden bg-ink">
+      <RevealBlock className="relative aspect-video w-full overflow-hidden rounded-[8px] bg-ink">
         {inView ? (
           <iframe
             ref={frameRef}
@@ -87,20 +88,10 @@ function Film({ film }: { film: MotionFilm }) {
         />
       </RevealBlock>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 font-display text-[20px] leading-normal tracking-[0.48px] sm:text-[24px] lg:whitespace-nowrap">
-        <p className="flex flex-wrap items-center gap-x-8 text-strong">
-          <span>{film.title}</span>
-          <span>{film.year}</span>
-        </p>
-        <a
-          href={page}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="whitespace-nowrap text-navy underline decoration-from-font underline-offset-auto transition-opacity hover:opacity-70"
-        >
-          Watch video
-        </a>
-      </div>
+      <p className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 font-display text-[16px] leading-normal tracking-[0.32px] text-strong sm:text-[18px]">
+        <span>{film.title}</span>
+        <span className="text-grey">{film.year}</span>
+      </p>
     </article>
   );
 }
