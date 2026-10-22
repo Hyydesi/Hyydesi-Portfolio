@@ -33,10 +33,13 @@ import { BLOCK_MS, BlockReveal } from "./BlockReveal";
 /** /work and its service pages, between which a click is just a change of tab. */
 const WORK_TABS = new Set(workServices.map((service) => service.href));
 
-/** How many strips the cover is drawn in, and their timing. */
+/**
+ * How many strips the cover is drawn in, and their timing: quick, since the
+ * click is held until it is drawn.
+ */
 const STRIPS = 6;
-const STRIP_MS = 520;
-const STRIP_STAGGER = 60;
+const STRIP_MS = 380;
+const STRIP_STAGGER = 40;
 const COVER_MS = STRIP_MS + (STRIPS - 1) * STRIP_STAGGER;
 
 /** The least the new page gets to paint under the sheet before it lifts. */
@@ -74,6 +77,30 @@ export function PageTransition() {
   // Take over plain clicks on links to another page of the site. Listening in
   // the capture phase gets there before Next's own link handler, which stands
   // down when it finds the event already handled.
+  //
+  // The page on its way is fetched as soon as a link is pointed at or pressed,
+  // so it is ready by the time the cover is drawn rather than only asked for
+  // then.
+  useEffect(() => {
+    const fetched = new Set<string>();
+    const prefetch = (e: Event) => {
+      const link = e.target instanceof Element ? e.target.closest("a") : null;
+      if (!link || !link.href) return;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+      const key = url.pathname + url.search;
+      if (fetched.has(key)) return;
+      fetched.add(key);
+      router.prefetch(key);
+    };
+    document.addEventListener("pointerover", prefetch, { passive: true });
+    document.addEventListener("pointerdown", prefetch, { passive: true, capture: true });
+    return () => {
+      document.removeEventListener("pointerover", prefetch);
+      document.removeEventListener("pointerdown", prefetch, { capture: true });
+    };
+  }, [router]);
+
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0) return;
@@ -91,6 +118,7 @@ export function PageTransition() {
 
       e.preventDefault();
       if (phaseRef.current !== "idle") return;
+      router.prefetch(url.pathname + url.search);
       target.current = url;
       goingBack.current = link.hasAttribute("data-back");
       setName(pageName(url.pathname));
@@ -98,7 +126,7 @@ export function PageTransition() {
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, []);
+  }, [router]);
 
   // The flag pages wait on, up for the whole run.
   useEffect(() => {
