@@ -197,7 +197,7 @@ function Card({
         className="flex flex-col [container-type:inline-size]"
         style={shift ? { transform: shift } : undefined}
       >
-        <div className="relative aspect-[950/534.375] w-full overflow-hidden bg-white">
+        <div className="relative aspect-[950/534.375] w-full overflow-hidden rounded-[12px] bg-white">
           {service.video ? (
             <LoopVideo
               src={service.video}

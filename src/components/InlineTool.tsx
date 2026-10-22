@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { VoxelMark } from "@/components/voxel/VoxelMark";
 
+/** How long it takes to grow to full size, before it turns. */
+const GROW_MS = 600;
+
 /**
  * A tool's voxel mark (the one /info's tools grid builds) set in a line of
  * revealed copy, just before the tool's name. It waits, unseen — no size,
@@ -13,9 +16,6 @@ import { VoxelMark } from "@/components/voxel/VoxelMark";
  * For someone who has asked for less movement, the copy isn't revealed and
  * it is simply there.
  */
-/** How long it takes to grow to full size, before it turns. */
-const GROW_MS = 600;
-
 export function InlineTool({ slug, name }: { slug: string; name: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useState(false);

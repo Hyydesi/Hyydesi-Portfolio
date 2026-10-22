@@ -260,7 +260,7 @@ export function HomeWorks({
                       uncovered. Until then it is shut, and the picture sits
                       low, ready. */}
                   <div
-                    className="relative overflow-hidden bg-[#f8f7f2]"
+                    className="relative overflow-hidden rounded-[12px] bg-[#f8f7f2]"
                     style={{
                       marginTop: `${PLATE_GAP_CQW}cqw`,
                       height: `${PLATE_CQW}cqw`,
