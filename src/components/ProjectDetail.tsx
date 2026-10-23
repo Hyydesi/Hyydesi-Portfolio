@@ -86,11 +86,13 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
             arrived at that way shows them without an entrance. */}
         <ProjectTopBar>
           {/* The way back, an arrow ahead of the name, coming in with it: to
-              the page the reader came from, or Home when they landed here. */}
+              the page the reader came from — past any projects gone through
+              one after another — or Home when they landed here. */}
           <div className="flex items-center gap-[max(1.111cqw,12px)]">
             <RevealBlock className="shrink-0">
               <BackLink
                 href="/"
+                overProjects
                 aria-label="Back"
                 className="group grid size-[max(2.778cqw,32px)] place-items-center"
               >
