@@ -15,8 +15,9 @@ import { home, site } from "@/data/site";
  * line and the two calls; and across the foot, the name in navy, as wide as
  * everything right of the left column.
  *
- * It enters once the page is clear: every line of copy types itself on, and
- * the portrait, the calls and the name come up under a mask.
+ * It enters once the page is clear: every line of copy types itself on, the
+ * portrait and the calls come up under a mask, and the name switches on
+ * like a neon sign.
  *
  * Scrolled, the page goes up the way a page does and leaves the screen to the
  * About act (Figma 273:28925). `lift` is that climb, 0 → 1, driven by
@@ -209,18 +210,16 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
       </div>
 
       {/* The name (Figma 467:27666): 1160.6 × 180.2 at 262,542, its foot 28
-          above the frame's. On a phone it heads the page instead. */}
+          above the frame's. On a phone it heads the page instead. It comes on
+          like a neon sign once the page is clear, and is live under the
+          cursor, letter by letter (WordmarkTech); the picture is what shows
+          until the canvas has drawn. */}
       <div
-        className={`enter-mask enter-spill relative aspect-[1160.6/180.152] w-full max-lg:order-0 lg:absolute lg:bottom-[max(1.934cqw,calc(100%-50.149cqw))] lg:w-[80.597%] ${MAIN_LEFT}`}
-        style={{ ["--mask-at" as string]: "500ms" }}
+        className={`relative aspect-[1160.6/180.152] w-full max-lg:order-0 lg:absolute lg:bottom-[max(1.934cqw,calc(100%-50.149cqw))] lg:w-[80.597%] ${MAIN_LEFT}`}
       >
-        <div className="enter-rise absolute inset-0">
-          {/* Live under the cursor, letter by letter (WordmarkTech); the
-              picture is what shows until it has drawn. */}
-          <WordmarkTech>
-            <Image src="/assets/home-wordmark.svg" alt={site.name} fill priority className="max-w-none" />
-          </WordmarkTech>
-        </div>
+        <WordmarkTech igniteAt={enter === null ? null : enter + 300}>
+          <Image src="/assets/home-wordmark.svg" alt={site.name} fill priority className="max-w-none" />
+        </WordmarkTech>
       </div>
     </>
   );
