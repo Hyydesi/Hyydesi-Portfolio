@@ -8,6 +8,7 @@ import { EchoVerseCaseStudy } from "./EchoVerseCaseStudy";
 import { HeroParallax } from "./HeroParallax";
 import { KleverCaseStudy } from "./KleverCaseStudy";
 import { NextProject } from "./NextProject";
+import { QashCaseStudy } from "./QashCaseStudy";
 import {
   ABOUT_CLASS,
   INSET,
@@ -49,6 +50,7 @@ type Fact = { label: string; values: string[] };
 const CASE_STUDIES: Partial<Record<string, ComponentType>> = {
   "echo-verse": EchoVerseCaseStudy,
   klever: KleverCaseStudy,
+  qash: QashCaseStudy,
 };
 
 /**
@@ -194,18 +196,23 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
               </p>
             </div>
           ) : null}
-          {detail.behance ? (
-            // Figma 336:38218 — the graphite tab, with the sand dot.
+          {/* Figma 336:38218 — the graphite tab, with the sand dot: out to
+              Behance, or to the product's own site. */}
+          {[
+            ...(detail.behance ? [{ href: detail.behance, label: "View on Behance" }] : []),
+            ...(detail.site ? [{ href: detail.site, label: `Visit ${story.name}` }] : []),
+          ].map((link) => (
             <a
-              href={detail.behance}
+              key={link.href}
+              href={link.href}
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-[max(0.556cqw,8px)] self-start bg-graphite px-[max(1.111cqw,14px)] py-[max(0.556cqw,8px)] font-text text-[max(0.972cqw,13px)] leading-none text-white uppercase transition-opacity hover:opacity-80"
             >
               <span aria-hidden className="size-[max(0.347cqw,5px)] rounded-full bg-sand" />
-              View on Behance
+              {link.label}
             </a>
-          ) : null}
+          ))}
         </div>
 
         {/* Figma 209:21199 — label and values in 16, a hairline between each

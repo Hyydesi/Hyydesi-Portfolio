@@ -18,6 +18,7 @@ export function LoopVideo({
   poster,
   className,
   style,
+  fromTheTop = false,
 }: {
   src: string;
   /**
@@ -30,6 +31,12 @@ export function LoopVideo({
   poster?: string;
   className?: string;
   style?: CSSProperties;
+  /**
+   * For a clip that tells something from its first frame: it holds on the
+   * poster until half of it is on screen, and each time it comes back into
+   * view it plays from the start again rather than picking up where it left.
+   */
+  fromTheTop?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
 
@@ -47,21 +54,31 @@ export function LoopVideo({
       },
       { rootMargin: "100% 0px" },
     );
-    const seen = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) {
+    // Playing since it last came into view.
+    let running = false;
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (!entry.isIntersecting) {
+          video.pause();
+          running = false;
+          return;
+        }
+        if (running || (fromTheTop && entry.intersectionRatio < 0.5)) return;
+        running = true;
+        if (fromTheTop) video.currentTime = 0;
         // A play() cut short by a pause, or refused, isn't worth reporting.
         video.play().catch(() => {});
-      } else {
-        video.pause();
-      }
-    });
+      },
+      { threshold: fromTheTop ? [0, 0.5] : 0 },
+    );
     near.observe(video);
     seen.observe(video);
     return () => {
       near.disconnect();
       seen.disconnect();
     };
-  }, []);
+  }, [fromTheTop]);
 
   return (
     <video

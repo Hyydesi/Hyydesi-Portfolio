@@ -196,6 +196,8 @@ export type WorkDetail = {
   role?: string;
   /** Where "View on Behance" goes, where the page has the button. */
   behance?: string;
+  /** The product's own site, linked under the write-up as "Visit <name>". */
+  site?: string;
   /** The app's own mark, set beside its name above the heading. */
   logo?: string;
   /**
@@ -274,6 +276,7 @@ export const workStories: WorkStory[] = [
       industries: ["Fintech", "Blockchain"],
       types: ["Product Design", "Visual Identity", "Web App", "Landing Page"],
       tools: ["Figma", "Adobe After Effect", "Adobe Premiere Pro", "Capcut PC"],
+      site: "https://qash.finance",
       backdrop: "/assets/works/detail/qash-bg.jpg",
     },
   },
