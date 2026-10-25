@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { memo, useEffect, useState } from "react";
 import { GhostType } from "@/components/GhostType";
+import { LoopVideo } from "@/components/LoopVideo";
 import { TypeOn } from "@/components/TypeOn";
 import { WordmarkTech } from "@/components/WordmarkTech";
 import { useIntroSettled } from "@/components/useIntroSettled";
@@ -19,9 +20,13 @@ import { home, site } from "@/data/site";
  * portrait and the calls come up under a mask, and the name switches on
  * like a neon sign.
  *
- * Scrolled, the page goes up the way a page does and leaves the screen to the
- * About act (Figma 273:28925). `lift` is that climb, 0 → 1, driven by
- * HomeNarrative from the pinned track.
+ * Scrolled, it first shifts (Figma 543:36519): the left column goes up out of
+ * the way and the name slides over to the left, drawing a film in after it at
+ * its right end. Then the page goes up the way a page does and leaves the
+ * screen to the About act (Figma 273:28925). `shift` and `lift` are those two,
+ * each 0 → 1, driven by HomeNarrative from the pinned track. The shift reaches
+ * the copy through a custom property rather than as a prop, so the copy isn't
+ * rendered again on every frame of it.
  *
  * Across the width everything is a share of the 1440 frame and type is in
  * `cqw`, like the rest of the home stage. Down the height the top of the page
@@ -49,7 +54,14 @@ const SMALL =
 /** Everything right of the left column starts here: 262 of 1440. */
 const MAIN_LEFT = "lg:left-[18.194%]";
 
-export function HomeHero({ lift = 0 }: { lift?: number }) {
+/**
+ * The shift, at its end (Figma 543:36519): the left column 310 higher, the
+ * name at 16 rather than 262. `--shift` runs 0 → 1.
+ */
+const COLUMN_UP = { transform: "translateY(calc(var(--shift, 0) * -21.528cqw))" };
+const NAME_OVER = { transform: "translateX(calc(var(--shift, 0) * -17.083cqw))" };
+
+export function HomeHero({ shift = 0, lift = 0 }: { shift?: number; lift?: number }) {
   const enter = useEnter();
   const climb = lift ? `translateY(${-lift * 100}vh)` : undefined;
 
@@ -60,7 +72,10 @@ export function HomeHero({ lift = 0 }: { lift?: number }) {
       className="relative flex w-full flex-col gap-12 px-4 pt-[150px] pb-16 max-md:pt-[64px] lg:block lg:h-screen lg:overflow-hidden lg:p-0 lg:[container-type:inline-size]"
       style={{ ["--enter" as string]: `${enter ?? 0}ms` }}
     >
-      <div className="max-lg:contents lg:absolute lg:inset-0" style={{ transform: climb }}>
+      <div
+        className="max-lg:contents lg:absolute lg:inset-0"
+        style={{ transform: climb, ["--shift" as string]: shift }}
+      >
         <Copy enter={enter} />
       </div>
     </section>
@@ -98,14 +113,20 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
     <>
       {/* Left (Figma 467:27663, at 16,154 and 166 wide): services and tools,
           60 apart. Like the media, left off a phone. */}
-      <div className="flex flex-col gap-10 max-lg:order-5 max-md:hidden lg:absolute lg:top-[10.694cqw] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[4.167cqw]">
+      <div
+        className="flex flex-col gap-10 max-lg:order-5 max-md:hidden lg:absolute lg:top-[10.694cqw] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[4.167cqw]"
+        style={COLUMN_UP}
+      >
         <List label="Services" items={home.services} at={150} />
         <List label="Main tools" items={home.tools} at={550} />
       </div>
 
       {/* Left, foot: the media links and the scroll cue under them, 32 apart.
           Figma ends it at y 723. */}
-      <div className="flex flex-col gap-8 max-lg:order-6 max-md:hidden lg:absolute lg:bottom-[max(1.875cqw,calc(100%-50.208cqw))] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.222cqw]">
+      <div
+        className="flex flex-col gap-8 max-lg:order-6 max-md:hidden lg:absolute lg:bottom-[max(1.875cqw,calc(100%-50.208cqw))] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.222cqw]"
+        style={COLUMN_UP}
+      >
         <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
           <p className={`${LIST} tracking-[0.02em] text-faint`}>
             <TypeOn text="Media" at={300} />
@@ -213,13 +234,25 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
           above the frame's. On a phone it heads the page instead. It comes on
           like a neon sign once the page is clear, and is live under the
           cursor, letter by letter (WordmarkTech); the picture is what shows
-          until the canvas has drawn. */}
+          until the canvas has drawn. The shift slides it left, and the film
+          hung off its right end comes in after it. */}
       <div
         className={`relative aspect-[1160.6/180.152] w-full max-lg:order-0 lg:absolute lg:bottom-[max(1.934cqw,calc(100%-50.149cqw))] lg:w-[80.597%] ${MAIN_LEFT}`}
+        style={NAME_OVER}
       >
         <WordmarkTech igniteAt={enter === null ? null : enter + 300}>
           <Image src="/assets/home-wordmark.svg" alt={site.name} fill priority className="max-w-none" />
         </WordmarkTech>
+        {/* Figma 543:36642: 231 × 176 with 9 corners, 16 past the name's
+            right end and standing on its foot. At rest that is just off the
+            right edge of the window. */}
+        <div className="absolute bottom-0 left-[101.413%] hidden h-[97.694%] w-[19.903%] overflow-hidden rounded-[0.625cqw] bg-ink lg:block">
+          <LoopVideo
+            src="/home/run.mp4"
+            poster="/home/run-poster.jpg"
+            className="absolute inset-0 size-full object-cover"
+          />
+        </div>
       </div>
     </>
   );

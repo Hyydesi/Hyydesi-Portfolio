@@ -24,7 +24,10 @@ import { about, aboutMarks, aboutWords, experiencesIntro, services, servicesIntr
  * The stage holds still while the scrollbar runs down a tall empty track, and
  * everything on screen is driven from how far down that track we are:
  *
- *   1. the home page goes up the way a page does, at the reader's own pace
+ *   1. the home page shifts (Figma 543:36519): its left column goes up and
+ *      the name slides left, drawing a film in after it at its right end;
+ *      then the whole page goes up the way a page does, at the reader's own
+ *      pace
  *   2. "I was created to create" turns up on a drum in navy, a word at a
  *      time, and rolls away over the top (TextCylinder)
  *   3. the About copy follows it up from below, inking in word by word, the
@@ -50,7 +53,12 @@ import { about, aboutMarks, aboutWords, experiencesIntro, services, servicesIntr
  */
 
 /**
- * The home page's climb, in `vh` of scrolling: a screen's height over a
+ * Before anything climbs, the home page shifts over this much scroll: the left
+ * column up, the name left with the film behind it.
+ */
+const SHIFT_VH = 60;
+/**
+ * Then the home page's climb, in `vh` of scrolling: a screen's height over a
  * screen of scroll, so it moves under the wheel exactly as a page would.
  */
 const LIFT_VH = 100;
@@ -59,7 +67,7 @@ const LIFT_VH = 100;
  * word rises under the page's foot, and has turned its last word over the top
  * three screens of scroll later.
  */
-const DRUM_FROM = 30;
+const DRUM_FROM = SHIFT_VH + 30;
 const DRUM_VH = 300;
 /**
  * The About copy comes up from the bottom edge as the drum's last word rolls
@@ -133,7 +141,8 @@ const TRACK_VH = SCROLL_VH + 100;
 /** A phase, given in `vh` of scrolling, as a fraction of the sequence. */
 const span = (from: number, to: number) => [from / SCROLL_VH, to / SCROLL_VH] as const;
 
-const LIFT = span(0, LIFT_VH);
+const SHIFT = span(0, SHIFT_VH);
+const LIFT = span(SHIFT_VH, SHIFT_VH + LIFT_VH);
 const DRUM = span(DRUM_FROM, DRUM_FROM + DRUM_VH);
 const TEXT_RISE = span(ABOUT_VH, ABOUT_VH + COPY_VH);
 /**
@@ -142,14 +151,14 @@ const TEXT_RISE = span(ABOUT_VH, ABOUT_VH + COPY_VH);
  */
 const RAILS_IN = span(ABOUT_VH + 80, ABOUT_VH + 120);
 /**
- * The band under the nav comes up as the page starts under it — the bio sits
+ * The band under the nav comes up as the page starts to climb under it — the bio sits
  * just below the nav at rest, and would otherwise be washed out the moment
  * the wheel moves — and goes once the wipe has taken the copy away.
  *
  * It comes back while the heading goes up past the nav, and goes again before
  * the works' titles arrive just under it, where it would wash them out.
  */
-const VEIL_IN = span(0, 15);
+const VEIL_IN = span(SHIFT_VH, SHIFT_VH + 15);
 const VEIL_OUT = span(SVC_FROM + SVC_VH - 15, SVC_FROM + SVC_VH);
 const VEIL_BACK = span(ENTER_FROM + ENTER_VH * 0.15, ENTER_FROM + ENTER_VH * 0.25);
 const VEIL_GONE = span(ENTER_FROM + ENTER_VH * 0.8, ENTER_FROM + ENTER_VH * 0.95);
@@ -251,7 +260,7 @@ export function HomeNarrative() {
         <div className="lg:sticky lg:top-0 lg:h-screen lg:overflow-hidden">
           {/* The home frame, filling the window rather than the stage. */}
           <div className="lg:absolute lg:inset-0">
-            <HomeHero lift={at(p, LIFT)} />
+            <HomeHero shift={at(p, SHIFT)} lift={at(p, LIFT)} />
           </div>
 
           {/* The line on its drum, between the page and the About act, in the
