@@ -2,7 +2,6 @@ import Image from "next/image";
 import type { ComponentType } from "react";
 import { type WorkStory, workStories } from "@/data/projects";
 import { BackLink } from "./BackLink";
-import { BackToWork } from "./BackToWork";
 import { atLeast, fluid } from "./CaseFrame";
 import { EchoVerseCaseStudy } from "./EchoVerseCaseStudy";
 import { HeroParallax } from "./HeroParallax";
@@ -250,8 +249,6 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
           <NextProject next={next} />
         </>
       ) : null}
-
-      <BackToWork />
     </main>
   );
 }

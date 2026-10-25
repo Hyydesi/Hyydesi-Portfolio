@@ -183,13 +183,18 @@ function assign(rows: number, cols: number, count: number) {
   return picks;
 }
 
+/** A star of average size — the one the travel and drift are given for. */
+const STAR_MEAN_R = 1.05;
+
 function makeStars(vw: number, vh: number): Star[] {
-  const count = Math.round((vw * vh) / 5000);
+  // About one to every 2800 px² of window, a little larger and brighter than
+  // they were, by request, so the field reads as a field of stars.
+  const count = Math.round((vw * vh) / 2800);
   return Array.from({ length: count }, (_, i) => ({
     x: noise(i, 0, 11),
     y: noise(i, 0, 12),
-    r: 0.4 + noise(i, 0, 13) * 0.9,
-    a: 0.15 + noise(i, 0, 14) * 0.5,
+    r: 0.55 + noise(i, 0, 13) * 1,
+    a: 0.3 + noise(i, 0, 14) * 0.55,
     speed: 0.0005 + noise(i, 0, 15) * 0.0015,
     phase: noise(i, 0, 16) * Math.PI * 2,
   }));
@@ -340,7 +345,7 @@ export function PlaygroundUniverse() {
       ctx.fillStyle = "#fff";
       const { at, hover, drift } = motion.current;
       for (const star of stars) {
-        const near = star.r / 0.85;
+        const near = star.r / STAR_MEAN_R;
         const x = mod(star.x * vw + ((at.x + hover.x) * STAR_DEPTH + drift.x) * near, vw);
         const y = mod(star.y * vh + ((at.y + hover.y) * STAR_DEPTH + drift.y) * near, vh);
         const twinkle = still ? 1 : 0.55 + 0.45 * Math.sin(now * star.speed + star.phase);

@@ -3,18 +3,26 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { compactNavLinks, navRole, site } from "@/data/site";
 import { AudioLines } from "./AudioLines";
 import { LocalTimeBadge } from "./LocalTimeBadge";
+import { PANEL_WIDTH } from "./MenuOverlay";
 import { HackyLink } from "./ScrambleText";
 import { isMuted, onMuted } from "./soundStore";
 
 /**
- * The navigation (Figma 150:10275). Pinned and transparent, and the same on
- * every page at every scroll position: the vertical wordmark in graphite, the
- * clock, the role line and the sound toggle, and at the right the links
- * beside the navy square that opens the menu.
+ * The navigation (Figma 150:10275). Pinned and transparent: the vertical
+ * wordmark in graphite, the clock, the role line and the sound toggle, and at
+ * the right the links beside the navy square that opens the menu.
+ *
+ * Once the page has moved it goes compact (Figma 538:27920, from `md` up): the
+ * wordmark turns a quarter to lie flat, its two words one over the other, and
+ * the rest gives way to a sound toggle in a frosted circle and a dark pill
+ * holding the links, a "Get in touch" button and the portrait — which opens
+ * the menu, the card growing out of the pill (MenuOverlay). While the menu is
+ * up the nav stays compact, wherever it was opened from, and the circle moves
+ * along to sit beside the card. Back at the top it all comes back.
  *
  * Figma only draws the 1440 frame. Narrower than `sm` there isn't room for the
  * clock and the role line, so those drop out — the overlay carries them.
@@ -24,20 +32,32 @@ import { isMuted, onMuted } from "./soundStore";
  * follows (MarkWord). Back at the top it stands up again.
  *
  * With `tuckOnScroll`, everything but the wordmark fades out once the page has
- * moved and comes back at the top. The work pages use it: the service row
- * takes the nav's place at the top of the window as the page scrolls. The
- * header is full width and stays in front, so while tucked it lets clicks
- * through to the row underneath; only the wordmark still takes them.
+ * moved and comes back at the top, and it never goes compact. The work pages
+ * use it: the service row takes the nav's place at the top of the window as
+ * the page scrolls. The header is full width and stays in front, so while
+ * tucked it lets clicks through to the row underneath; only the wordmark still
+ * takes them.
  */
+
+/** How far the page has to move before the nav goes compact. */
+const COMPACT_AT = 80;
+
 export function Nav({
   onOpenMenu,
   tuckOnScroll = false,
+  menuShown = false,
 }: {
   onOpenMenu: () => void;
   tuckOnScroll?: boolean;
+  /** Whether the menu is on screen, opening and closing included. */
+  menuShown?: boolean;
 }) {
   const tucked = useScrolledPast(tuckOnScroll);
+  const scrolled = useScrolledPast(!tuckOnScroll, COMPACT_AT);
+  const compact = scrolled || menuShown;
   const tuck = tucked ? "pointer-events-none opacity-0" : "";
+  // The top row's pieces, which the compact nav takes the place of.
+  const give = compact ? "md:pointer-events-none md:opacity-0" : "";
   // The press itself is handled by UiSounds, which owns the sounds.
   const muted = useSyncExternalStore(onMuted, isMuted, () => false);
   // Inline, because globals.css gives the nav's coloured text a colour-only
@@ -59,12 +79,16 @@ export function Nav({
           data-shown=""
           className="nav-strip md:hidden"
         />
-        <div className="flex flex-wrap items-start gap-x-16 gap-y-6 xl:flex-nowrap xl:gap-x-[200px]">
+        {/* With the clock and the role out of the flow from `lg` up, the
+            group still spans to the role's end (272 wide), so the sound toggle
+            keeps its place in the row's equal gaps. */}
+        <div className="flex flex-wrap items-start gap-x-16 gap-y-6 lg:min-w-[calc(18.194%+436px)] xl:min-w-[calc(18.194%+596px)] xl:flex-nowrap">
           <div className="flex items-start justify-between gap-10 lg:w-[386px]">
             <Link
               href="/"
               aria-label={`${site.name} — home`}
-              className="pointer-events-auto flex shrink-0 items-start gap-[3px] max-md:gap-[6px]"
+              data-compact={compact ? "" : undefined}
+              className="nav-mark pointer-events-auto flex shrink-0 items-start gap-[3px] max-md:gap-[6px]"
             >
               <MarkWord src="/assets/mark-hyydesi-vertical-dark.svg" width={11.016} height={94.08} />
               <MarkWord src="/assets/mark-phan-vertical-dark.svg" width={10.516} height={59.695} />
@@ -76,12 +100,17 @@ export function Nav({
               a share of the bar, as the hero places it — rather than at the
               end of the logo's group. */}
             <LocalTimeBadge
-              className={`hidden shrink-0 pt-[3px] transition-opacity duration-300 sm:flex lg:absolute lg:top-4 lg:left-[18.194%] ${tuck}`}
+              className={`hidden shrink-0 pt-[3px] transition-opacity duration-300 sm:flex lg:absolute lg:top-4 lg:left-[18.194%] ${tuck} ${give}`}
             />
           </div>
 
+          {/* The role keeps its distance from the clock rather than from the
+              wordmark: 340 on from it, as at 1440 (602 - 262), and 180 on a
+              window too narrow for that beside the links. Placed in px it
+              stayed put while the clock moved with the window, and on a very
+              wide one the clock ran into it. */}
           <p
-            className={`hidden font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap text-strong sm:block ${tuck}`}
+            className={`hidden font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap text-strong sm:block lg:absolute lg:top-4 lg:left-[calc(18.194%+180px)] xl:left-[calc(18.194%+340px)] ${tuck} ${give}`}
             style={fade}
           >
             {navRole}
@@ -95,8 +124,19 @@ export function Nav({
           data-sound-toggle
           aria-label={muted ? "Turn sound on" : "Mute sound"}
           aria-pressed={!muted}
-          className={`-mt-[2px] hidden shrink-0 text-strong hover:text-navy lg:block ${tuck}`}
-          style={fade}
+          data-nav-sound
+          className={`-mt-[2px] hidden shrink-0 text-strong hover:text-navy lg:block ${tuck} ${compact ? "pointer-events-none" : ""}`}
+          // Going compact, its mark is taken over at once by the one that
+          // travels to the circle (CompactBar); coming back, it shows again
+          // once that one has travelled home.
+          style={{
+            transition: compact
+              ? "color 400ms ease"
+              : tuckOnScroll
+                ? "opacity 300ms ease, color 400ms ease"
+                : `opacity 0s ${TRAVEL_MS}ms, color 400ms ease`,
+            opacity: compact || tucked ? 0 : 1,
+          }}
         >
           <AudioLines on={!muted} size={29} />
         </button>
@@ -106,7 +146,7 @@ export function Nav({
           baseline with the role. */}
         {/* On a phone these move into the pill at the foot (MobileBar). */}
         <div
-          className={`flex shrink-0 items-center gap-6 max-md:hidden sm:gap-10 ${tuck}`}
+          className={`flex shrink-0 items-center gap-6 max-md:hidden sm:gap-10 ${tuck} ${give}`}
           style={fade}
         >
           <nav className="flex items-center gap-6 font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap text-ink uppercase sm:gap-10">
@@ -130,7 +170,7 @@ export function Nav({
             className="group grid size-[24.253px] shrink-0 place-items-center"
           >
             <span
-              data-menu-origin
+              data-menu-origin={scrolled ? undefined : ""}
               className="block size-5 rounded-[4px] bg-navy transition-transform duration-300 group-hover:scale-90"
             />
           </button>
@@ -148,8 +188,279 @@ export function Nav({
           <AudioLines on={!muted} size={22} />
         </button>
       </header>
+      <CompactBar
+        shown={compact}
+        scrolled={scrolled}
+        menuShown={menuShown}
+        muted={muted}
+        onOpenMenu={onOpenMenu}
+      />
       <MobileBar onOpenMenu={onOpenMenu} />
     </>
+  );
+}
+
+/**
+ * A project page's nav, from `md` up: the compact nav's circle and pill on
+ * their own, where "Back to work" (Figma 209:21371) used to be and on its
+ * terms. It stays out of the way while the reader is reading on: it only
+ * slides down into view when they scroll back up, once the write-up has come
+ * a good way onto the screen, and slides back up out of it as soon as they
+ * scroll down again, or up onto the hero. It stays while the menu is up.
+ */
+export function ProjectNav({ onOpenMenu, menuShown }: { onOpenMenu: () => void; menuShown: boolean }) {
+  const back = useShownOnTheWayBack();
+  const muted = useSyncExternalStore(onMuted, isMuted, () => false);
+  return (
+    <CompactBar
+      shown={back || menuShown}
+      scrolled={back}
+      menuShown={menuShown}
+      muted={muted}
+      onOpenMenu={onOpenMenu}
+      slide
+    />
+  );
+}
+
+/**
+ * /info's nav, from `md` up: the compact nav's circle and pill, there from the
+ * start in the page's top right corner, in place of the row of links the page
+ * used to draw. It stands clear of the navy strip down the page's right edge
+ * (1.667cqw of the page, which is all but the window's width).
+ */
+export function InfoNav({ onOpenMenu, menuShown }: { onOpenMenu: () => void; menuShown: boolean }) {
+  const muted = useSyncExternalStore(onMuted, isMuted, () => false);
+  return (
+    <CompactBar
+      shown
+      scrolled
+      menuShown={menuShown}
+      muted={muted}
+      onOpenMenu={onOpenMenu}
+      slide
+      right="calc(1.667vw + 16px)"
+    />
+  );
+}
+
+/**
+ * True while the reader is scrolling back up a project page with its
+ * write-up already well onto the screen (in the upper two thirds of it).
+ */
+function useShownOnTheWayBack() {
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const writeup = document.querySelector("[data-project-writeup]");
+    if (!writeup) return;
+
+    // Clamped, so a bounce past either end of the page isn't read as a turn.
+    const scrolled = () =>
+      Math.min(Math.max(window.scrollY, 0), document.documentElement.scrollHeight - window.innerHeight);
+    let last = scrolled();
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = scrolled();
+      const delta = y - last;
+      if (Math.abs(delta) < TURN_PX) return;
+      last = y;
+      const past = writeup.getBoundingClientRect().top < window.innerHeight * 0.65;
+      setShown(delta < 0 && past);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+    };
+  }, []);
+
+  return shown;
+}
+
+/**
+ * The compact nav's right-hand side (Figma 538:27958): the sound toggle in a
+ * frosted circle, and the dark pill — the links, "Get in touch", and the
+ * portrait that opens the menu.
+ *
+ * It comes in as the page starts to move: the sound toggle in the top row
+ * travels over to where the circle goes, the frosted circle filling in around
+ * it on the way, and the pill slides down from above the window. Back at the
+ * top it all goes back the way it came, and the top row's toggle takes over
+ * again once its mark has arrived. Where the top row has no toggle (below
+ * `lg`) the circle just fades. With `slide` — a project page, which has no top
+ * row — the whole bar slides down together.
+ *
+ * Kept outside `data-site-nav`, whose colours turn over the footer: the pill
+ * carries its own ground, so it reads the same on any page.
+ *
+ * While the menu is up the pill is gone — the card grew out of it and folds
+ * back into it, the same dark at the same place, so it is simply swapped — and
+ * the circle slides along to sit 16 off the card's left edge, raised over the
+ * menu's layer so that it can still be pressed without closing it.
+ */
+
+/** How long the toggle takes to travel, and the pill to slide. */
+const TRAVEL_MS = 600;
+const TRAVEL = `${TRAVEL_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+
+function CompactBar({
+  shown,
+  scrolled,
+  menuShown,
+  muted,
+  onOpenMenu,
+  slide = false,
+  right,
+}: {
+  shown: boolean;
+  scrolled: boolean;
+  menuShown: boolean;
+  muted: boolean;
+  onOpenMenu: () => void;
+  slide?: boolean;
+  /** Its distance from the window's right edge, where 16 won't do. */
+  right?: string;
+}) {
+  const pillRef = useRef<HTMLDivElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const [pillWidth, setPillWidth] = useState(0);
+  // Where the top row's toggle sits, from the circle's own place.
+  const [home, setHome] = useState<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const pill = pillRef.current;
+    if (!pill) return;
+    const observer = new ResizeObserver(() => setPillWidth(pill.offsetWidth));
+    observer.observe(pill);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (slide) return;
+    const measure = () => {
+      const top = document.querySelector<HTMLElement>("[data-nav-sound]");
+      const slot = slotRef.current;
+      if (!top || !slot || top.offsetWidth === 0) {
+        setHome(null);
+        return;
+      }
+      const a = top.getBoundingClientRect();
+      const b = slot.getBoundingClientRect();
+      setHome({
+        x: a.left + a.width / 2 - (b.left + b.width / 2),
+        y: a.top + a.height / 2 - (b.top + b.height / 2),
+      });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [slide, pillWidth]);
+
+  const shift = menuShown ? Math.max(0, pillWidth - PANEL_WIDTH) : 0;
+  // Away, the circle waits on the top row's toggle — or, with none to wait
+  // on, simply isn't there.
+  const away = !shown && !slide;
+  const travels = away && home !== null;
+
+  return (
+    <div
+      className={`fixed top-4 right-4 hidden items-center gap-4 md:flex ${menuShown ? "z-[55]" : "z-40"} ${
+        shown ? "" : "pointer-events-none"
+      }`}
+      style={{
+        right,
+        ...(slide ? { translate: shown ? "0 0" : "0 calc(-100% - 32px)", transition: `translate ${TRAVEL}` } : {}),
+      }}
+      inert={!shown}
+    >
+      <div ref={slotRef} className="relative size-[47px] shrink-0">
+        <button
+          type="button"
+          data-sound-toggle
+          aria-label={muted ? "Turn sound on" : "Mute sound"}
+          aria-pressed={!muted}
+          className="absolute inset-0 grid place-items-center text-[#1c1c1c]"
+          style={{
+            translate: travels ? `${home.x}px ${home.y}px` : `${shift}px 0`,
+            opacity: away && !travels ? 0 : 1,
+            transition: `translate ${TRAVEL}, opacity 300ms ease`,
+          }}
+        >
+          {/* The frosted circle, filling in around the mark as it travels. */}
+          <span
+            aria-hidden
+            className="absolute inset-0 rounded-full border border-white bg-white/60 shadow-[0_12px_18.1px_rgb(0_0_0/0.08)] backdrop-blur-sm"
+            style={{
+              opacity: away ? 0 : 1,
+              scale: away ? "0.6" : "1",
+              transition: `opacity 400ms ease, scale ${TRAVEL}`,
+            }}
+          />
+          {/* Back home, the mark hands over to the top row's own once it has
+              arrived, so the two never show at once. */}
+          <span
+            className="relative"
+            style={{
+              opacity: away ? 0 : 1,
+              transition: away ? `opacity 0s ${TRAVEL_MS}ms` : "none",
+            }}
+          >
+            <AudioLines on={!muted} size={29} />
+          </span>
+        </button>
+      </div>
+
+      <div
+        ref={pillRef}
+        data-menu-origin={scrolled ? "" : undefined}
+        className="flex items-center gap-8 rounded-[61px] bg-[#353535] pr-2 pl-4 [filter:drop-shadow(0_8px_7.75px_rgb(0_0_0/0.2))]"
+        style={{
+          // While the menu is up the card has taken its place; hidden, not
+          // just clear, so it doesn't catch presses meant for the card. Going
+          // away it stays visible until it has slid up out of sight — but a
+          // menu opened from the top of the page and closed again never
+          // shows it at all: it goes from hidden to hidden.
+          visibility: shown && !menuShown ? "visible" : "hidden",
+          translate: slide || shown ? "0 0" : "0 calc(-100% - 32px)",
+          transition: `${slide ? "" : `translate ${TRAVEL}, `}visibility 0s linear ${
+            shown ? 0 : TRAVEL_MS
+          }ms`,
+        }}
+      >
+        <nav className="flex items-center gap-8 font-sans text-[12px] leading-normal font-semibold tracking-[0.24px] whitespace-nowrap text-white uppercase">
+          {compactNavLinks.map((link) => (
+            <span key={link.label} className="py-4">
+              <NavItem label={link.label} href={link.href} ready={link.ready} hover="hover:text-[#d3b394]" />
+            </span>
+          ))}
+        </nav>
+        <div className="flex items-center gap-6">
+          {/* Writes straight to Hyydesi rather than going to the footer. */}
+          <a
+            href={`mailto:${site.email}`}
+            className="flex h-[34px] items-center rounded-[75px] border-t border-[#ffebd8] bg-gradient-to-b from-[#f5d6b9] to-[#d3b394] to-[72.392%] px-4 font-sans text-[14px] leading-normal font-semibold whitespace-nowrap text-[#1c1c1c] [filter:drop-shadow(0_4px_5.7px_rgb(0_0_0/0.12))] transition-transform duration-200 hover:-translate-y-0.5"
+          >
+            Get in touch
+          </a>
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            aria-label="Open menu"
+            data-sound-quiet
+            data-menu-avatar
+            className="relative size-[30px] shrink-0 overflow-hidden rounded-full transition-transform duration-300 hover:scale-110"
+          >
+            <Image src="/assets/menu-avatar.png" alt="" fill sizes="30px" className="object-cover object-top" />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -293,10 +604,12 @@ function NavItem({
   label,
   href,
   ready,
+  hover = "hover:text-navy",
 }: {
   label: string;
   href: string;
   ready: boolean;
+  hover?: string;
 }) {
   if (!ready) {
     return (
@@ -309,7 +622,7 @@ function NavItem({
     <HackyLink
       href={href}
       label={label}
-      className="transition-colors duration-300 hover:text-navy"
+      className={`transition-colors duration-300 ${hover}`}
     />
   );
 }
@@ -337,18 +650,18 @@ function MarkWord({ src, width, height }: { src: string; width: number; height: 
   );
 }
 
-/** Whether the page has scrolled off its top; always false when not `active`. */
-function useScrolledPast(active: boolean) {
+/** Whether the page has scrolled past `px` off its top; always false when not `active`. */
+function useScrolledPast(active: boolean, px = 8) {
   const [past, setPast] = useState(false);
   useEffect(() => {
     if (!active) {
       setPast(false);
       return;
     }
-    const update = () => setPast(window.scrollY > 8);
+    const update = () => setPast(window.scrollY > px);
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
-  }, [active]);
+  }, [active, px]);
   return past;
 }

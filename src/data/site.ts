@@ -55,12 +55,32 @@ export const socials: Social[] = [
   { label: "X", href: links.x, card: "/assets/icon-x-card.svg" },
 ];
 
-/** The menu's row (Figma 277:29491), which adds Instagram second. */
+/**
+ * The menu's row (Figma 538:28004): white on the dark panel, each in a faint
+ * rounded tile — three exported with the tile, two as the bare glyph.
+ */
 export const menuSocials: Social[] = [
-  socials[0],
-  { label: "Instagram", href: links.instagram, card: "/assets/icon-instagram-card.svg" },
-  ...socials.slice(1),
+  {
+    label: "Behance",
+    href: links.behance,
+    glyph: "/assets/menu-behance.svg",
+    glyphWidth: 23.657,
+    glyphHeight: 15.573,
+  },
+  { label: "Instagram", href: links.instagram, card: "/assets/menu-instagram.svg" },
+  { label: "Telegram", href: links.telegram, card: "/assets/menu-telegram.svg" },
+  {
+    label: "LinkedIn",
+    href: links.linkedin,
+    glyph: "/assets/menu-linkedin.svg",
+    glyphWidth: 19.238,
+    glyphHeight: 18.576,
+  },
+  { label: "X", href: links.x, card: "/assets/menu-x.svg" },
 ];
+
+/** The menu's greeting (Figma 538:28102), beside the portrait. */
+export const menuGreeting = { hello: "Xin chào", lead: "I’m ", name: "Hyy", rest: ", Let’s create a remarkable journey" };
 
 export type NavLink = {
   label: string;
@@ -80,7 +100,19 @@ export const compactNavLinks: NavLink[] = [
   { label: "info", href: "/info", ready: true },
 ];
 
-/** The five-item list in the Home nav and in the full-screen menu. */
+/**
+ * The menu's destinations (Figma 538:28097), with Home added at the head by
+ * request; contact is its buttons now.
+ */
+export const menuLinks: NavLink[] = [
+  { label: "home", href: "/", ready: true },
+  { label: "work", href: "/work", ready: true },
+  { label: "about hyy", href: "/info", ready: true },
+  { label: "universe", href: "/universe", ready: true },
+  { label: "blog", href: "/blog", ready: false },
+];
+
+/** Every destination, for the page hand-over's labels (PageTransition). */
 export const navLinks: NavLink[] = [
   { label: "work", href: "/work", ready: true },
   { label: "about hyy", href: "/info", ready: true },
@@ -207,17 +239,10 @@ export const aboutMarks: Mark[] = [
 ];
 
 /**
- * The /info page (Figma 319:12050). Its own header row, and the index of its
- * sections: the ones not written yet are listed but not reachable — flip
- * `ready` as each one lands.
+ * The /info page (Figma 319:12050): the index of its sections. The ones not
+ * written yet are listed but not reachable — flip `ready` as each one lands.
  */
 export const info = {
-  links: [
-    { label: "home", href: "/" },
-    { label: "work", href: "/work" },
-    { label: "universe", href: "/universe" },
-    { label: "contact", href: "/#contact" },
-  ],
   sections: [
     { id: "about", label: "about hyy", ready: true },
     { id: "experiences", label: "experiences", ready: true },

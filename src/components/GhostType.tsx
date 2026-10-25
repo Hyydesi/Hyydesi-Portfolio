@@ -14,8 +14,10 @@ import { useEffect, useState } from "react";
  * nothing around it reflows while it writes; the caret and the key are laid
  * over the text rather than in it. Assistive tech gets the sentence whole.
  *
- * `startAt` is when to begin, in ms from mounting — `null` holds it hidden.
- * Someone who has asked for less movement gets the sentence straight away.
+ * `startAt` is when to begin, in ms from when it is given — `null` holds it
+ * hidden, and taken back to `null` wipes it, so it can be played again.
+ * `highlight` keeps a run of it in a colour of its own once it is in. Someone
+ * who has asked for less movement gets the sentence straight away.
  */
 
 /** Ms per typed character, give or take a little, as a hand types. */
@@ -36,12 +38,15 @@ export function GhostType({
   text,
   completion,
   startAt,
+  highlight,
 }: {
   /** The part that is typed. */
   text: string;
   /** The ending offered and accepted; start it with a space if it follows a word. */
   completion: string;
   startAt: number | null;
+  /** Characters `start` to `end` of the whole, set in `className`. */
+  highlight?: { start: number; end: number; className: string };
 }) {
   const full = text + completion;
   const words = wordEnds(completion);
@@ -50,7 +55,12 @@ export function GhostType({
   const [streamed, setStreamed] = useState(0);
 
   useEffect(() => {
-    if (startAt === null) return;
+    if (startAt === null) {
+      setPhase("idle");
+      setTyped(0);
+      setStreamed(0);
+      return;
+    }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setTyped(text.length);
       setStreamed(words.length);
@@ -96,10 +106,11 @@ export function GhostType({
           const ghostIndex = i - text.length;
           const isGhost = ghostIndex >= 0;
           const shown = isGhost ? ghostIndex < shownGhost : i < typed;
+          const lit = highlight && i >= highlight.start && i < highlight.end ? highlight.className : "";
           return (
             <span
               key={i}
-              className={`relative ${isGhost && accepted ? "ghost-swept" : ""}`}
+              className={`relative ${isGhost && accepted ? "ghost-swept" : ""} ${lit}`}
               style={{
                 visibility: shown ? undefined : "hidden",
                 opacity: isGhost && !accepted ? 0.38 : undefined,

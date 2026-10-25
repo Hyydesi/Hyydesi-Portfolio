@@ -1,13 +1,15 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef } from "react";
-import { WORDMARK, wordmarkLetters } from "@/data/wordmark";
+import { WORDMARK, wordmarkLetters, wordmarkSketches } from "@/data/wordmark";
+import { playUiSound } from "./UiSounds";
 
 /**
  * The Home wordmark, live under the cursor, after React Bits' Tech Text: the
- * letter the cursor is over turns to its outline — a plain stroke, not Tech
- * Text's dashes — inside a selection frame with handles at its corners, its
- * size written over it and specks blinking round it. A letter can be dragged
+ * letter the cursor is over turns to its handwritten twin (wordmarkSketches)
+ * as a hairline — a plain stroke, not Tech Text's dashes — inside a selection
+ * frame with handles at its corners, its size written over it and specks
+ * blinking round it. A letter can be dragged
  * off its place and springs back when let go; a click kicks it up, and the
  * kick runs out along its neighbours.
  *
@@ -48,6 +50,7 @@ type Glyph = {
   outline: number;
   fill: Art;
   line: Art;
+  sketch: Art;
 };
 type Kick = { index: number; at: number; velocity: number };
 
@@ -97,6 +100,7 @@ export function WordmarkTech({
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const paths = wordmarkLetters.map((letter) => new Path2D(letter.d));
+    const sketches = wordmarkSketches.map((sketch) => new Path2D(sketch.d));
     let glyphs: Glyph[] = [];
     let width = 1;
     let height = 1;
@@ -110,6 +114,8 @@ export function WordmarkTech({
     let dragging = -1;
     let cursor = "";
     let drawn = false;
+    // The letter last sounded, so each one ticks once as the cursor reaches it.
+    let sounded = -1;
     const kicks: Kick[] = [];
     const pointer = { x: 0, y: 0, inside: false };
     const press = { x: 0, y: 0, time: 0, index: -1 };
@@ -152,8 +158,12 @@ export function WordmarkTech({
       return on ? 1 : 0;
     };
 
-    /** One letter drawn to its own small canvas, filled or as its outline. */
-    const sprite = (i: number, stroke: boolean): Art => {
+    /**
+     * One letter drawn to its own small canvas: filled, as its outline, or as
+     * its handwritten twin — set to the letter's height and centred across
+     * its width, drawn as a hairline on the line itself.
+     */
+    const sprite = (i: number, stroke: boolean, sketched = false): Art => {
       const scale = width / WORDMARK.width;
       const [bx1, by1, bx2, by2] = wordmarkLetters[i].box;
       const pad = Math.ceil(STROKE * 2 + 4);
@@ -167,7 +177,16 @@ export function WordmarkTech({
       c.setTransform(dpr, 0, 0, dpr, -left * dpr, -top * dpr);
       c.translate(PAD, PAD);
       c.scale(scale, scale);
-      if (stroke) {
+      if (sketched) {
+        const sketch = wordmarkSketches[i];
+        const fit = (by2 - by1) / sketch.height;
+        c.translate(bx1 + (bx2 - bx1 - sketch.width * fit) / 2, by1);
+        c.scale(fit, fit);
+        c.lineJoin = "round";
+        c.lineWidth = STROKE / (scale * fit);
+        c.strokeStyle = WORDMARK.color;
+        c.stroke(sketches[i]);
+      } else if (stroke) {
         // Stroked twice as wide and the letter cut out of the middle, so the
         // line sits outside the shape at STROKE wide.
         c.lineJoin = "round";
@@ -199,6 +218,7 @@ export function WordmarkTech({
         outline: 0,
         fill: sprite(i, false),
         line: sprite(i, true),
+        sketch: sprite(i, true, true),
       }));
       dragging = -1;
       frame.index = -1;
@@ -412,6 +432,12 @@ export function WordmarkTech({
       });
 
       const focus = dragging >= 0 ? dragging : active ? glyphAt(lens.x, lens.y) : -1;
+      // Each letter the cursor comes onto sounds like a destination in the
+      // menu does under the pointer.
+      if (focus !== sounded) {
+        if (focus >= 0 && dragging < 0) playUiSound("menu_hover");
+        sounded = focus;
+      }
       if (focus >= 0) {
         const glyph = glyphs[focus];
         const bx1 = glyph.box.x1 + glyph.offset.x - 6;
@@ -461,17 +487,21 @@ export function WordmarkTech({
       }
       glyphs.forEach((glyph, i) => {
         // Lit, the letter is its fill; unlit, only its tube shows. The
-        // hover's outline wins over both.
+        // hover's handwritten twin wins over both.
         const lit = power(i, now);
         const solid = lit * (1 - glyph.outline);
         if (solid > 0.001) {
           ctx.globalAlpha = solid;
           blit(glyph.fill, glyph.offset.x, glyph.offset.y);
         }
-        const line = Math.max(glyph.outline, UNLIT * (1 - lit));
-        if (line > 0.001) {
-          ctx.globalAlpha = line;
+        const tube = UNLIT * (1 - lit) * (1 - glyph.outline);
+        if (tube > 0.001) {
+          ctx.globalAlpha = tube;
           blit(glyph.line, glyph.offset.x, glyph.offset.y);
+        }
+        if (glyph.outline > 0.001) {
+          ctx.globalAlpha = glyph.outline;
+          blit(glyph.sketch, glyph.offset.x, glyph.offset.y);
         }
         ctx.globalAlpha = 1;
       });

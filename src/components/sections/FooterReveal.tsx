@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { FooterLettering } from "@/components/FooterLettering";
 import { footer } from "@/data/site";
 
 /**
@@ -40,9 +40,6 @@ const PILL_H_CQW = 12.5;
 const FRAME_CQW = 73.403;
 /** Where the heading block starts in it: 155 down. */
 const TITLE_TOP_CQW = 10.764;
-/** The lettering (197:19592): 289 tall, its foot 111 above the frame's bottom. */
-const LETTERING_H_CQW = 20.069;
-const LETTERING_BOTTOM_CQW = 7.708;
 
 /**
  * How much of the screen, from the bottom edge up, the heading climbs through
@@ -52,8 +49,6 @@ const LETTERING_BOTTOM_CQW = 7.708;
 const TITLE_SPAN = 0.55;
 /** How soft a word is before it comes into focus — artem's own 0.3em, a touch more. */
 const BLUR_EM = 0.4;
-/** And the stretch the lettering's mask opens over, the way the works plates do. */
-const LETTERING_SPAN = 0.45;
 
 /** The nav goes white once the window's top edge is this close to the top. */
 const NAV_CLEAR_PX = 24;
@@ -147,10 +142,6 @@ export function FooterReveal() {
   const titleTop = vh - rise + cqw(TITLE_TOP_CQW);
   const titleIn = measured ? clamp01((vh - titleTop) / (TITLE_SPAN * vh)) : 0;
 
-  const letteringTop =
-    vh - rise + frameHeight - cqw(LETTERING_BOTTOM_CQW + LETTERING_H_CQW);
-  const lettering = measured ? clamp01((vh - letteringTop) / (LETTERING_SPAN * vh)) : 0;
-
   const words = footer.heading.split(" ");
 
   return (
@@ -223,25 +214,15 @@ export function FooterReveal() {
                 </div>
               </div>
 
-              {/* Figma 197:19592 — 1483×289, hanging 24 off the left edge. It
-                  climbs into a mask cut to its own box as it comes up the
-                  screen, like the plates in the works column. */}
-              <div
-                className="absolute bottom-[7.708cqw] left-[-1.667cqw] h-[20.069cqw] w-[102.986cqw]"
-                style={{ clipPath: `inset(${(1 - lettering) * 100}% 0 0 0)` }}
-              >
-                <div
-                  className="absolute inset-0"
-                  style={{ transform: `translateY(${(1 - lettering) * 30}%)` }}
-                >
-                  <Image
-                    src="/assets/footer-hyydesi-phan.svg"
-                    alt={footer.lettering}
-                    fill
-                    sizes="103vw"
-                  />
-                </div>
-              </div>
+              {/* Where Figma 197:19592 sat — 1483 wide, hanging 24 off the
+                  left edge, its foot 111 up — now the brush strokes that
+                  replace it, as wide again and a touch taller for their
+                  proportions. They write themselves on as they come into
+                  view. */}
+              <FooterLettering
+                label={footer.lettering}
+                className="absolute bottom-[7.708cqw] left-[-1.667cqw] h-[20.686cqw] w-[102.986cqw] text-white"
+              />
 
               <BottomBar className="absolute inset-x-0 bottom-0 p-[1.667cqw] text-[1.111cqw]" />
             </div>
@@ -264,9 +245,10 @@ export function FooterReveal() {
             />
           ))}
         </div>
-        <div className="relative -mx-4 mt-16 aspect-[1483/289]">
-          <Image src="/assets/footer-hyydesi-phan.svg" alt={footer.lettering} fill sizes="100vw" />
-        </div>
+        <FooterLettering
+          label={footer.lettering}
+          className="-mx-4 mt-16 block aspect-[1510/303.3] w-[calc(100%+2rem)]"
+        />
         <BottomBar className="mt-12 flex-col gap-6 text-[14px]" />
       </div>
     </section>

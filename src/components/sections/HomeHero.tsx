@@ -182,13 +182,13 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
             <TypeOn text={home.founded} at={700} step={25} />
           </p>
         </div>
-        {/* Two calls side by side, 120 wide each with 8 between: the story on
-            white, the booking on graphite. On a phone they take a row of their
+        {/* Two calls side by side, 120 wide each with 8 between, 6 corners:
+            the story on white, the booking on graphite. On a phone they take a row of their
             own under the founding, sharing its full width. */}
         <div className="flex gap-2 lg:gap-[0.556cqw]">
           <Link
             href="/info"
-            className="enter-mask flex h-[35px] w-[120px] items-center justify-center bg-white px-3 transition-colors duration-300 hover:bg-graphite max-md:h-11 max-md:w-auto max-md:flex-1 lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw] [&:hover_span]:text-sand"
+            className="enter-mask flex h-[35px] w-[120px] items-center justify-center rounded-[6px] bg-white px-3 transition-colors duration-300 hover:bg-graphite max-md:h-11 max-md:w-auto max-md:flex-1 lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw] [&:hover_span]:text-sand"
             style={{ ["--mask-at" as string]: "650ms" }}
           >
             <span className={`${SMALL} block tracking-normal text-strong transition-colors duration-300`}>
@@ -199,7 +199,7 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
             href={site.booking}
             target="_blank"
             rel="noopener noreferrer"
-            className="enter-mask flex h-[35px] w-[120px] items-center justify-center bg-graphite px-3 transition-colors duration-300 hover:bg-navy max-md:h-11 max-md:w-auto max-md:flex-1 lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw]"
+            className="enter-mask flex h-[35px] w-[120px] items-center justify-center rounded-[6px] bg-graphite px-3 transition-colors duration-300 hover:bg-navy max-md:h-11 max-md:w-auto max-md:flex-1 lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw]"
             style={{ ["--mask-at" as string]: "700ms" }}
           >
             <span className={`${SMALL} block tracking-normal text-white`}>

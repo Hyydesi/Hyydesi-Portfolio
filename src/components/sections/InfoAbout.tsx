@@ -4,7 +4,6 @@ import { PaperCard } from "@/components/PaperCard";
 import { PixelReveal } from "@/components/PixelReveal";
 import { ResumeButton } from "@/components/ResumeButton";
 import { RevealText } from "@/components/Reveal";
-import { HackyLink } from "@/components/ScrambleText";
 import { TypeOn } from "@/components/TypeOn";
 import { TypeOnEnter } from "@/components/TypeOnEnter";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
@@ -24,8 +23,9 @@ import { about, experiencesIntro, info, site } from "@/data/site";
  * uses, the copy types itself on, and a beat later the card arrives square by
  * square from its top edge down.
  *
- * The page draws its own header — the name and a row of links — so the site
- * nav is left off it (see SiteChrome).
+ * The page draws its own header — the name — so the site nav is left off it;
+ * the compact nav's dark pill stands in the top right corner instead (InfoNav,
+ * see SiteChrome).
  *
  * Like the home stage, across the width everything is a share of the 1440
  * frame and type is in `cqw`. Down the height the page fills the window: the
@@ -37,7 +37,6 @@ import { about, experiencesIntro, info, site } from "@/data/site";
 
 /** Figma sets the display lines at 80 with -3.2 tracking. */
 const DISPLAY = "font-display text-[56px] tracking-[-0.04em] lg:text-[5.556cqw]";
-const SMALL = "font-sans text-[14px] leading-normal font-bold uppercase lg:text-[0.972cqw]";
 
 /**
  * The entrance's beats, in ms after the page is clear. The page takes its time
@@ -72,21 +71,6 @@ export function InfoAbout() {
           <RevealText as="span" className="block" text={site.name} duration={HEADING_MS} />
         </Link>
       </h1>
-
-      <nav
-        aria-label="Site"
-        className={`${SMALL} flex justify-between gap-4 text-grey max-lg:hidden lg:absolute lg:top-0 lg:left-[31.319%] lg:w-[67.014%] lg:px-[1.111cqw] lg:py-[1.667cqw]`}
-      >
-        {/* Scrambling under the pointer, like the nav's elsewhere. */}
-        {info.links.map((link) => (
-          <HackyLink
-            key={link.label}
-            href={link.href}
-            label={link.label}
-            className="transition-colors duration-300 hover:text-strong"
-          />
-        ))}
-      </nav>
 
       <InfoSections
         headingMs={HEADING_MS}

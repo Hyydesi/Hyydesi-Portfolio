@@ -100,8 +100,8 @@ export function WorkShell({
  * since it is already where it points.
  *
  * Pinned to the top of the window it changes state (184:18309): the work
- * scrolls under a sheet of frosted glass — a 20px blur behind the canvas at
- * 40%, a white hairline under it — the labels draw 40px in from its ends,
+ * scrolls under a plain white bar with a hairline under it — it was frosted
+ * glass in the file, set solid by request — the labels draw 40px in from its ends,
  * and the pill steps down to 14px with a 5px dot. Whether it is pinned is read
  * off a marker just above it: once that has gone off the top, the bar is
  * sitting against it. Only `lg` pins, so the stuck look is `lg:` only too.
@@ -136,7 +136,7 @@ function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
         ref={rowRef}
         className={[
           "no-scrollbar z-10 flex items-center gap-8 overflow-x-auto border-b py-6 max-md:gap-2 lg:justify-between lg:gap-0 lg:overflow-visible",
-          "transition-[padding,background-color,border-color,backdrop-filter] duration-300",
+          "transition-[padding,background-color,border-color] duration-300",
           // On a phone it sticks under the strip behind the flat wordmark
           // (Nav's 43px), tighter, with a hairline under it while it rides there.
           pinned ? "lg:sticky lg:top-0 max-md:sticky max-md:top-[43px]" : "",
@@ -144,7 +144,7 @@ function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
           "max-md:-mx-4 max-md:px-4",
           glass ? "max-md:py-3 max-md:!border-rule" : "",
           glass
-            ? "border-transparent bg-canvas lg:border-white/50 lg:bg-canvas/40 lg:px-10 lg:backdrop-blur-[20px]"
+            ? "border-transparent bg-canvas lg:border-rule lg:bg-white lg:px-10"
             : "border-transparent bg-canvas",
         ].join(" ")}
       >

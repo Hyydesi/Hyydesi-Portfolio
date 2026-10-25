@@ -9,7 +9,7 @@ import { IdleScreen } from "./IdleScreen";
 import { LoadingScreen } from "./LoadingScreen";
 import { MenuOverlay } from "./MenuOverlay";
 import { notePageShown } from "./BackLink";
-import { MobileBar, Nav } from "./Nav";
+import { InfoNav, MobileBar, Nav, ProjectNav } from "./Nav";
 import { PageTransition } from "./PageTransition";
 import { ScrollRail } from "./ScrollRail";
 import { SlideLayer } from "./SlideLayer";
@@ -22,6 +22,9 @@ import { UiSounds } from "./UiSounds";
  */
 export function SiteChrome() {
   const [menuOpen, setMenuOpen] = useState(false);
+  // Opening and closing included: the nav stays compact for as long as the
+  // menu is on screen at all.
+  const [menuShown, setMenuShown] = useState(false);
   // A project page (Figma 209:20780) is drawn without the nav: its hero runs
   // edge to edge with the project's name and thumbnails where the nav would be.
   // The service pages live under /work/ too — they are the work list under
@@ -52,13 +55,17 @@ export function SiteChrome() {
         <Nav
           onOpenMenu={() => setMenuOpen(true)}
           tuckOnScroll={onService}
+          menuShown={menuShown}
         />
       )}
       {/* /info and the project pages draw their own headers, but on a phone
           they still have the pill at the foot (MobileBar), the way around the
           site from anywhere on it. */}
       {onProject || onInfo ? <MobileBar onOpenMenu={() => setMenuOpen(true)} /> : null}
-      <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} />
+      {/* A project page has no nav until the reader heads back up it. */}
+      {onProject ? <ProjectNav onOpenMenu={() => setMenuOpen(true)} menuShown={menuShown} /> : null}
+      {onInfo ? <InfoNav onOpenMenu={() => setMenuOpen(true)} menuShown={menuShown} /> : null}
+      <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} onShownChange={setMenuShown} />
       <PageTransition />
       <GrowLayer />
       <SlideLayer />

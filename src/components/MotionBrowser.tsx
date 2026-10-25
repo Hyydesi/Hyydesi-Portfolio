@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { preconnect } from "react-dom";
 import { type MotionFilm, motionFilms, motionYears } from "@/data/motion";
 import { RevealBlock } from "./Reveal";
 import { FilterGroup, WorkShell } from "./WorkShell";
@@ -15,6 +17,10 @@ import { useIntroSettled } from "./useIntroSettled";
  * request — the films are big enough that a bar over them just gets in the way.
  */
 export function MotionBrowser() {
+  // The player, its scripts and the video itself each come from a host of
+  // Vimeo's; the handshakes with them go out with the page instead of one
+  // after another once the player is asked for.
+  for (const host of VIMEO_HOSTS) preconnect(host, { crossOrigin: "anonymous" });
   const [year, setYear] = useState(motionYears[0]);
   const settled = useIntroSettled();
 
@@ -36,7 +42,7 @@ export function MotionBrowser() {
           Nothing under those filters yet.
         </p>
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-x-4 gap-y-16 md:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-16 md:grid-cols-2">
           {visible.map((film) => (
             <Film key={film.slug} film={film} />
           ))}
@@ -55,20 +61,30 @@ export function MotionBrowser() {
  * It takes no pointer events; the link laid over it catches the click and
  * opens the film on Vimeo in a new tab.
  *
- * The player isn't loaded until the film scrolls into view, so each one starts
- * from its first frame as it arrives rather than having played unseen below
- * the fold; after that it keeps looping whether or not it is on screen.
+ * The player isn't loaded until the film is nearly in view — a screen's height
+ * ahead, so it is already warming up as it arrives — and after that it keeps
+ * looping whether or not it is on screen. Until it is actually playing, the
+ * film's own still from Vimeo stands in its place rather than a black box,
+ * and the player fades in over it once it is.
  */
 function Film({ film }: { film: MotionFilm }) {
-  const [ref, inView] = useInView<HTMLElement>();
+  const [ref, inView] = useInView<HTMLElement>("100% 0px 100% 0px");
   const frameRef = useRef<HTMLIFrameElement>(null);
-  useVimeoSharpest(frameRef, inView);
+  const playing = useVimeoSharpest(frameRef, inView);
   const page = `https://vimeo.com/${film.vimeoId}`;
   const embed = `https://player.vimeo.com/video/${film.vimeoId}?background=1&autoplay=1&muted=1&loop=1&badge=0&autopause=0`;
 
   return (
     <article ref={ref} className="flex flex-col gap-5">
       <RevealBlock className="relative aspect-video w-full overflow-hidden rounded-[8px] bg-ink">
+        <Image
+          src={film.poster}
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 768px) 50vw, 100vw"
+          className="object-cover"
+        />
         {inView ? (
           <iframe
             ref={frameRef}
@@ -76,7 +92,8 @@ function Film({ film }: { film: MotionFilm }) {
             title={film.title}
             allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
             referrerPolicy="strict-origin-when-cross-origin"
-            className="pointer-events-none absolute inset-0 size-full border-0"
+            className="pointer-events-none absolute inset-0 size-full border-0 transition-opacity duration-500"
+            style={{ opacity: playing ? 1 : 0 }}
           />
         ) : null}
         <a
@@ -97,29 +114,56 @@ function Film({ film }: { film: MotionFilm }) {
 }
 
 const VIMEO_ORIGIN = "https://player.vimeo.com";
-/** Sharpest first; "auto" is what the player would do left to itself. */
-const QUALITIES = ["1440p", "1080p", "720p"];
+const VIMEO_HOSTS = [
+  VIMEO_ORIGIN,
+  "https://f.vimeocdn.com",
+  "https://i.vimeocdn.com",
+  "https://vod-adaptive-ak.vimeocdn.com",
+];
+/** Vimeo's renditions by name, and how many rows of pixels each one has. */
+const QUALITIES: [string, number][] = [
+  ["2160p", 2160],
+  ["4K", 2160],
+  ["1440p", 1440],
+  ["2K", 1440],
+  ["1080p", 1080],
+  ["720p", 720],
+  ["540p", 540],
+  ["360p", 360],
+];
 
-function pickQuality(available: unknown) {
+/**
+ * The smallest rendition with at least as many rows as the player shows on
+ * this screen, or the film's largest if none has. A 2500px window shows each
+ * film over 1100 wide, 2200 device pixels on a retina screen, which 1080p
+ * can't fill — but a 13" laptop's 600 is well served by 1080p, which starts
+ * sooner than 1440p would.
+ */
+function pickQuality(available: unknown, rows: number) {
   if (!Array.isArray(available)) return null;
-  const ids = available.map((q: { id?: string }) => q?.id);
-  return QUALITIES.find((q) => ids.includes(q)) ?? null;
+  const ids = new Set(available.map((q: { id?: string }) => q?.id));
+  const offered = QUALITIES.filter(([id]) => ids.has(id));
+  if (!offered.length) return null;
+  const enough = offered.filter(([, height]) => height >= rows * 0.9);
+  return (enough.length ? enough[enough.length - 1] : offered[0])[0];
 }
 
 /**
- * Holds a Vimeo embed at its sharpest rendition — 2K where the film has one,
- * else the best below it — through the player's postMessage API, the same
- * messages Vimeo's player.js sends, without loading the script for them.
+ * Holds a Vimeo embed at the rendition its size on screen calls for, through
+ * the player's postMessage API — the same messages Vimeo's player.js sends,
+ * without loading the script for them — and says when it is playing.
  *
  * Background mode streams adaptively and ignores a `quality` in the embed
- * URL, starting low on a cold connection, so the player is asked directly.
- * Its full list of renditions isn't in until the video has loaded, so the ask
- * waits for that.
+ * URL, starting low on a cold connection and climbing slowly, so the player
+ * is asked directly. Its full list of renditions isn't in until the video has
+ * loaded, so the ask waits for that.
  */
 function useVimeoSharpest(
   frameRef: React.RefObject<HTMLIFrameElement | null>,
   mounted: boolean,
 ) {
+  const [playing, setPlaying] = useState(false);
+
   useEffect(() => {
     const frame = frameRef.current;
     if (!mounted || !frame) return;
@@ -127,19 +171,44 @@ function useVimeoSharpest(
     const send = (method: string, value?: string) =>
       frame.contentWindow?.postMessage(JSON.stringify({ method, value }), VIMEO_ORIGIN);
 
+    let shown = false;
+    let failed = false;
+    const show = () => {
+      if (shown || failed) return;
+      shown = true;
+      setPlaying(true);
+      send("removeEventListener", "timeupdate");
+    };
+    // If the player never says, it is shown anyway after a while — unless it
+    // has said it can't play, when the still is better than its error page.
+    const fallback = window.setTimeout(show, 8000);
+
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== VIMEO_ORIGIN || event.source !== frame.contentWindow) return;
       const data = typeof event.data === "string" ? safeParse(event.data) : event.data;
-      if (data?.event === "ready") send("addEventListener", "loaded");
+      if (data?.event === "ready") {
+        send("addEventListener", "loaded");
+        send("addEventListener", "timeupdate");
+        send("addEventListener", "error");
+      }
       if (data?.event === "loaded") send("getQualities");
+      // Time moving is a frame on screen, not just a play called for.
+      if (data?.event === "timeupdate") show();
+      if (data?.event === "error") failed = true;
       if (data?.method === "getQualities") {
-        const best = pickQuality(data.value);
+        const rows = frame.offsetHeight * Math.min(window.devicePixelRatio || 1, 2);
+        const best = pickQuality(data.value, rows);
         if (best) send("setQuality", best);
       }
     };
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    return () => {
+      window.clearTimeout(fallback);
+      window.removeEventListener("message", onMessage);
+    };
   }, [frameRef, mounted]);
+
+  return playing;
 }
 
 function safeParse(text: string): { event?: string; method?: string; value?: unknown } | null {

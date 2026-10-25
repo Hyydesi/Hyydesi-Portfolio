@@ -202,6 +202,78 @@ body {
   animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
 }
 
+/* The footer's name writes on the same way, and stays blank until
+   FooterLettering marks it as writing. A pen waiting its turn is hidden
+   outright: a wide round-capped dash dashed down to nothing still prints a
+   dot where it starts, and slivers at its joins. The wide gap keeps the next
+   dash off the far end. */
+@keyframes footer-write {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.footer-pen {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+[data-writing] .footer-pen {
+  animation-name: footer-write;
+  animation-fill-mode: forwards;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+.footer-settle {
+  opacity: 0;
+}
+
+[data-writing] .footer-settle {
+  animation-name: settle-in;
+  animation-fill-mode: forwards;
+  animation-timing-function: linear;
+}
+
+/* Written, each stroke quivers about its own middle: a hair of a turn and a
+   unit or so of drift, back and forth. FooterLettering staggers the beats. */
+@keyframes ink-wobble {
+  0% {
+    transform: rotate(0deg) translate(0, 0);
+  }
+  30% {
+    transform: rotate(0.6deg) translate(0.8px, -0.9px);
+  }
+  65% {
+    transform: rotate(-0.45deg) translate(-0.7px, 0.6px);
+  }
+  100% {
+    transform: rotate(0.2deg) translate(0.4px, 0.8px);
+  }
+}
+
+.footer-wobble {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+[data-writing] .footer-wobble {
+  animation-name: ink-wobble;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-writing] .footer-wobble {
+    animation-name: none;
+  }
+}
+
 .lettering-settle {
   opacity: 0;
   animation-name: settle-in;
@@ -313,6 +385,24 @@ html[data-intro-seen] [data-loading-screen] {
   }
   .mark-word > span {
     rotate: 90deg;
+  }
+}
+
+/* From `md` up, the compact nav lays the wordmark flat (Figma 538:27923): the
+   pair turns a quarter about its middle and moves to sit in the corner, 94 by
+   24.5, the two words one over the other. PHAN drops to the foot of its
+   column first so that, turned, it starts under HYYDESI's first letter. */
+@media (min-width: 768px) {
+  .nav-mark,
+  .nav-mark > :last-child {
+    transition: rotate 600ms cubic-bezier(0.22, 1, 0.36, 1), translate 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-mark[data-compact] {
+    translate: 34.774px -34.774px;
+    rotate: 90deg;
+  }
+  .nav-mark[data-compact] > :last-child {
+    translate: 0 34.385px;
   }
 }
 
