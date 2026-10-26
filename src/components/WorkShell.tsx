@@ -100,8 +100,9 @@ export function WorkShell({
  * since it is already where it points.
  *
  * Pinned to the top of the window it changes state (184:18309): the work
- * scrolls under a plain white bar with a hairline under it — it was frosted
- * glass in the file, set solid by request — the labels draw 40px in from its ends,
+ * scrolls under a plain bar in the page's own ground with a hairline under it
+ * — it was frosted glass in the file, set solid by request — the labels draw
+ * 40px in from its ends,
  * and the pill steps down to 14px with a 5px dot. Whether it is pinned is read
  * off a marker just above it: once that has gone off the top, the bar is
  * sitting against it. Only `lg` pins, so the stuck look is `lg:` only too.
@@ -144,7 +145,7 @@ function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
           "max-md:-mx-4 max-md:px-4",
           glass ? "max-md:py-3 max-md:!border-rule" : "",
           glass
-            ? "border-transparent bg-canvas lg:border-rule lg:bg-white lg:px-10"
+            ? "border-transparent bg-canvas lg:border-rule lg:px-10"
             : "border-transparent bg-canvas",
         ].join(" ")}
       >

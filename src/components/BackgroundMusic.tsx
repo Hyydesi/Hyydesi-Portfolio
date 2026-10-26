@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { isMuted, onMuted } from "./soundStore";
+import { isMuted, onMuted, setWaiting } from "./soundStore";
 
 /**
  * "Softhearted" by Tranquilium (Uppbeat), whole, re-encoded to 96kbps AAC. It
@@ -87,6 +87,11 @@ export function BackgroundMusic() {
       pauseTimer = window.setTimeout(() => audio.pause(), FADE_OUT_S * 1000);
     };
 
+    // Heard at last: the browser has let it through and it is under way.
+    const heard = () => {
+      if (ctx?.state === "running" && !audio.paused) setWaiting(false);
+    };
+
     const sync = () => {
       if (isMuted() || document.hidden) stop();
       else start();
@@ -100,12 +105,16 @@ export function BackgroundMusic() {
     }
 
     wire();
+    audio.addEventListener("playing", heard);
+    // Set by wire(), which TypeScript can't see through.
+    (ctx as AudioContext | null)?.addEventListener("statechange", heard);
     listen(true);
     if (!isMuted()) start();
     document.addEventListener("visibilitychange", sync);
     const offMuted = onMuted(sync);
 
     return () => {
+      audio.removeEventListener("playing", heard);
       listen(false);
       document.removeEventListener("visibilitychange", sync);
       offMuted();

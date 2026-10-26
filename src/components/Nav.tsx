@@ -9,7 +9,7 @@ import { AudioLines } from "./AudioLines";
 import { LocalTimeBadge } from "./LocalTimeBadge";
 import { PANEL_WIDTH } from "./MenuOverlay";
 import { HackyLink } from "./ScrambleText";
-import { isMuted, onMuted } from "./soundStore";
+import { isSilent, onMuted } from "./soundStore";
 
 /**
  * The navigation (Figma 150:10275). Pinned and transparent: the vertical
@@ -59,7 +59,7 @@ export function Nav({
   // The top row's pieces, which the compact nav takes the place of.
   const give = compact ? "md:pointer-events-none md:opacity-0" : "";
   // The press itself is handled by UiSounds, which owns the sounds.
-  const muted = useSyncExternalStore(onMuted, isMuted, () => false);
+  const silent = useSyncExternalStore(onMuted, isSilent, () => false);
   // Inline, because globals.css gives the nav's coloured text a colour-only
   // transition that would outrank a utility class and make the fade a cut.
   const fade = { transition: "opacity 300ms ease, color 400ms ease" };
@@ -122,8 +122,8 @@ export function Nav({
         <button
           type="button"
           data-sound-toggle
-          aria-label={muted ? "Turn sound on" : "Mute sound"}
-          aria-pressed={!muted}
+          aria-label={silent ? "Turn sound on" : "Mute sound"}
+          aria-pressed={!silent}
           data-nav-sound
           className={`-mt-[2px] hidden shrink-0 text-strong hover:text-navy lg:block ${tuck} ${compact ? "pointer-events-none" : ""}`}
           // Going compact, its mark is taken over at once by the one that
@@ -138,7 +138,7 @@ export function Nav({
             opacity: compact || tucked ? 0 : 1,
           }}
         >
-          <AudioLines on={!muted} size={29} />
+          <AudioLines on={!silent} size={29} />
         </button>
 
         {/* No padding on this group (Figma 150:10311): the square sits on the
@@ -181,18 +181,18 @@ export function Nav({
         <button
           type="button"
           data-sound-toggle
-          aria-label={muted ? "Turn sound on" : "Mute sound"}
-          aria-pressed={!muted}
+          aria-label={silent ? "Turn sound on" : "Mute sound"}
+          aria-pressed={!silent}
           className="pointer-events-auto -mt-[5.5px] shrink-0 text-strong md:hidden"
         >
-          <AudioLines on={!muted} size={22} />
+          <AudioLines on={!silent} size={22} />
         </button>
       </header>
       <CompactBar
         shown={compact}
         scrolled={scrolled}
         menuShown={menuShown}
-        muted={muted}
+        silent={silent}
         onOpenMenu={onOpenMenu}
       />
       <MobileBar onOpenMenu={onOpenMenu} />
@@ -210,13 +210,13 @@ export function Nav({
  */
 export function ProjectNav({ onOpenMenu, menuShown }: { onOpenMenu: () => void; menuShown: boolean }) {
   const back = useShownOnTheWayBack();
-  const muted = useSyncExternalStore(onMuted, isMuted, () => false);
+  const silent = useSyncExternalStore(onMuted, isSilent, () => false);
   return (
     <CompactBar
       shown={back || menuShown}
       scrolled={back}
       menuShown={menuShown}
-      muted={muted}
+      silent={silent}
       onOpenMenu={onOpenMenu}
       slide
     />
@@ -230,13 +230,13 @@ export function ProjectNav({ onOpenMenu, menuShown }: { onOpenMenu: () => void; 
  * (1.667cqw of the page, which is all but the window's width).
  */
 export function InfoNav({ onOpenMenu, menuShown }: { onOpenMenu: () => void; menuShown: boolean }) {
-  const muted = useSyncExternalStore(onMuted, isMuted, () => false);
+  const silent = useSyncExternalStore(onMuted, isSilent, () => false);
   return (
     <CompactBar
       shown
       scrolled
       menuShown={menuShown}
-      muted={muted}
+      silent={silent}
       onOpenMenu={onOpenMenu}
       slide
       right="calc(1.667vw + 16px)"
@@ -313,7 +313,7 @@ function CompactBar({
   shown,
   scrolled,
   menuShown,
-  muted,
+  silent,
   onOpenMenu,
   slide = false,
   right,
@@ -321,7 +321,7 @@ function CompactBar({
   shown: boolean;
   scrolled: boolean;
   menuShown: boolean;
-  muted: boolean;
+  silent: boolean;
   onOpenMenu: () => void;
   slide?: boolean;
   /** Its distance from the window's right edge, where 16 won't do. */
@@ -383,8 +383,8 @@ function CompactBar({
         <button
           type="button"
           data-sound-toggle
-          aria-label={muted ? "Turn sound on" : "Mute sound"}
-          aria-pressed={!muted}
+          aria-label={silent ? "Turn sound on" : "Mute sound"}
+          aria-pressed={!silent}
           className="absolute inset-0 grid place-items-center text-[#1c1c1c]"
           style={{
             translate: travels ? `${home.x}px ${home.y}px` : `${shift}px 0`,
@@ -411,7 +411,7 @@ function CompactBar({
               transition: away ? `opacity 0s ${TRAVEL_MS}ms` : "none",
             }}
           >
-            <AudioLines on={!muted} size={29} />
+            <AudioLines on={!silent} size={29} />
           </span>
         </button>
       </div>

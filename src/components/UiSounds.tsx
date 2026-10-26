@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { isMuted, setMuted } from "./soundStore";
+import { isMuted, isWaiting, setMuted } from "./soundStore";
 
 /** Five taps, one picked at random per hover so a run along a list doesn't drone. */
 const TAPS = ["tap_01", "tap_02", "tap_03", "tap_04", "tap_05"];
@@ -78,12 +78,22 @@ export function UiSounds() {
     };
     player = play;
 
+    // Whether the sound was still waiting on the browser when this press
+    // began. The press itself is what lets it start (BackgroundMusic), so by
+    // the click it may already have; read at the press, not at the click.
+    let waitedAtPress = false;
+    const onPress = (e: Event) => {
+      if (e.isTrusted) waitedAtPress = isWaiting();
+    };
+
     const onClick = (e: MouseEvent) => {
       const el = clickable(e.target);
       if (!e.isTrusted || !el) return;
       // The press is the gesture that lets the context sound.
       unlocked = true;
-      if (el.matches("[data-sound-toggle]")) setMuted(!isMuted());
+      // The toggle showed the sound off while it waited, so a press on it
+      // then turns it on — which the press has just done — rather than off.
+      if (el.matches("[data-sound-toggle]") && !(waitedAtPress && !isMuted())) setMuted(!isMuted());
       if (!el.closest("[data-sound-quiet]")) play("select");
     };
 
@@ -96,9 +106,13 @@ export function UiSounds() {
       play(own || TAPS[Math.floor(Math.random() * TAPS.length)]);
     };
 
+    document.addEventListener("pointerdown", onPress, true);
+    document.addEventListener("keydown", onPress, true);
     document.addEventListener("click", onClick, true);
     document.addEventListener("pointerover", onOver, true);
     return () => {
+      document.removeEventListener("pointerdown", onPress, true);
+      document.removeEventListener("keydown", onPress, true);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("pointerover", onOver, true);
       if (player === play) player = null;

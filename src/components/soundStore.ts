@@ -26,6 +26,31 @@ export function setMuted(next: boolean) {
   listeners.forEach((listener) => listener());
 }
 
+/**
+ * Whether the sound is on but can't be heard yet: a browser won't let a page
+ * sound until the reader has pressed something on it, and a scroll doesn't
+ * count. Until the music has actually started, the nav's toggle shows the
+ * sound as off, and a press on the toggle then means "on", not "off"
+ * (UiSounds) — it showed the bars moving over silence, and the press that
+ * should have started the music muted it instead.
+ */
+let waiting = true;
+
+export function isWaiting() {
+  return waiting;
+}
+
+export function setWaiting(next: boolean) {
+  if (waiting === next) return;
+  waiting = next;
+  listeners.forEach((listener) => listener());
+}
+
+/** What the toggle shows: nothing to hear, muted or still waiting. */
+export function isSilent() {
+  return muted || waiting;
+}
+
 export function onMuted(listener: Listener) {
   listeners.add(listener);
   return () => {
