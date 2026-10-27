@@ -412,6 +412,40 @@ export function QashCaseStudy() {
         </Chapter>
       </section>
 
+      {/* 498:38403 — the product, screen by screen: six cards two to a row
+          across the frame's full width, then the payroll run on its own.
+          Each card's screens sit on a blue or a gradient of their own in the
+          file, so each is flattened out of it at 2×. */}
+      <section className="flex flex-col" style={{ paddingBlock: px(90, 64), gap: px(48, 32) }}>
+        <div className="flex flex-col" style={{ paddingInline: px(60, 20), gap: px(24, 20) }}>
+          <p className={BLUE} style={EYEBROW}>
+            03 - UI Screens
+          </p>
+          <h2 style={TITLE}>Six tools and a spreadsheet, redrawn as one account.</h2>
+          <p className={`${SOFT} max-lg:!w-auto`} style={{ ...SUB, width: u(897) }}>
+            I hid every crypto primitive behind something a finance lead already knows: a contact
+            book, a payroll run, an invoice, a balance.
+          </p>
+        </div>
+        <div className="flex flex-col" style={{ paddingInline: px(16, 8), gap: px(8, 8) }}>
+          <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: px(8, 8) }}>
+            {SCREENS_UI.map((screen) => (
+              <Card key={screen.src} src={screen.src} alt={screen.alt} w={700} h={538} sizes="(min-width: 48rem) 49vw, 100vw" />
+            ))}
+          </div>
+          {/* 550:53862 — 10 lower than the row's foot in the file. */}
+          <div style={{ marginTop: px(50, 0) }}>
+            <Card
+              src="ui-payroll.webp"
+              alt="A month's payroll run in Qash: each transaction, the members paid, and its progress"
+              w={1408}
+              h={810}
+              sizes="98vw"
+            />
+          </div>
+        </div>
+      </section>
+
       {/* 451:27851 — the line it signs off on, set like the account above. */}
       <p
         className="tracking-[-0.05em] text-balance max-lg:!w-auto"
@@ -429,6 +463,16 @@ export function QashCaseStudy() {
     </div>
   );
 }
+
+/** The UI screens' six cards (549:36643), in the file's order. */
+const SCREENS_UI = [
+  { src: "ui-pricing.webp", alt: "Qash pricing: choose a plan, Basic, Growth or Business" },
+  { src: "ui-contacts.webp", alt: "Qash contacts: employees with their group and wallet address" },
+  { src: "ui-card.webp", alt: "Qash credit card: balance, spending limits and transaction history" },
+  { src: "ui-dashboard.webp", alt: "Qash dashboard: treasury balance, upcoming payroll and money in and out" },
+  { src: "ui-mobile.webp", alt: "Qash notifications and wallet assets on mobile" },
+  { src: "ui-review.webp", alt: "Qash plan review before payment, on the Growth plan" },
+];
 
 /** The beta's four picture cards (498:38393), in the file's order. */
 const BETA = [
@@ -525,6 +569,15 @@ function Board({
       style={{ aspectRatio: `${w} / ${h}` }}
     >
       {children}
+    </div>
+  );
+}
+
+/** A picture flattened out of the file whole, at its proportions, its corners at 12. */
+function Card({ src, alt, w, h, sizes }: { src: string; alt: string; w: number; h: number; sizes: string }) {
+  return (
+    <div className="relative w-full overflow-hidden rounded-[12px]" style={{ aspectRatio: `${w} / ${h}` }}>
+      <Image src={`${A}/${src}`} alt={alt} fill sizes={sizes} quality={90} className="object-cover" />
     </div>
   );
 }
