@@ -202,6 +202,7 @@ function Card({
             <LoopVideo
               src={service.video}
               small={service.videoSmall}
+              poster={service.poster}
               className="pointer-events-none size-full object-cover"
             />
           ) : null}

@@ -294,7 +294,7 @@ export function KleverCaseStudy() {
         <div className="flex justify-center">
           <div className="w-full overflow-hidden lg:w-[34.722cqw]" style={{ borderRadius: px(24, 16) }}>
             <Gif
-              src={`${A}/k-tile.gif`}
+              src={`${A}/k-tile.webp`}
               alt="The Klever K logomark in deep green on electric lime"
               ratio="1 / 1"
             />
@@ -314,7 +314,7 @@ export function KleverCaseStudy() {
         <section className="flex flex-col gap-2">
           <div className="flex gap-2">
             <Card className="flex-1" style={{ background: FOREST, aspectRatio: "496 / 600" }}>
-              <Gif src={`${A}/logomark-kandle.gif`} alt="Klever liquid logomark animation forming the letter K" />
+              <Gif src={`${A}/logomark-kandle.webp`} alt="Klever liquid logomark animation forming the letter K" />
             </Card>
             <Card className="flex-1 bg-[#EFEFEF]" style={{ aspectRatio: "496 / 600" }}>
               <Image
@@ -453,7 +453,7 @@ export function KleverCaseStudy() {
               style={{ aspectRatio: "496 / 593", borderRadius: px(24, 16) }}
             >
               <div className="relative h-full w-[81.31%]">
-                <Gif src={`${A}/crystal-kandle.gif`} alt="Klever 3D crystal logomark animation" />
+                <Gif src={`${A}/crystal-kandle.webp`} alt="Klever 3D crystal logomark animation" />
               </div>
             </Card>
             <Card className="flex-1" style={{ aspectRatio: "496 / 593", borderRadius: px(24, 16) }}>
@@ -536,8 +536,9 @@ function Picture({ src, alt, ratio, sizes }: { src: string; alt: string; ratio: 
 }
 
 /**
- * An animated GIF covering its box. Served as is: the optimiser would flatten
- * the animation to its first frame.
+ * An animated picture covering its box — an animated WebP, made from the
+ * file's GIF at a fraction of its weight. Served as is: the optimiser would
+ * flatten the animation to its first frame.
  */
 function Gif({ src, alt, ratio }: { src: string; alt: string; ratio?: string }) {
   const image = <Image src={src} alt={alt} fill unoptimized loading="lazy" className="object-cover" />;

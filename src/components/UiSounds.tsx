@@ -6,8 +6,9 @@ import { isMuted, isWaiting, setMuted } from "./soundStore";
 /** Five taps, one picked at random per hover so a run along a list doesn't drone. */
 const TAPS = ["tap_01", "tap_02", "tap_03", "tap_04", "tap_05"];
 const VOLUME = 0.1;
-/** The menu's own set (scripts/menu-sounds.py), after kprverse.com's menu. */
+/** The menu's own set (scripts/menu-sounds.py), after kprverse.com's menu, as AAC: a tenth of the WAVs' weight. */
 const MENU = ["menu_hover", "menu_open", "menu_close"];
+const fileOf = (name: string) => `/sounds/${name}.${MENU.includes(name) ? "m4a" : "wav"}`;
 
 /** The running UiSounds' player, for sounds that answer a state rather than a press. */
 let player: ((name: string) => void) | null = null;
@@ -60,7 +61,7 @@ export function UiSounds() {
 
     const buffers = new Map<string, AudioBuffer>();
     for (const name of [...TAPS, "select", ...MENU]) {
-      fetch(`/sounds/${name}.wav`)
+      fetch(fileOf(name))
         .then((res) => res.arrayBuffer())
         .then((data) => ctx.decodeAudioData(data))
         .then((buffer) => buffers.set(name, buffer))

@@ -188,6 +188,7 @@ export function EchoVerseCaseStudy() {
         <Stage w={688} h={540} className="overflow-hidden bg-white" style={{ borderRadius: u(24) }}>
           <Clip
             src={`${A}/welcome.mp4`}
+            small={`${A}/welcome-small.mp4`}
             poster={`${A}/welcome-poster.webp`}
             box={[0, 0, 688, 540]}
             media={[-129, -28, 948, 595]}
@@ -222,6 +223,7 @@ export function EchoVerseCaseStudy() {
       <Stage w={1392} h={652} className="overflow-hidden bg-[#f7f7f4]">
         <Clip
           src={`${A}/main-feature.mp4`}
+          small={`${A}/main-feature-small.mp4`}
           poster={`${A}/main-feature-poster.webp`}
           box={[104, 0, 1159, 651]}
           frame={[1392, 652]}
@@ -254,6 +256,7 @@ export function EchoVerseCaseStudy() {
         <Stage w={688} h={652} className="overflow-hidden bg-[#f7f7f4]" style={{ borderRadius: u(24) }}>
           <Clip
             src={`${A}/main-screens.mp4`}
+            small={`${A}/main-screens-small.mp4`}
             poster={`${A}/main-screens-poster.webp`}
             box={[0, 0, 688, 652]}
             media={[-175, 0, 1038, 652]}
@@ -263,6 +266,7 @@ export function EchoVerseCaseStudy() {
         <Stage w={688} h={652} className="overflow-hidden bg-[#f7f7f4]" style={{ borderRadius: u(24) }}>
           <Clip
             src={`${A}/post-interaction.mp4`}
+            small={`${A}/post-interaction-small.mp4`}
             poster={`${A}/post-interaction-poster.webp`}
             box={[0, 0, 688, 652]}
             media={[-283, -130, 1254, 787]}

@@ -130,6 +130,7 @@ export function Layer({
  */
 export function Clip({
   src,
+  small,
   poster,
   box,
   frame,
@@ -139,6 +140,8 @@ export function Clip({
   className = "",
 }: {
   src: string;
+  /** A smaller cut for phones (see LoopVideo). */
+  small?: string;
   poster: string;
   box: Box;
   frame: readonly [number, number];
@@ -156,7 +159,13 @@ export function Clip({
     >
       {/* `max-w-none`: preflight caps a video at its box's width, and this
           one is often wider than the box it's cut to. */}
-      <LoopVideo src={src} poster={poster} className="max-w-none object-cover" style={place(inner, w, h)} />
+      <LoopVideo
+        src={src}
+        small={small}
+        poster={poster}
+        className="max-w-none object-cover"
+        style={place(inner, w, h)}
+      />
       {over ? <Image src={over} alt="" fill sizes={vw(w)} quality={90} className="pointer-events-none" /> : null}
     </div>
   );

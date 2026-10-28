@@ -8,7 +8,11 @@ one that falls away as it closes.
 
 writes public/sounds/menu_hover.wav, menu_open.wav and menu_close.wav — mono,
 16-bit, 44.1kHz, like the SND kit beside them. Seeded, so a rerun gives the
-same files.
+same files. The site plays them as AAC, a tenth the weight; convert each with
+
+    afconvert -f m4af -d aac -b 96000 menu_open.wav menu_open.m4a
+
+and keep only the .m4a in public/sounds.
 """
 
 import wave

@@ -619,7 +619,12 @@ function FlowFallback() {
             <li key={service.title}>
               <div className="aspect-video overflow-hidden rounded-[12px] bg-white">
                 {service.video ? (
-                  <LoopVideo src={service.video} small={service.videoSmall} className="size-full object-cover" />
+                  <LoopVideo
+                    src={service.video}
+                    small={service.videoSmall}
+                    poster={service.poster}
+                    className="size-full object-cover"
+                  />
                 ) : null}
               </div>
               <div className="mt-4">

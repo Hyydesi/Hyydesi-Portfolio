@@ -327,7 +327,7 @@ export function QashCaseStudy() {
             <Board w={648} h={436.467} className="bg-white">
               {/* 514:42801 — the loading mark, 544 square, 43 above the card's top. */}
               <div className="absolute left-1/2 -translate-x-1/2" style={{ top: `${(-43.09 / 436.467) * 100}%`, width: `${(544 / 648) * 100}%`, aspectRatio: "1" }}>
-                <Image src={`${A}/logo-loading.gif`} alt="The Qash mark animating as a loader" fill unoptimized className="object-cover" />
+                <Image src={`${A}/logo-loading.webp`} alt="The Qash mark animating as a loader" fill unoptimized className="object-cover" />
               </div>
             </Board>
             <Board w={648} h={436.467} className="bg-white">
