@@ -204,9 +204,10 @@ export function Nav({
  * A project page's nav, from `md` up: the compact nav's circle and pill on
  * their own, where "Back to work" (Figma 209:21371) used to be and on its
  * terms. It stays out of the way while the reader is reading on: it only
- * slides down into view when they scroll back up, once the write-up has come
- * a good way onto the screen, and slides back up out of it as soon as they
- * scroll down again, or up onto the hero. It stays while the menu is up.
+ * slides down into view when they scroll back up with the write-up's white
+ * already under it, and slides back up out of it as soon as they scroll down
+ * again, or up onto the hero, whose pictures it would cover. It stays while
+ * the menu is up.
  */
 export function ProjectNav({ onOpenMenu, menuShown }: { onOpenMenu: () => void; menuShown: boolean }) {
   const back = useShownOnTheWayBack();
@@ -245,16 +246,28 @@ export function InfoNav({ onOpenMenu, menuShown }: { onOpenMenu: () => void; men
 }
 
 /**
+ * How far down the window the bar reaches (16 off the top, 47 tall, and a
+ * little to spare): the write-up's top has to be above this before it shows,
+ * so the bar only ever sits on the write-up's ground, never on the hero's
+ * pictures.
+ */
+const BAR_FOOT = 72;
+
+/**
  * True while the reader is scrolling back up a project page with its
- * write-up already well onto the screen (in the upper two thirds of it).
+ * write-up already up under the bar.
+ *
+ * The chrome outlives the page — going from one project to the next keeps it
+ * mounted — so it starts over hidden on each page, and looks the write-up up
+ * afresh each time rather than holding on to the first page's, which, taken
+ * off the page, measures at the window's top and would read as scrolled past.
  */
 function useShownOnTheWayBack() {
   const [shown, setShown] = useState(false);
+  const path = usePathname();
 
   useEffect(() => {
-    const writeup = document.querySelector("[data-project-writeup]");
-    if (!writeup) return;
-
+    setShown(false);
     // Clamped, so a bounce past either end of the page isn't read as a turn.
     const scrolled = () =>
       Math.min(Math.max(window.scrollY, 0), document.documentElement.scrollHeight - window.innerHeight);
@@ -262,12 +275,19 @@ function useShownOnTheWayBack() {
     let frame = 0;
     const update = () => {
       frame = 0;
+      const writeup = document.querySelector("main [data-project-writeup]");
+      const past = !!writeup && writeup.getBoundingClientRect().top < BAR_FOOT;
+      // Back on the hero it goes at once, whichever way the page is moving.
+      if (!past) {
+        last = scrolled();
+        setShown(false);
+        return;
+      }
       const y = scrolled();
       const delta = y - last;
       if (Math.abs(delta) < TURN_PX) return;
       last = y;
-      const past = writeup.getBoundingClientRect().top < window.innerHeight * 0.65;
-      setShown(delta < 0 && past);
+      setShown(delta < 0);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -278,7 +298,7 @@ function useShownOnTheWayBack() {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
     };
-  }, []);
+  }, [path]);
 
   return shown;
 }
