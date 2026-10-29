@@ -8,9 +8,7 @@ import { LoopVideo } from "./LoopVideo";
 /**
  * Qash's case study (Figma 447:27845), the run of sections between the
  * write-up and the next project: what Qash is, the story in six chapters, and
- * the closing. The file still holds grey slots where its pictures for the
- * sixth chapter, the UI screens and the closing will go; those slots are left
- * out here until the pictures are in, and the UI screens part with them.
+ * the product screen by screen.
  *
  * The file sets it in Inter, semibold where it wants weight. Here it is set in
  * Unica77 like the write-up above it and the other case studies; that face
@@ -412,66 +410,118 @@ export function QashCaseStudy() {
         </Chapter>
       </section>
 
-      {/* 498:38403 — the product, screen by screen: six cards two to a row
-          across the frame's full width, then the payroll run on its own.
-          Each card's screens sit on a blue or a gradient of their own in the
-          file, so each is flattened out of it at 2×. */}
-      <section className="flex flex-col" style={{ paddingBlock: px(90, 64), gap: px(48, 32) }}>
+      {/* 498:38403 — the product, screen by screen: the supply screen on a
+          monitor across the full width, six cards two to a row, the payroll
+          run on its own, four more cards, three to a row, and the toasts
+          beside a wall of the rest. Each card's screens sit on a blue or a
+          gradient of their own in the file, so each is flattened out of it at
+          2× (and to WebP, 800 KB for all seventeen); the file ends on the last
+          row, the case study with it. */}
+      <section className="flex flex-col" style={{ paddingTop: px(90, 64), paddingBottom: px(16, 8), gap: px(48, 32) }}>
         <div className="flex flex-col" style={{ paddingInline: px(60, 20), gap: px(24, 20) }}>
           <p className={BLUE} style={EYEBROW}>
             03 - UI Screens
           </p>
-          <h2 style={TITLE}>Six tools and a spreadsheet, redrawn as one account.</h2>
-          <p className={`${SOFT} max-lg:!w-auto`} style={{ ...SUB, width: u(897) }}>
-            I hid every crypto primitive behind something a finance lead already knows: a contact
-            book, a payroll run, an invoice, a balance.
+          <h2 style={TITLE}>Inside the app.</h2>
+          <p className={`${SOFT} max-lg:!w-auto`} style={{ ...SUB, width: u(781) }}>
+            A look at the screens teams use every day to pay people, send invoices and track their
+            balance.
           </p>
         </div>
-        <div className="flex flex-col" style={{ paddingInline: px(16, 8), gap: px(8, 8) }}>
+        {/* 574:43637 — edge to edge, so square-cornered. */}
+        <div className="relative w-full" style={{ aspectRatio: "1440 / 810" }}>
+          <Image
+            src={`${A}/ui-hero.webp`}
+            alt="Qash's supply screen on a desktop monitor: supplying USDC to the USDC/SOL vault"
+            fill
+            sizes="100vw"
+            quality={90}
+            className="object-cover"
+          />
+        </div>
+        <div className="flex flex-col" style={{ paddingInline: px(16, 8), gap: px(48, 32) }}>
           <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: px(8, 8) }}>
             {SCREENS_UI.map((screen) => (
-              <Card key={screen.src} src={screen.src} alt={screen.alt} w={700} h={538} sizes="(min-width: 48rem) 49vw, 100vw" />
+              <Card key={screen.src} {...screen} w={700} h={538} sizes={HALF} />
             ))}
           </div>
           {/* 550:53862 — 10 lower than the row's foot in the file. */}
-          <div style={{ marginTop: px(50, 0) }}>
+          <div style={{ marginTop: px(10, 0) }}>
             <Card
-              src="ui-payroll.webp"
-              alt="A month's payroll run in Qash: each transaction, the members paid, and its progress"
+              src="ui-payroll-run.webp"
+              alt="A month's payroll run in Qash beside the milestone board its tasks are tracked on"
               w={1408}
               h={810}
               sizes="98vw"
             />
           </div>
+          {/* 574:43703 — 8 apart each way, like the six above. */}
+          <div className="flex flex-col" style={{ gap: px(8, 8) }}>
+            <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: px(8, 8) }}>
+              {SCREENS_MORE.map((screen) => (
+                <Card key={screen.src} {...screen} w={700} h={538} sizes={HALF} />
+              ))}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3" style={{ gap: px(8, 8) }}>
+              {SCREENS_FLOWS.map((screen) => (
+                <Card key={screen.src} {...screen} w={464} h={538} sizes={THIRD} />
+              ))}
+            </div>
+            {/* 575:47471 — a third and two thirds, as tall as each other. */}
+            <div className="flex flex-col md:flex-row" style={{ gap: px(8, 8) }}>
+              <div className="md:flex-[464_1_0]">
+                <Card
+                  src="ui-toasts.webp"
+                  alt="Qash's toasts: an update launched, a transaction sending, a warning, an error, and an update complete"
+                  w={464}
+                  h={602}
+                  sizes={THIRD}
+                />
+              </div>
+              <div className="md:flex-[936_1_0]">
+                <Card
+                  src="ui-collage.webp"
+                  alt="A wall of Qash's other screens: the 404 page, sign-in, settings, invoices and the desktop app"
+                  w={936}
+                  h={602}
+                  sizes="(min-width: 48rem) 65vw, 100vw"
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </section>
-
-      {/* 451:27851 — the line it signs off on, set like the account above. */}
-      <p
-        className="tracking-[-0.05em] text-balance max-lg:!w-auto"
-        style={{
-          width: u(897),
-          marginInline: px(36, 20),
-          paddingBottom: px(90, 64),
-          fontSize: px(40, 26),
-          lineHeight: 1.2,
-        }}
-      >
-        An immersive, intuitive interface with minimalist design and seamless multi-platform
-        experience.
-      </p>
     </div>
   );
 }
 
+/** How wide a card two or three to a row is drawn, for the picture to fetch. */
+const HALF = "(min-width: 48rem) 49vw, 100vw";
+const THIRD = "(min-width: 48rem) 33vw, 100vw";
+
 /** The UI screens' six cards (549:36643), in the file's order. */
 const SCREENS_UI = [
-  { src: "ui-pricing.webp", alt: "Qash pricing: choose a plan, Basic, Growth or Business" },
-  { src: "ui-contacts.webp", alt: "Qash contacts: employees with their group and wallet address" },
-  { src: "ui-card.webp", alt: "Qash credit card: balance, spending limits and transaction history" },
-  { src: "ui-dashboard.webp", alt: "Qash dashboard: treasury balance, upcoming payroll and money in and out" },
-  { src: "ui-mobile.webp", alt: "Qash notifications and wallet assets on mobile" },
-  { src: "ui-review.webp", alt: "Qash plan review before payment, on the Growth plan" },
+  { src: "ui-overview.webp", alt: "Qash dashboard: treasury balance, money in and out, and the assets held" },
+  { src: "ui-contact-book.webp", alt: "Qash contacts: employees with their group and wallet address" },
+  { src: "ui-credit-card.webp", alt: "Qash credit card: balance, spending limits and transaction history" },
+  { src: "ui-plans.webp", alt: "Qash pricing: choose a plan, Basic, Growth or Business" },
+  { src: "ui-notifications.webp", alt: "Qash notifications and wallet assets on mobile" },
+  { src: "ui-plan-review.webp", alt: "Qash plan review before payment, on the Growth plan" },
+];
+
+/** The two rows of two after the payroll run (574:43684, 574:43697). */
+const SCREENS_MORE = [
+  { src: "ui-wallet.webp", alt: "Qash on mobile: adding members, the wallet's assets, and today's crypto prices" },
+  { src: "ui-team.webp", alt: "Qash team settings: the members of Qash Team and their roles" },
+  { src: "ui-earn.webp", alt: "Qash Earn: total supplied, earned and the pools to supply into" },
+  { src: "ui-accounts.webp", alt: "Qash multisig accounts: adding members, and Payroll, Earning and Accounting accounts" },
+];
+
+/** The row of three (574:43709). */
+const SCREENS_FLOWS = [
+  { src: "ui-verify.webp", alt: "Qash sign-up: verifying your identity with a code sent by email" },
+  { src: "ui-payment-link.webp", alt: "Qash payment links: editing a link, with its preview beside it" },
+  { src: "ui-invoice.webp", alt: "Qash invoices: the invoice's details beside its preview" },
 ];
 
 /** The beta's four picture cards (498:38393), in the file's order. */
