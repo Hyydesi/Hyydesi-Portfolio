@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { memo, useEffect, useState } from "react";
 import { GhostType } from "@/components/GhostType";
 import { LoopVideo } from "@/components/LoopVideo";
@@ -13,12 +12,11 @@ import { home, site } from "@/data/site";
 /**
  * Home (Figma 467:27524): the services, tools and media down the left; the
  * bio at the top with a small square portrait at the far right; the founding
- * line and the two calls; and across the foot, the name in navy, as wide as
- * everything right of the left column.
+ * line; and across the foot, the name in navy, as wide as everything right of
+ * the left column.
  *
  * It enters once the page is clear: every line of copy types itself on, the
- * portrait and the calls come up under a mask, and the name switches on
- * like a neon sign.
+ * portrait comes up under a mask, and the name switches on like a neon sign.
  *
  * Scrolled, it first shifts (Figma 543:36519): the left column goes up out of
  * the way and the name slides over to the left, drawing a film in after it at
@@ -46,7 +44,7 @@ import { home, site } from "@/data/site";
 const AFTER_INTRO = 700;
 const AFTER_NAVIGATION = 150;
 
-/** Figma's small caps: Inter Medium 11 down the left, Bold 14 by the calls. */
+/** Figma's small caps: Inter Medium 11 down the left, Bold 14 for the founding. */
 const LIST = "font-sans text-[12px] leading-normal font-medium uppercase lg:text-[0.764cqw]";
 const SMALL =
   "font-sans text-[14px] leading-normal font-bold tracking-[0.02em] uppercase lg:text-[0.972cqw]";
@@ -152,7 +150,7 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
       </div>
 
       {/* The portrait (Figma 468:27769): 207 × 283 at 1216,126, its right edge
-          on the calls'. On a phone it comes under the name. */}
+          on the founding line's. On a phone it comes under the name. */}
       <div
         className={`enter-mask relative aspect-[207/283] w-[140px] overflow-hidden max-lg:order-1 lg:absolute lg:top-[8.75cqw] lg:left-[84.444%] lg:w-[14.375cqw]`}
         style={{ ["--mask-at" as string]: "350ms" }}
@@ -190,10 +188,9 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
         </p>
       </div>
 
-      {/* The founding line and the two calls (Figma 467:27562: 1161 wide at
-          262,472), 35 above the name. */}
+      {/* The founding line (Figma 467:27562 at 262,472), 35 above the name. */}
       <div
-        className={`flex items-end justify-between max-lg:order-3 max-md:flex-col max-md:items-stretch max-md:gap-6 lg:absolute lg:bottom-[max(16.875cqw,calc(100%-35.208cqw))] lg:w-[80.625%] ${MAIN_LEFT}`}
+        className={`flex items-end max-lg:order-3 lg:absolute lg:bottom-[max(16.875cqw,calc(100%-35.208cqw))] lg:w-[80.625%] ${MAIN_LEFT}`}
       >
         <div className={`${SMALL} flex flex-col gap-px`}>
           <p className="text-faint">
@@ -202,31 +199,6 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
           <p className="text-strong">
             <TypeOn text={home.founded} at={700} step={25} />
           </p>
-        </div>
-        {/* Two calls side by side, 120 wide each with 8 between, 6 corners:
-            the story on white, the booking on graphite. On a phone they take a row of their
-            own under the founding, sharing its full width. */}
-        <div className="flex gap-2 lg:gap-[0.556cqw]">
-          <Link
-            href="/info"
-            className="enter-mask flex h-[35px] w-[120px] items-center justify-center rounded-[6px] bg-white px-3 transition-colors duration-300 hover:bg-graphite max-md:h-11 max-md:w-auto max-md:flex-1 lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw] [&:hover_span]:text-sand"
-            style={{ ["--mask-at" as string]: "650ms" }}
-          >
-            <span className={`${SMALL} block tracking-normal text-strong transition-colors duration-300`}>
-              <TypeOn text="The story" at={750} />
-            </span>
-          </Link>
-          <a
-            href={site.booking}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="enter-mask flex h-[35px] w-[120px] items-center justify-center rounded-[6px] bg-graphite px-3 transition-colors duration-300 hover:bg-navy max-md:h-11 max-md:w-auto max-md:flex-1 lg:h-[2.431cqw] lg:w-[8.333cqw] lg:px-[0.833cqw]"
-            style={{ ["--mask-at" as string]: "700ms" }}
-          >
-            <span className={`${SMALL} block tracking-normal text-white`}>
-              <TypeOn text="Book a call" at={800} />
-            </span>
-          </a>
         </div>
       </div>
 
