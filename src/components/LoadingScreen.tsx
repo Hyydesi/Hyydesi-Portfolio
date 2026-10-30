@@ -6,6 +6,7 @@ import { CyclingWord } from "@/components/CyclingWord";
 import { introSeen, markIntroSeen } from "@/components/introSeen";
 import { PigmentTrail } from "@/components/PigmentTrail";
 import { OPENING_COLUMNS, OPENING_PALETTE, PixelWipe } from "@/components/PixelWipe";
+import { SoundCursor } from "@/components/SoundCursor";
 import { TypeOn } from "@/components/TypeOn";
 import { letterStrokes, letteringViewBox, timeline } from "@/data/lettering";
 import { loadingRole, loadingWords, site } from "@/data/site";
@@ -369,6 +370,7 @@ export function LoadingScreen() {
           </div>
         </div>
       </PixelWipe>
+      {covering ? <SoundCursor /> : null}
     </div>
   );
 }
