@@ -61,6 +61,18 @@ const PALETTE: Palette = [
 /** Colours and their shares of the flashing squares, the shares summing to 1. */
 export type Palette = readonly (readonly [string, number])[];
 
+/**
+ * The finer, lighter band the site opens on, as the loading screen gives way
+ * to Home: twice the squares, flashing the site's navy and greys and no ink.
+ * Home's Experiences hand over to the works on the same band.
+ */
+export const OPENING_COLUMNS = 96;
+export const OPENING_PALETTE: Palette = [
+  ["#321ae0", 0.4],
+  ["#c1c1c1", 0.35],
+  ["#f0f0f0", 0.25],
+];
+
 /** A stable 0–1 per square and per purpose, so the band is the same each pass. */
 function dice(x: number, y: number, salt: number) {
   let h = (x * 374761393 + y * 668265263 + salt * 2147483647) | 0;

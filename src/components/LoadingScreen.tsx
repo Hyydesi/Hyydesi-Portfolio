@@ -5,7 +5,7 @@ import { CreatedToCreate } from "@/components/CreatedToCreate";
 import { CyclingWord } from "@/components/CyclingWord";
 import { introSeen, markIntroSeen } from "@/components/introSeen";
 import { PigmentTrail } from "@/components/PigmentTrail";
-import { PixelWipe } from "@/components/PixelWipe";
+import { OPENING_COLUMNS, OPENING_PALETTE, PixelWipe } from "@/components/PixelWipe";
 import { TypeOn } from "@/components/TypeOn";
 import { letterStrokes, letteringViewBox, timeline } from "@/data/lettering";
 import { loadingRole, loadingWords, site } from "@/data/site";
@@ -91,16 +91,6 @@ const INK = 0.6;
 
 /** The pool's units, centred on the drop and `size` times its radius. */
 const place = (size: number) => `translate(${DROP.cx} ${DROP.cy}) scale(${DROP.r * size})`;
-
-/**
- * The squares that flash as the white gives way: the site's navy and greys,
- * no ink, so the band reads light against the white.
- */
-const REVEAL_PALETTE = [
-  ["#321ae0", 0.4],
-  ["#c1c1c1", 0.35],
-  ["#f0f0f0", 0.25],
-] as const;
 
 type Phase = "write" | "curl" | "flood" | "reveal" | "done";
 
@@ -329,7 +319,7 @@ export function LoadingScreen() {
       data-loading-screen
       className="fixed inset-0 z-[60]"
     >
-      <PixelWipe progress={reveal} reverse columns={96} palette={REVEAL_PALETTE}>
+      <PixelWipe progress={reveal} reverse columns={OPENING_COLUMNS} palette={OPENING_PALETTE}>
         <div data-typing className="absolute inset-0 overflow-hidden bg-canvas">
           {/* While it plays, the cursor paints behind everything on it. */}
           <PigmentTrail className="absolute inset-0 size-full" />

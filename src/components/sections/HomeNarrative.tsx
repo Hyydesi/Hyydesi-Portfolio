@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal, riseAfterHeading } from "@/components/BlockReveal";
-import { PixelWipe } from "@/components/PixelWipe";
+import { OPENING_COLUMNS, OPENING_PALETTE, PixelWipe } from "@/components/PixelWipe";
 import { RollingText } from "@/components/RollingText";
 import { ScrollRevealText } from "@/components/ScrollRevealText";
 import { TypedLines } from "@/components/TypedLines";
@@ -350,7 +350,8 @@ export function HomeNarrative() {
             className="absolute inset-0 hidden lg:block"
             style={{ visibility: wipe <= 0 ? "hidden" : undefined }}
           >
-            <PixelWipe progress={wipe}>
+            {/* On the band the site opened on, as the loading screen gave way. */}
+            <PixelWipe progress={wipe} columns={OPENING_COLUMNS} palette={OPENING_PALETTE}>
               <div className="absolute inset-0 bg-canvas">
                 <div className="absolute inset-x-0 top-0 aspect-[1440/750] w-full [container-type:inline-size]">
                   <HomeWorks
