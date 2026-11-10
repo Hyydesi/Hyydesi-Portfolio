@@ -242,6 +242,13 @@ export const about = [
   "He is the founder of 957, a design studio he started with close friends to help startups around the world with design and development. Hyydesi loves bringing technology and art together. He believes technology should feel easy and friendly, so he uses art to make it feel more human.",
 ];
 
+/** /info's facts under the photo (Figma 599:35222), label over value. */
+export const aboutFacts = [
+  { label: "Name", value: "Phan Huy Thế" },
+  { label: "Place of birth", value: "Vietnam" },
+  { label: "Gender", value: "Male" },
+];
+
 /**
  * The phrases in the About copy picked out as they ink in (ScrollRevealText's
  * `marks`), each at its first appearance in its paragraph: a highlighter swept

@@ -164,9 +164,15 @@ body {
   }
 }
 
+/* The ring behind the figure on /info, turning slower still. */
+.info-ring {
+  animation: ring-turn 90s linear infinite;
+}
+
 /* Left alone these would cycle at 0.01ms and blur; stop them outright. */
 @media (prefers-reduced-motion: reduce) {
-  .loader-ring > * {
+  .loader-ring > *,
+  .info-ring {
     animation-name: none;
   }
 }

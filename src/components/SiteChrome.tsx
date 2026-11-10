@@ -37,7 +37,7 @@ export function SiteChrome() {
   }, [path]);
   const onService = workServices.some((service) => service.href === path);
   const onProject = path.startsWith("/work/") && !onService;
-  // /info (Figma 285:30122) draws its own header: the name and a row of links.
+  // /info (Figma 596:26965) draws its own header: the name and the index.
   const onInfo = path === "/info";
   // Inside the dashboard's page previews: no screensaver, music or UI sounds.
   const [embedded, setEmbedded] = useState(false);
@@ -64,7 +64,13 @@ export function SiteChrome() {
       {onProject || onInfo ? <MobileBar onOpenMenu={() => setMenuOpen(true)} /> : null}
       {/* A project page has no nav until the reader heads back up it. */}
       {onProject ? <ProjectNav onOpenMenu={() => setMenuOpen(true)} menuShown={menuShown} /> : null}
-      {onInfo ? <InfoNav onOpenMenu={() => setMenuOpen(true)} menuShown={menuShown} /> : null}
+      {/* On the stage /info's index runs right across the top (Figma
+          596:26965), where the pill would stand, so there it gives way. */}
+      {onInfo ? (
+        <div className="lg:hidden">
+          <InfoNav onOpenMenu={() => setMenuOpen(true)} menuShown={menuShown} />
+        </div>
+      ) : null}
       <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} onShownChange={setMenuShown} />
       <PageTransition />
       <GrowLayer />

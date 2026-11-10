@@ -21,7 +21,7 @@ type SectionId = (typeof info.sections)[number]["id"];
 const DISPLAY =
   "font-display text-[56px] tracking-[-0.04em] lg:text-[5.556cqw]";
 const SMALL =
-  "font-sans text-[14px] leading-normal font-bold uppercase lg:text-[0.972cqw]";
+  "font-sans text-[14px] leading-normal font-bold uppercase lg:text-[0.833cqw] lg:leading-[1.181cqw]";
 
 /**
  * What the lettering along the foot reads on each section, left and right:
@@ -63,7 +63,7 @@ const order = (id: SectionId) =>
   info.sections.findIndex((section) => section.id === id);
 
 /**
- * The parts of /info that change with the section: the index down the left,
+ * The parts of /info that change with the section: the index across the top,
  * whichever section is open, and the lettering along the foot, which names
  * the section.
  *
@@ -293,8 +293,10 @@ export function InfoSections({
         aria-hidden
         className="h-0 max-lg:order-2 max-lg:-mb-10 lg:hidden"
       />
-      {/* The section index. The open one is picked out; the ones not written
-          yet are listed but can't be opened. Below `lg` it takes the site
+      {/* The section index (Figma 596:27047): five tabs in a row across the
+          top, 1053 wide at 349,13, 8 apart. The open one is graphite with sand
+          lettering, the rest white with faint; the ones not written yet are
+          listed but can't be opened. Below `lg` it takes the site
           links' place as a row that stays at the top of the window, and runs
           sideways under a finger or a dragging mouse — just the names there,
           the open one in ink, with no numbers and no block. */}
@@ -303,16 +305,16 @@ export function InfoSections({
         aria-label="Sections"
         className={`${SMALL} no-scrollbar flex flex-col gap-1.5 max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:order-2 max-lg:-mx-3 max-lg:flex-row max-lg:overflow-x-auto max-lg:border-b max-lg:bg-canvas max-lg:px-3 max-lg:py-2 max-lg:transition-colors max-lg:duration-300 ${
           stuck ? "max-lg:border-rule" : "max-lg:border-transparent"
-        } lg:absolute lg:top-[13.75cqw] lg:left-[0.833%] lg:w-[18.056%] lg:gap-[0.417cqw]`}
+        } lg:absolute lg:top-[0.903cqw] lg:left-[24.236%] lg:z-10 lg:w-[73.125cqw] lg:flex-row lg:gap-[0.556cqw]`}
       >
         {info.sections.map((section, i) => {
           const current = section.id === active;
           // Set on the row itself: a button doesn't inherit the list's caps,
           // which Tailwind's reset turns off on form controls.
-          const look = `flex w-full justify-between px-2 text-left whitespace-nowrap uppercase max-lg:gap-2 max-lg:py-2 lg:px-[0.556cqw] ${
+          const look = `flex w-full justify-between px-2 text-left whitespace-nowrap uppercase max-lg:gap-2 max-lg:py-2 lg:px-[0.833cqw] lg:py-[0.139cqw] ${
             current
               ? "bg-graphite text-sand max-lg:bg-transparent max-lg:text-strong"
-              : "text-faint"
+              : "text-faint lg:bg-white"
           }`;
           const label = (
             <>
@@ -323,7 +325,7 @@ export function InfoSections({
             </>
           );
           return (
-            <li key={section.id} className="max-lg:shrink-0">
+            <li key={section.id} className="max-lg:shrink-0 lg:flex-1">
               {section.ready ? (
                 <button
                   type="button"
