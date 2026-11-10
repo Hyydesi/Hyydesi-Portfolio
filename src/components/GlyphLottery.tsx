@@ -48,6 +48,7 @@ export function GlyphLottery({
   lineHeight = 1.1,
   accent = "#5227FF",
   delay = 0,
+  hidden = false,
 }: {
   text: string;
   /** Also the height of each reel's window. */
@@ -56,15 +57,19 @@ export function GlyphLottery({
   accent?: string;
   /** Milliseconds to hold before the reels start, to set several figures off in turn. */
   delay?: number;
+  /** Keep the figure out of sight until its first spin, rather than showing it still. */
+  hidden?: boolean;
 }) {
   const [ref, inView] = useInView<HTMLSpanElement>();
   const [strips, setStrips] = useState<Strip[] | null>(null);
+  const [spun, setSpun] = useState(false);
   const reels = useRef<(HTMLSpanElement | null)[]>([]);
   const blurId = useId().replace(/:/g, "");
   const blurRef = useRef<SVGFEGaussianBlurElement>(null);
   const chars = [...text];
 
   const spin = useCallback(() => {
+    setSpun(true);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let order = 0;
     setStrips(
@@ -148,7 +153,7 @@ export function GlyphLottery({
           <feGaussianBlur ref={blurRef} stdDeviation="0 2" />
         </filter>
       </svg>
-      <span aria-hidden className="whitespace-pre">
+      <span aria-hidden className={`whitespace-pre ${hidden && !spun ? "invisible" : ""}`}>
         {chars.map((ch, i) => {
           const strip = strips?.[i];
           return (

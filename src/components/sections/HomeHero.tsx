@@ -1,8 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { memo, useEffect, useState } from "react";
-import { GhostType } from "@/components/GhostType";
+import { GhostType, ghostTypeMs } from "@/components/GhostType";
+import { GlyphLottery } from "@/components/GlyphLottery";
 import { LoopVideo } from "@/components/LoopVideo";
 import { TypeOn } from "@/components/TypeOn";
 import { WordmarkTech } from "@/components/WordmarkTech";
@@ -10,13 +12,16 @@ import { useIntroSettled } from "@/components/useIntroSettled";
 import { home, site } from "@/data/site";
 
 /**
- * Home (Figma 467:27524): the services, tools and media down the left; the
- * bio at the top with a small square portrait at the far right; the founding
- * line; and across the foot, the name in navy, as wide as everything right of
- * the left column.
+ * Home (Figma 597:27245): the services, tools and media down the left; the
+ * featured projects and what Hyydesi is doing now down the right; the bio at
+ * the top with a row of three figures under it and the founding line under
+ * those; the figure of Hyydesi standing between the copy and the right-hand
+ * column; and across the foot, the name in navy, as wide as everything right
+ * of the left column.
  *
  * It enters once the page is clear: every line of copy types itself on, the
- * portrait comes up under a mask, and the name switches on like a neon sign.
+ * figures spin in like slot reels (GlyphLottery), the figure of Hyydesi comes
+ * up under a mask, and the name switches on like a neon sign.
  *
  * Scrolled, it first shifts (Figma 543:36519): the left column goes up out of
  * the way and the name slides over to the left, drawing a film in after it at
@@ -44,10 +49,20 @@ import { home, site } from "@/data/site";
 const AFTER_INTRO = 700;
 const AFTER_NAVIGATION = 150;
 
-/** Figma's small caps: Inter Medium 11 down the left, Bold 14 for the founding. */
-const LIST = "font-sans text-[12px] leading-normal font-medium uppercase lg:text-[0.764cqw]";
+/**
+ * Figma's small caps: Inter Medium 10 down either side, Bold 14 for the
+ * founding — on the font's own line height (Figma's "auto", about 1.2), not
+ * the looser 1.5 `leading-normal` gives, so the lists run 13 a line as drawn.
+ */
+const LIST = "font-sans text-[12px] leading-normal font-medium uppercase lg:text-[0.694cqw] lg:leading-[1.2]";
 const SMALL =
-  "font-sans text-[14px] leading-normal font-bold tracking-[0.02em] uppercase lg:text-[0.972cqw]";
+  "font-sans text-[14px] leading-normal font-bold tracking-[0.02em] uppercase lg:text-[0.972cqw] lg:leading-[1.214]";
+
+/**
+ * How wide each figure's line runs before it wraps, as Figma sets them: 180,
+ * 156, 159. From `lg` only, where the hero is the container `cqw` measures.
+ */
+const STAT_CAPTION = ["lg:max-w-[12.5cqw]", "lg:max-w-[10.833cqw]", "lg:max-w-[11.042cqw]"];
 
 /** Everything right of the left column starts here: 262 of 1440. */
 const MAIN_LEFT = "lg:left-[18.194%]";
@@ -100,6 +115,17 @@ function useEnter() {
  * accepts after it.
  */
 const BIO_CUT = home.bio.indexOf(". ") + 1;
+const BIO_AT = 200;
+/** The bio is written in this long, its natural hand sped up to fit. */
+const BIO_MS = 1500;
+const BIO_PACE = BIO_MS / ghostTypeMs(home.bio.slice(0, BIO_CUT), home.bio.slice(BIO_CUT));
+/**
+ * The figures wait for the bio to be written out, then spin in one after
+ * another; each caption is typed once the figure above it has landed.
+ */
+const FIGURES_AT = BIO_AT + BIO_MS + 150;
+const FIGURE_STEP = 150;
+const CAPTION_AFTER = 650;
 
 /**
  * The page. Memoised: the lift re-renders the hero on every scroll frame, and
@@ -120,9 +146,9 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
       </div>
 
       {/* Left, foot: the media links and the scroll cue under them, 32 apart.
-          Figma ends it at y 723. */}
+          Figma ends it at y 713. */}
       <div
-        className="flex flex-col gap-8 max-lg:order-6 max-md:hidden lg:absolute lg:bottom-[max(1.875cqw,calc(100%-50.208cqw))] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.222cqw]"
+        className="flex flex-col gap-8 max-lg:order-6 max-md:hidden lg:absolute lg:bottom-[max(2.569cqw,calc(100%-49.514cqw))] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.222cqw]"
         style={COLUMN_UP}
       >
         <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
@@ -144,53 +170,92 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
             ))}
           </ul>
         </div>
-        <p className="hidden font-sans text-[11px] leading-[15px] font-semibold text-faint uppercase lg:block lg:text-[0.764cqw] lg:leading-[1.042cqw]">
+        <p className="hidden font-sans text-[11px] leading-[15px] font-semibold text-faint uppercase lg:block lg:text-[0.694cqw] lg:leading-[1.042cqw]">
           <TypeOn text="(Scroll)" at={900} />
         </p>
       </div>
 
-      {/* The portrait (Figma 468:27769): 207 × 283 at 1216,126, its right edge
-          on the founding line's. On a phone it comes under the name. */}
+      {/* Right (Figma 599:27349, at 1240,241 and 166 wide, set flush right):
+          the featured projects and what Hyydesi is doing now, 60 apart. */}
+      <div className="flex flex-col gap-10 max-lg:order-7 max-md:hidden lg:absolute lg:top-[16.736cqw] lg:left-[86.111%] lg:w-[11.528%] lg:items-end lg:gap-[4.167cqw] lg:text-right">
+        <List label="Featured projects" items={home.featured} at={350} />
+        <List label="Currently" items={home.currently} at={750} />
+      </div>
+
+      {/* The figure of Hyydesi (Figma 609:35310): 289 × 432 at 896,89,
+          head to toe on a transparent ground, so it stands on the page
+          itself. On a phone it comes under the name. */}
       <div
-        className={`enter-mask relative aspect-[207/283] w-[140px] overflow-hidden max-lg:order-1 lg:absolute lg:top-[8.75cqw] lg:left-[84.444%] lg:w-[14.375cqw]`}
+        className="enter-mask relative aspect-[687/1024] w-[150px] max-lg:order-1 lg:absolute lg:top-[6.181cqw] lg:left-[62.222%] lg:w-[20.069cqw]"
         style={{ ["--mask-at" as string]: "350ms" }}
       >
         <div className="enter-rise absolute inset-0">
           <Image
-            src="/assets/home-portrait.png"
-            alt="Hyydesi Phan, illustrated: a beanie and glasses, a green bomber over a grey hoodie, framing the view with both hands, on blue."
+            src="/assets/home-figure.webp"
+            alt="Hyydesi Phan, illustrated head to toe: a beanie and glasses under a grey hood, a green bomber, wide black trousers and tan boots."
             fill
             priority
-            sizes="(min-width: 64rem) 15vw, 140px"
-            quality={90}
-            className="object-cover"
+            sizes="(min-width: 1024px) 21vw, 150px"
+            className="object-contain"
           />
         </div>
       </div>
 
-      {/* The bio (Figma 467:27557: 755 wide at 262,137). Unica77 Regular
-          32/44, the About tag in its first line; Figma leaves room for the
+      {/* The bio (Figma 597:27288: 545 wide at 262,154). Unica77 Regular
+          24/35, the About tag in its first line, centred on the capitals of
+          "Telling" beside it; Figma leaves room for the
           tag with a run of spaces, which an indent does without depending on
           the width of a space. */}
-      <div className={`relative max-lg:order-2 lg:absolute lg:top-[9.514cqw] lg:w-[47.847cqw] ${MAIN_LEFT}`}>
-        <p className="absolute top-[6px] left-0 flex w-[66px] justify-center bg-tag py-px lg:top-[0.573cqw] lg:w-[5.729cqw] lg:py-[0.095cqw]">
+      <div className={`relative max-lg:order-2 lg:absolute lg:top-[10.694cqw] lg:w-[37.847cqw] ${MAIN_LEFT}`}>
+        <p className="absolute top-[3px] left-0 flex w-[66px] justify-center bg-tag py-px lg:top-[0.104cqw] lg:w-[5.729cqw] lg:py-[0.095cqw]">
           <span className="font-sans text-[13px] leading-normal font-bold tracking-[0.02em] text-muted uppercase lg:text-[1.146cqw]">
             <TypeOn text="About" at={150} />
           </span>
         </p>
-        <p className="font-text text-[24px] leading-[1.375] font-normal text-strong indent-[78px] lg:text-[2.222cqw] lg:leading-[3.056cqw] lg:indent-[6.667cqw]">
+        <p className="font-text text-[24px] leading-[1.375] font-normal text-strong indent-[78px] lg:text-[1.667cqw] lg:leading-[2.431cqw] lg:indent-[6.389cqw]">
           {/* Written like an editor taking an AI completion (GhostType). */}
           <GhostType
             text={home.bio.slice(0, BIO_CUT)}
             completion={home.bio.slice(BIO_CUT)}
-            startAt={enter === null ? null : enter + 200}
+            startAt={enter === null ? null : enter + BIO_AT}
+            pace={BIO_PACE}
           />
         </p>
       </div>
 
-      {/* The founding line (Figma 467:27562 at 262,472), 35 above the name. */}
+      {/* The figures (Figma 597:27338: at 262,300, three 180 wide, 32 apart):
+          each a figure in Inter Semibold 48/60 over a line of grey 15/22. The
+          figures spin in like slot reels once the bio is written. */}
+      <ul
+        className={`flex flex-wrap gap-x-8 gap-y-6 max-lg:order-3 lg:absolute lg:top-[20.833cqw] lg:flex-nowrap lg:gap-[2.222cqw] ${MAIN_LEFT}`}
+      >
+        {home.stats.map((stat, i) => (
+          <li key={stat.figure} className="flex w-[150px] flex-col gap-1 lg:w-[12.5cqw] lg:gap-[0.278cqw]">
+            <p className="font-sans text-[40px] leading-[1.25] font-semibold text-strong lg:text-[3.333cqw] lg:leading-[4.167cqw]">
+              {enter === null ? (
+                <span className="invisible">{stat.figure}</span>
+              ) : (
+                <GlyphLottery
+                  text={stat.figure}
+                  lineHeight={1.25}
+                  accent="#321ae0"
+                  delay={enter + FIGURES_AT + i * FIGURE_STEP}
+                  hidden
+                />
+              )}
+            </p>
+            <p
+              className={`font-sans text-[14px] leading-[1.467] font-normal text-[#6b6b6b] lg:text-[1.042cqw] lg:leading-[1.528cqw] ${STAT_CAPTION[i]}`}
+            >
+              <TypeOn text={stat.caption} at={FIGURES_AT + CAPTION_AFTER + i * FIGURE_STEP} step={14} />
+            </p>
+          </li>
+        ))}
+      </ul>
+
+      {/* The founding line (Figma 597:27293 at 262,472), 35 above the name. */}
       <div
-        className={`flex items-end max-lg:order-3 lg:absolute lg:bottom-[max(16.875cqw,calc(100%-35.208cqw))] lg:w-[80.625%] ${MAIN_LEFT}`}
+        className={`flex items-end max-lg:order-4 lg:absolute lg:bottom-[max(16.875cqw,calc(100%-35.208cqw))] ${MAIN_LEFT}`}
       >
         <div className={`${SMALL} flex flex-col gap-px`}>
           <p className="text-faint">
@@ -230,18 +295,37 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
   );
 });
 
-function List({ label, items, at }: { label: string; items: string[]; at: number }) {
+/** A column's list: a faint label over its items, each a link when it has somewhere to go. */
+function List({
+  label,
+  items,
+  at,
+}: {
+  label: string;
+  items: (string | { label: string; href?: string })[];
+  at: number;
+}) {
   return (
     <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
       <p className={`${LIST} tracking-[0.02em] text-faint`}>
         <TypeOn text={label} at={at} />
       </p>
       <ul className={`${LIST} flex flex-col gap-px whitespace-nowrap text-strong`}>
-        {items.map((item, i) => (
-          <li key={item}>
-            <TypeOn text={item} at={at + 100 + i * 70} step={22} />
-          </li>
-        ))}
+        {items.map((item, i) => {
+          const { label: text, href } = typeof item === "string" ? { label: item, href: undefined } : item;
+          const typed = <TypeOn text={text} at={at + 100 + i * 70} step={22} />;
+          return (
+            <li key={text}>
+              {href ? (
+                <Link href={href} className="transition-colors duration-300 hover:text-navy">
+                  {typed}
+                </Link>
+              ) : (
+                typed
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

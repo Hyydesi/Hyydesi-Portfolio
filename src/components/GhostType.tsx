@@ -16,7 +16,8 @@ import { useEffect, useState } from "react";
  *
  * `startAt` is when to begin, in ms from when it is given — `null` holds it
  * hidden, and taken back to `null` wipes it, so it can be played again.
- * `highlight` keeps a run of it in a colour of its own once it is in. Someone
+ * `highlight` keeps a run of it in a colour of its own once it is in. `pace`
+ * scales every beat of it, so the same play can be run quicker. Someone
  * who has asked for less movement gets the sentence straight away.
  */
 
@@ -31,6 +32,8 @@ const ACCEPT_MS = 1200;
 const HOLD_MS = 1800;
 /** How far apart each accepted character's sweep starts. */
 const SWEEP_STEP_MS = 6;
+/** How long one character's sweep runs (.ghost-swept in globals.css). */
+const SWEEP_MS = 700;
 
 type Phase = "idle" | "typing" | "thinking" | "streaming" | "offered" | "accepted" | "done";
 
@@ -39,6 +42,7 @@ export function GhostType({
   completion,
   startAt,
   highlight,
+  pace = 1,
 }: {
   /** The part that is typed. */
   text: string;
@@ -47,6 +51,8 @@ export function GhostType({
   startAt: number | null;
   /** Characters `start` to `end` of the whole, set in `className`. */
   highlight?: { start: number; end: number; className: string };
+  /** Each beat's length against the natural hand's: 0.5 plays it twice as fast. */
+  pace?: number;
 }) {
   const full = text + completion;
   const words = wordEnds(completion);
@@ -73,21 +79,20 @@ export function GhostType({
     let t = startAt;
     after(t, () => setPhase("typing"));
     for (let i = 1; i <= text.length; i++) {
-      // A natural hand: a little quicker or slower each key, a pause after a stop.
-      t += TYPE_MS * (0.6 + 0.8 * jitter(i)) + (/[.,]/.test(text[i - 2] ?? "") ? 120 : 0);
+      t += keyMs(text, i) * pace;
       after(t, () => setTyped(i));
     }
     after(t, () => setPhase("thinking"));
-    t += THINK_MS;
+    t += THINK_MS * pace;
     after(t, () => setPhase("streaming"));
     for (let w = 1; w <= words.length; w++) {
-      t += STREAM_MS;
+      t += STREAM_MS * pace;
       after(t, () => setStreamed(w));
     }
     after(t, () => setPhase("offered"));
-    t += ACCEPT_MS;
+    t += ACCEPT_MS * pace;
     after(t, () => setPhase("accepted"));
-    t += completion.length * SWEEP_STEP_MS + HOLD_MS;
+    t += (completion.length * SWEEP_STEP_MS + SWEEP_MS) * pace + HOLD_MS;
     after(t, () => setPhase("done"));
     return () => timers.forEach((id) => window.clearTimeout(id));
     // The sentence is fixed for the component's life; only the start moves it.
@@ -114,7 +119,8 @@ export function GhostType({
               style={{
                 visibility: shown ? undefined : "hidden",
                 opacity: isGhost && !accepted ? 0.38 : undefined,
-                animationDelay: isGhost && accepted ? `${ghostIndex * SWEEP_STEP_MS}ms` : undefined,
+                animationDelay: isGhost && accepted ? `${ghostIndex * SWEEP_STEP_MS * pace}ms` : undefined,
+                animationDuration: isGhost && accepted && pace !== 1 ? `${SWEEP_MS * pace}ms` : undefined,
               }}
             >
               {ch}
@@ -142,6 +148,25 @@ function wordEnds(s: string) {
   const re = /\s*\S+/g;
   for (let m = re.exec(s); m; m = re.exec(s)) ends.push(m.index + m[0].length);
   return ends;
+}
+
+/** How long after the one before the `i`th character of `text` goes down. */
+function keyMs(text: string, i: number) {
+  // A natural hand: a little quicker or slower each key, a pause after a stop.
+  return TYPE_MS * (0.6 + 0.8 * jitter(i)) + (/[.,]/.test(text[i - 2] ?? "") ? 120 : 0);
+}
+
+/**
+ * How long from `startAt` until the sentence is written for good: typed,
+ * offered and accepted, the sweep through it run, at a `pace` of 1. What
+ * follows it on the page can be held back this long, to come in once it has
+ * been read.
+ */
+export function ghostTypeMs(text: string, completion: string) {
+  let t = 0;
+  for (let i = 1; i <= text.length; i++) t += keyMs(text, i);
+  t += THINK_MS + wordEnds(completion).length * STREAM_MS + ACCEPT_MS;
+  return t + completion.length * SWEEP_STEP_MS + SWEEP_MS;
 }
 
 /** A steady wobble in [0, 1) from a character's place, the same on every visit. */

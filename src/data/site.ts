@@ -187,6 +187,25 @@ export const home = {
     { label: "telegram", href: links.telegram },
     { label: "linkedin", href: links.linkedin },
   ],
+  /** The row of figures under the bio (Figma 597:27338). */
+  stats: [
+    { figure: "80+", caption: "Products shipped across Web3 & fintech" },
+    { figure: "$1M+", caption: "Raised by products Hyy designed" },
+    { figure: "5", caption: "Products led from zero to launch" },
+  ],
+  /**
+   * Down the right (Figma 599:27349). A project with a page of its own links
+   * to it; Laciana hasn't one yet.
+   */
+  featured: [
+    { label: "Surfcash", href: "/work/surfcash" },
+    { label: "newpay", href: "/work/newpay-finance" },
+    { label: "qash", href: "/work/qash" },
+    { label: "klever", href: "/work/klever" },
+    { label: "echo verse", href: "/work/echo-verse" },
+    { label: "laciana" },
+  ] as { label: string; href?: string }[],
+  currently: ["freelance", "remote worldwide", "open for projects"],
 };
 
 /**
