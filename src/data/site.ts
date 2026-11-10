@@ -242,12 +242,20 @@ export const about = [
   "He is the founder of 957, a design studio he started with close friends to help startups around the world with design and development. Hyydesi loves bringing technology and art together. He believes technology should feel easy and friendly, so he uses art to make it feel more human.",
 ];
 
-/** /info's facts under the photo (Figma 599:35222), label over value. */
-export const aboutFacts = [
-  { label: "Name", value: "Phan Huy Thế" },
-  { label: "Place of birth", value: "Vietnam" },
-  { label: "Gender", value: "Male" },
-];
+/**
+ * /info's profile down the left (Figma 610:35480): the name with its badge,
+ * the handle under it, then a line each for the role, the place and X, each
+ * with its icon.
+ */
+export const aboutProfile = {
+  name: "Phan Huy Thế",
+  handle: "@hyydesiphan",
+  facts: [
+    { icon: "/assets/icon-briefcase.svg", label: "Product Designer" },
+    { icon: "/assets/icon-pin.svg", label: "Vietnam" },
+    { icon: "/assets/icon-x-grey.svg", label: "@Dehayshj", href: links.x },
+  ],
+};
 
 /**
  * The phrases in the About copy picked out as they ink in (ScrollRevealText's
@@ -255,6 +263,18 @@ export const aboutFacts = [
  * behind them — the studio's name in red — and the two build tools led by
  * their voxel marks from /info.
  */
+/**
+ * /info's About card (Figma 610:35510): its heading, and the copy in full as
+ * Hyydesi gave it — worded a little differently from Home's (`about`).
+ */
+export const aboutCard = {
+  heading: "A little bit about HYY",
+  copy: [
+    "Hyydesi Phan is a Product Designer with over three years of experience, specializing in Web3 and digital finance products. Beyond his core role, he works across Brand identity, Web design, Motion design, Basic 3D, Digital Illustration, carrying ideas from first sketch to finished product. He doesn't just design. He also builds real websites, using no-code tools like Framer or AI to turn his designs into live sites. He has worked on more than 60 projects, big and small, from Web3 products on Solana, Ethereum, BRC-20, Arbitrum, and Starknet to brands and businesses outside of blockchain.",
+    "He is the founder of 957, a design studio he started with close friends to help startups around the world with design and development. Hyydesi loves bringing technology and art together. He believes technology should feel easy and friendly, so he uses art to make it feel more human.",
+  ],
+};
+
 export const aboutMarks: Mark[] = [
   "4 years",
   "Web3",

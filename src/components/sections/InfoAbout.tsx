@@ -4,20 +4,22 @@ import { PixelReveal } from "@/components/PixelReveal";
 import { ResumeButton } from "@/components/ResumeButton";
 import { RevealText } from "@/components/Reveal";
 import { TypeOn } from "@/components/TypeOn";
+import { TurningFigure } from "@/components/TurningFigure";
 import { TypeOnEnter } from "@/components/TypeOnEnter";
+import { InfoAboutCard } from "@/components/sections/InfoAboutCard";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
 import { InfoSections } from "@/components/sections/InfoSections";
 import { InfoSkills } from "@/components/sections/InfoSkills";
 import { InfoTools } from "@/components/sections/InfoTools";
-import { about, aboutFacts, experiencesIntro, site } from "@/data/site";
+import { aboutProfile, experiencesIntro, site } from "@/data/site";
 
 /**
  * /info (Figma 596:26965): the name in the corner, the section index in a row
- * across the top, the open section below, and a navy strip at the very edge
- * with the name running down it. The first section is a photo and the facts
- * down the left, the figure in a turning ring in the middle, and the About
- * copy to the right; the second, the work history; the third, the skills; the
- * fourth, the tools.
+ * across the top, the profile down the left, the open section beside it, and a
+ * navy strip at the very edge with the name running down it. The profile
+ * stays where it is while the sections change around it. The first section is
+ * the figure in a turning ring in the middle and the About copy to the right;
+ * the second, the work history; the third, the skills; the fourth, the tools.
  *
  * On arrival the headings come in with the block reveal the rest of the site
  * uses, the copy and facts type themselves on, and a beat later the pictures
@@ -45,15 +47,12 @@ const NAME = "font-display text-[56px] tracking-[-0.04em] lg:text-[3.333cqw]";
  */
 const HEADING_MS = 1000;
 const FOOT_AT = 300;
-const COPY_AT = 500;
 const FACTS_AT = 400;
+/** One line of the profile after another. */
+const FACT_STEP = 120;
 const PHOTO_AT = 900;
 const FIGURE_AT = 1300;
 const PICTURE_MS = 3000;
-/** The copy is long, so it still types briskly: all of it in about seven seconds. */
-const COPY_STEP = 8;
-/** And holds for a breath between the two paragraphs. */
-const PARAGRAPH_PAUSE = 400;
 
 /** Enough copies of the name for one run to outlast any window's height. */
 const STRIP_REPEAT = 12;
@@ -93,15 +92,7 @@ export function InfoAbout() {
         }}
       />
 
-      {/* Figma 383:27140: 200×41 at 12 — set down on the lettering along the
-          foot (9.444cqw tall), 0.556cqw clear of its box, the button itself
-          2.847cqw, so it stands right over ABOUT at any window height; never
-          higher than 37.5cqw, clear of About's facts. Below `lg` it belongs
-          to About (AboutPanel). */}
-      <ResumeButton
-        at={FOOT_AT}
-        className="max-lg:hidden lg:absolute lg:top-[max(37.5cqw,calc(100vh_-_12.847cqw))] lg:left-[0.833%]"
-      />
+      <Profile />
 
       {/* The strip down the right edge, 24 wide, the name running down it on
           a loop: two identical runs stacked, the pair sliding down by one run
@@ -125,62 +116,17 @@ export function InfoAbout() {
           ))}
         </div>
       </div>
-      {/* A sand tab on the strip near its foot (Figma 596:26992): 21×11, 722
-          down, flush right. */}
-      <div
-        aria-hidden
-        className="absolute right-0 bottom-[1.181cqw] hidden h-[0.764cqw] w-[1.458cqw] bg-sand lg:block"
-      />
     </section>
   );
 }
 
 /**
- * The first section: the photo and the facts down the left, the figure in its
- * ring in the middle, and the copy on the right.
+ * The first section: the figure in its ring in the middle, and the card of
+ * copy on the right.
  */
 function AboutPanel() {
   return (
     <>
-      {/* Below `lg`, where the sections run down the page, the resume goes
-          with About, between the pictures and the copy. */}
-      <ResumeButton at={FOOT_AT} className="max-lg:order-6 lg:hidden" />
-
-      {/* The photo (Figma 599:27369): 178×208 at 12,123. */}
-      <div className="relative aspect-[178/208] w-[178px] max-lg:order-3 lg:absolute lg:top-[8.542cqw] lg:left-[0.833cqw] lg:w-[12.361cqw]">
-        <PixelReveal delay={PHOTO_AT} duration={PICTURE_MS} columns={16}>
-          <Image
-            src="/assets/info-photo.webp"
-            alt="Hyydesi Phan in a black cap and round glasses, a passport-style photo in black and white."
-            fill
-            priority
-            sizes="(min-width: 64rem) 13vw, 178px"
-            quality={90}
-            className="object-cover object-[50%_37%]"
-          />
-        </PixelReveal>
-      </div>
-
-      {/* The facts under it (Figma 599:35222), from y 353: JetBrains Mono 16,
-          the label in faint over the value. */}
-      <TypeOnEnter
-        at={FACTS_AT}
-        className="flex flex-col gap-[19px] font-mono text-[16px] leading-[1.32] tracking-[-0.04em] whitespace-nowrap max-lg:order-4 lg:absolute lg:top-[24.514cqw] lg:left-[0.833cqw] lg:w-[12.361cqw] lg:gap-[1.319cqw] lg:text-[1.111cqw] lg:leading-[1.458cqw]"
-      >
-        <dl className="contents">
-          {aboutFacts.map((fact, i) => (
-            <div key={fact.label} className="flex flex-col gap-1 lg:gap-[0.278cqw]">
-              <dt className="text-faint">
-                <TypeOn text={fact.label} at={i * 160} step={24} />
-              </dt>
-              <dd className="text-black">
-                <TypeOn text={fact.value} at={i * 160 + 80} step={24} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </TypeOnEnter>
-
       {/* The ring of ticks (Figma 596:27012), 600 square on the frame's
           centre, turning slowly behind the figure. */}
       <div
@@ -196,43 +142,110 @@ function AboutPanel() {
         />
       </div>
 
-      {/* The figure (Figma 596:27023): 218×582, 108 down, centred. The file
-          is a sheet of four turns of him side by side; this is the last. */}
-      <div className="relative mx-auto aspect-[218/582] w-[160px] overflow-hidden max-lg:order-5 lg:absolute lg:top-[7.5cqw] lg:left-1/2 lg:w-[15.139cqw] lg:-translate-x-1/2">
+      {/* The figure (Figma 596:27023): 582 tall, 108 down, centred — now
+          turning on the spot, a loop cut out of a turnaround clip with its
+          ground taken away (234×614, so a touch wider than Figma's 218). */}
+      <div
+        role="img"
+        aria-label="Hyydesi Phan, illustrated head to toe, turning slowly on the spot: a navy beanie, black glasses, a dark green bomber over a grey hoodie, wide black trousers and tan boots."
+        className="relative mx-auto aspect-[234/614] w-[160px] max-lg:order-5 lg:absolute lg:top-[7.5cqw] lg:left-1/2 lg:w-[15.403cqw] lg:-translate-x-1/2"
+      >
         <PixelReveal delay={FIGURE_AT} duration={PICTURE_MS} columns={12}>
-          <Image
-            src="/assets/info-figure.webp"
-            alt="Hyydesi Phan, illustrated head to toe: a black beanie, round glasses and a dark bomber jacket over a grey hoodie, framing the view with his fingers."
-            width={1536}
-            height={1024}
-            priority
-            sizes="(min-width: 64rem) 61vw, 640px"
-            quality={90}
-            className="absolute top-0 left-[-300%] h-full w-[400%] max-w-none"
+          <TurningFigure
+            webm="/assets/info-figure-turn.webm"
+            hevc="/assets/info-figure-turn.mov"
+            poster="/assets/info-figure-turn.webp"
+            className="absolute inset-0 size-full object-contain"
           />
         </PixelReveal>
       </div>
 
-      {/* The copy (Figma 596:27000): 299 wide at 1072,105, JetBrains Mono Bold
-          13/24 with a blank line between the paragraphs. Figma cuts it off at
-          415 tall with an ellipsis, so on the stage it stops at 17 lines. It
-          types itself on. */}
-      <TypeOnEnter
-        at={COPY_AT}
-        className="font-mono text-[13px] leading-[24px] font-bold text-strong max-lg:order-7 lg:absolute lg:top-[7.292cqw] lg:left-[74.444cqw] lg:line-clamp-[17] lg:w-[20.764cqw] lg:text-[0.903cqw] lg:leading-[1.667cqw] [&>p+p]:mt-[24px] lg:[&>p+p]:mt-[1.667cqw]"
-      >
-        {about.map((paragraph, i) => (
-          <p key={paragraph}>
-            <TypeOn
-              text={paragraph}
-              step={COPY_STEP}
-              at={about
-                .slice(0, i)
-                .reduce((sum, done) => sum + done.length * COPY_STEP + PARAGRAPH_PAUSE, 0)}
+      {/* The copy, in its card on the right, rolling up through it. */}
+      <InfoAboutCard />
+    </>
+  );
+}
+
+/**
+ * The profile down the left (Figma 610:35480), 197 wide at 12,141: the photo
+ * in a circle, the name with its badge over the handle, a line each for the
+ * role, the place and X, and the resume. It sits outside the sections, so it
+ * stays where it is while they slide by.
+ */
+function Profile() {
+  const { name, handle, facts } = aboutProfile;
+  const LINE = "font-mono text-[16px] leading-[1.32] font-medium tracking-[-0.04em] whitespace-nowrap lg:text-[1.111cqw]";
+  return (
+    <div className="flex flex-col gap-10 max-lg:order-3 lg:absolute lg:top-[9.792cqw] lg:left-[0.833cqw] lg:z-10 lg:w-[13.672cqw] lg:gap-[2.778cqw]">
+      <div className="flex flex-col gap-[21px] lg:gap-[1.458cqw]">
+        {/* The photo (Figma 599:27369): 140 round. */}
+        <div className="relative size-[140px] overflow-hidden rounded-full lg:size-[9.722cqw]">
+          <PixelReveal delay={PHOTO_AT} duration={PICTURE_MS} columns={14}>
+            <Image
+              src="/assets/info-avatar.webp"
+              alt="Hyydesi Phan in a black cap and round glasses, a passport-style photo in black and white."
+              fill
+              priority
+              sizes="(min-width: 64rem) 10vw, 140px"
+              quality={90}
+              className="object-cover"
+            />
+          </PixelReveal>
+        </div>
+
+        <TypeOnEnter at={FACTS_AT} className="flex flex-col gap-1 lg:gap-[0.278cqw]">
+          <p className="flex items-center gap-3 lg:gap-[0.833cqw]">
+            <span className="font-mono text-[24px] leading-[1.32] font-medium tracking-[-0.04em] whitespace-nowrap text-strong lg:text-[1.667cqw]">
+              <TypeOn text={name} step={24} />
+            </span>
+            <Image
+              src="/assets/icon-verified.svg"
+              alt="Verified"
+              width={18}
+              height={19}
+              className="h-[18.8px] w-[17.88px] lg:h-[1.306cqw] lg:w-[1.242cqw]"
             />
           </p>
-        ))}
-      </TypeOnEnter>
-    </>
+          <p className="font-mono text-[16px] leading-[1.32] tracking-[-0.04em] text-muted lg:text-[1.111cqw]">
+            <TypeOn text={handle} at={FACT_STEP} step={24} />
+          </p>
+        </TypeOnEnter>
+      </div>
+
+      <div className="flex flex-col gap-8 lg:gap-[2.222cqw]">
+        <TypeOnEnter at={FACTS_AT + 2 * FACT_STEP} className="flex flex-col gap-[14px] lg:gap-[0.972cqw]">
+          <ul className="contents">
+            {facts.map((fact, i) => {
+              const text = <TypeOn text={fact.label} at={i * FACT_STEP} step={24} />;
+              return (
+                <li key={fact.label} className="flex items-center gap-3 lg:gap-[0.833cqw]">
+                  <Image
+                    src={fact.icon}
+                    alt=""
+                    width={24}
+                    height={24}
+                    className="size-6 shrink-0 lg:size-[1.667cqw]"
+                  />
+                  {fact.href ? (
+                    <a
+                      href={fact.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${LINE} text-[#3c94ff] transition-colors duration-300 hover:text-navy`}
+                    >
+                      {text}
+                    </a>
+                  ) : (
+                    <span className={`${LINE} text-strong`}>{text}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </TypeOnEnter>
+
+        <ResumeButton at={FACTS_AT + 5 * FACT_STEP} />
+      </div>
+    </div>
   );
 }

@@ -58,6 +58,23 @@ const GESTURE_PX = 40;
 /** A change of section, played as the page scrolling on by a screen. */
 const SLIDE_MS = 900;
 const SLIDE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+/**
+ * How far the wheel has to go, in wheel pixels, to run through a section that
+ * doesn't scroll inside itself (About, Skills) — its tab filling as it goes —
+ * before the next gesture can move on.
+ */
+const RUN_PX = 1200;
+
+/**
+ * The box the open section scrolls inside, if it has one with anywhere to go.
+ * One whose cards all fit is run through like a section without one.
+ */
+function openScroller() {
+  const box = document.querySelector<HTMLElement>(
+    "[data-section-active] [data-section-scroll]",
+  );
+  return box && box.scrollHeight - box.clientHeight > 1 ? box : null;
+}
 
 const order = (id: SectionId) =>
   info.sections.findIndex((section) => section.id === id);
@@ -67,10 +84,15 @@ const order = (id: SectionId) =>
  * whichever section is open, and the lettering along the foot, which names
  * the section.
  *
- * On the stage the wheel walks through the sections in order, one per
- * gesture. A section that scrolls inside itself (the Experiences' cards, which
- * mark their box `data-section-scroll`) keeps the wheel until it is at that
- * end already when a gesture starts; only then does the gesture move on.
+ * On the stage the wheel runs through each section before it moves on to the
+ * next, and the section's tab fills from the left as it goes, the ones behind
+ * it full and the ones ahead empty. A section that scrolls inside itself (the
+ * Experiences' cards and the tools, which mark their box
+ * `data-section-scroll`) fills its tab as the box scrolls; one that doesn't
+ * takes RUN_PX of wheel to fill it, and goes on to the next section the
+ * moment it is full, in the same gesture. A box keeps the wheel until it is
+ * at that end already when a gesture starts, so its own coast doesn't carry
+ * the reader past it; only then does the gesture move on.
  *
  * However it is changed, the section doesn't cut: the open one slides up off
  * the stage as the next comes up from below, as a scroll would carry them —
@@ -111,10 +133,23 @@ export function InfoSections({
   );
   if (!shown.has(active)) setShown(new Set(shown).add(active));
 
+  // How far through the open section the reader is, 0 to 1: its tab's fill.
+  // A section without a box of its own to scroll keeps it here.
+  const run = useRef(0);
+  const [progress, setProgress] = useState(0);
+  const measure = useCallback(() => {
+    const box = openScroller();
+    setProgress(
+      box ? box.scrollTop / (box.scrollHeight - box.clientHeight) : run.current,
+    );
+  }, []);
+
   const go = useCallback((next: SectionId) => {
     const from = activeRef.current;
     if (next === from) return;
     activeRef.current = next;
+    // Met at the end it is entered from, as a box of its own is.
+    run.current = order(next) > order(from) ? 0 : 1;
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setLeaving({ id: from, down: order(next) > order(from) });
     }
@@ -132,9 +167,32 @@ export function InfoSections({
     const box = wrappers.current[active]?.querySelector<HTMLElement>(
       "[data-section-scroll]",
     );
-    if (!box || !leaving) return;
-    box.scrollTop = leaving.down ? 0 : box.scrollHeight;
-  }, [active, leaving]);
+    if (box && leaving) box.scrollTop = leaving.down ? 0 : box.scrollHeight;
+    measure();
+  }, [active, leaving, measure]);
+
+  // And the tab follows a box as it scrolls, however it is scrolled.
+  useEffect(() => {
+    let frame = 0;
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (!target.matches("[data-section-active] [data-section-scroll]")) return;
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          measure();
+        });
+    };
+    // Scrolls don't bubble; caught on the way down instead.
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("scroll", onScroll, { capture: true });
+      window.removeEventListener("resize", measure);
+    };
+  }, [measure]);
 
   useEffect(() => {
     const stage = window.matchMedia("(min-width: 64rem)");
@@ -146,10 +204,8 @@ export function InfoSections({
     let free = { up: true, down: true };
 
     const ends = () => {
-      const box = document.querySelector<HTMLElement>(
-        "[data-section-active] [data-section-scroll]",
-      );
-      if (!box) return { up: true, down: true };
+      const box = openScroller();
+      if (!box) return { up: run.current <= 0, down: run.current >= 1 };
       return {
         up: box.scrollTop <= 1,
         down: box.scrollTop + box.clientHeight >= box.scrollHeight - 1,
@@ -190,7 +246,16 @@ export function InfoSections({
           : travelled < -GESTURE_PX && free.up
             ? -1
             : 0;
-      const next = by ? step(by) : null;
+      let next = by ? step(by) : null;
+      if (!next && !openScroller()) {
+        // Not moving on yet: a section without a box of its own runs on, and
+        // once it has run right through, the same gesture carries on into
+        // the next one.
+        run.current = Math.min(1, Math.max(0, run.current + event.deltaY / RUN_PX));
+        setProgress(run.current);
+        if (event.deltaY > 0 && run.current >= 1) next = step(1);
+        else if (event.deltaY < 0 && run.current <= 0) next = step(-1);
+      }
       if (!next) return;
       spent = true;
       event.preventDefault();
@@ -237,6 +302,9 @@ export function InfoSections({
     let frame = 0;
     const follow = () => {
       frame = 0;
+      // On hydration `stage` reads false for a render even on a wide window,
+      // where every section sits at the top and the last would be "reached".
+      if (window.matchMedia("(min-width: 64rem)").matches) return;
       const line = (indexRef.current?.getBoundingClientRect().bottom ?? 0) + 24;
       let reached: SectionId | null = null;
       for (const section of info.sections) {
@@ -294,9 +362,10 @@ export function InfoSections({
         className="h-0 max-lg:order-2 max-lg:-mb-10 lg:hidden"
       />
       {/* The section index (Figma 596:27047): five tabs in a row across the
-          top, 1053 wide at 349,13, 8 apart. The open one is graphite with sand
-          lettering, the rest white with faint; the ones not written yet are
-          listed but can't be opened. Below `lg` it takes the site
+          top, 1053 wide at 349,13, 8 apart, white with faint lettering, the open
+          one's in ink. Each fills with graphite and sand from the left as its
+          section is run through; the ones not written yet are listed but
+          can't be opened. Below `lg` it takes the site
           links' place as a row that stays at the top of the window, and runs
           sideways under a finger or a dragging mouse — just the names there,
           the open one in ink, with no numbers and no block. */}
@@ -309,12 +378,14 @@ export function InfoSections({
       >
         {info.sections.map((section, i) => {
           const current = section.id === active;
+          // How much of the tab is filled: those behind the open one full,
+          // those ahead empty.
+          const fill = i < index ? 1 : i > index ? 0 : progress;
           // Set on the row itself: a button doesn't inherit the list's caps,
           // which Tailwind's reset turns off on form controls.
-          const look = `flex w-full justify-between px-2 text-left whitespace-nowrap uppercase max-lg:gap-2 max-lg:py-2 lg:px-[0.833cqw] lg:py-[0.139cqw] ${
-            current
-              ? "bg-graphite text-sand max-lg:bg-transparent max-lg:text-strong"
-              : "text-faint lg:bg-white"
+          const row = "flex w-full justify-between px-2 text-left whitespace-nowrap uppercase max-lg:gap-2 max-lg:py-2 lg:px-[0.833cqw] lg:py-[0.139cqw]";
+          const look = `${row} ${
+            current ? "text-strong lg:bg-white" : "text-faint lg:bg-white"
           }`;
           const label = (
             <>
@@ -325,7 +396,7 @@ export function InfoSections({
             </>
           );
           return (
-            <li key={section.id} className="max-lg:shrink-0 lg:flex-1">
+            <li key={section.id} className="relative max-lg:shrink-0 lg:flex-1">
               {section.ready ? (
                 <button
                   type="button"
@@ -340,6 +411,15 @@ export function InfoSections({
               ) : (
                 <span className={look}>{label}</span>
               )}
+              {/* The fill: the tab again in graphite and sand, cut back from
+                  the right to how far through the section the reader is. */}
+              <span
+                aria-hidden
+                className={`${row} pointer-events-none absolute inset-0 bg-graphite text-sand transition-[clip-path] duration-300 ease-out max-lg:hidden`}
+                style={{ clipPath: `inset(0 ${(1 - fill) * 100}% 0 0)` }}
+              >
+                {label}
+              </span>
             </li>
           );
         })}

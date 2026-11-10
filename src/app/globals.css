@@ -169,10 +169,27 @@ body {
   animation: ring-turn 90s linear infinite;
 }
 
+/* /info's About card: the heading and copy rolling up through the card like
+   credits, two copies stacked so the second takes over seamlessly; the run
+   is timed per copy's height (InfoAboutCard). Held while the cursor is on it,
+   so a line can be read. */
+@keyframes card-roll {
+  to {
+    transform: translateY(-50%);
+  }
+}
+.card-roll {
+  animation: card-roll var(--roll-s, 40s) linear infinite;
+}
+.card-roll-window:hover .card-roll {
+  animation-play-state: paused;
+}
+
 /* Left alone these would cycle at 0.01ms and blur; stop them outright. */
 @media (prefers-reduced-motion: reduce) {
   .loader-ring > *,
-  .info-ring {
+  .info-ring,
+  .card-roll {
     animation-name: none;
   }
 }
