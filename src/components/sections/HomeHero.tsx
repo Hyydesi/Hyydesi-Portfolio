@@ -9,6 +9,7 @@ import { LoopVideo } from "@/components/LoopVideo";
 import { TypeOn } from "@/components/TypeOn";
 import { WordmarkTech } from "@/components/WordmarkTech";
 import { useIntroSettled } from "@/components/useIntroSettled";
+import { WalkingFigure } from "@/components/WalkingFigure";
 import { home, site } from "@/data/site";
 
 /**
@@ -73,6 +74,12 @@ const MAIN_LEFT = "lg:left-[18.194%]";
  */
 const COLUMN_UP = { transform: "translateY(calc(var(--shift, 0) * -21.528cqw))" };
 const NAME_OVER = { transform: "translateX(calc(var(--shift, 0) * -17.083cqw))" };
+/**
+ * The right-hand column fades as the figure sets off across it: `--walk` is
+ * how far through his walk he is (WalkingFigure), and his first step is
+ * about 0.15 of it.
+ */
+const MAKE_WAY = { opacity: "calc(1 - clamp(0, (var(--walk, 0) - 0.12) * 4, 1))" };
 
 export function HomeHero({ shift = 0, lift = 0 }: { shift?: number; lift?: number }) {
   const enter = useEnter();
@@ -90,8 +97,32 @@ export function HomeHero({ shift = 0, lift = 0 }: { shift?: number; lift?: numbe
         style={{ transform: climb, ["--shift" as string]: shift }}
       >
         <Copy enter={enter} />
+        <Figure shift={shift} />
       </div>
     </section>
+  );
+}
+
+/**
+ * The figure of Hyydesi (Figma 609:35310: 289 × 432 at 896,89), a clip of him
+ * idling — hands in pockets, tipping his head — cut out of its ground so he
+ * stands on the page itself; as the hero shifts he turns and walks off to the
+ * right (WalkingFigure). The clip is narrower than Figma's still, so the box
+ * is 164 wide, as tall as the still's and on the same centre. On a phone it
+ * comes under the name. Pressed, he dances.
+ *
+ * Outside the memoised copy, since the walk follows the shift frame by frame.
+ */
+function Figure({ shift }: { shift: number }) {
+  return (
+    <div className="relative aspect-[380/1000] w-[85px] max-lg:order-1 lg:absolute lg:top-[6.181cqw] lg:left-[66.604%] lg:w-[11.389cqw]"
+    >
+      <span className="sr-only">
+        Hyydesi Phan, illustrated head to toe, hands in his pockets and tipping his head: a beanie
+        and glasses under a grey hood, a green bomber, wide black trousers and tan boots.
+      </span>
+      <WalkingFigure shift={shift} maskAt={350} />
+    </div>
   );
 }
 
@@ -177,29 +208,14 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
 
       {/* Right (Figma 599:27349, at 1240,241 and 166 wide, set flush right):
           the featured projects and what Hyydesi is doing now, 60 apart. */}
-      <div className="flex flex-col gap-10 max-lg:order-7 max-md:hidden lg:absolute lg:top-[16.736cqw] lg:left-[86.111%] lg:w-[11.528%] lg:items-end lg:gap-[4.167cqw] lg:text-right">
+      <div
+        className="flex flex-col gap-10 max-lg:order-7 max-md:hidden lg:absolute lg:top-[16.736cqw] lg:left-[86.111%] lg:w-[11.528%] lg:items-end lg:gap-[4.167cqw] lg:text-right"
+        style={MAKE_WAY}
+      >
         <List label="Featured projects" items={home.featured} at={350} />
         <List label="Currently" items={home.currently} at={750} />
       </div>
 
-      {/* The figure of Hyydesi (Figma 609:35310): 289 × 432 at 896,89,
-          head to toe on a transparent ground, so it stands on the page
-          itself. On a phone it comes under the name. */}
-      <div
-        className="enter-mask relative aspect-[687/1024] w-[150px] max-lg:order-1 lg:absolute lg:top-[6.181cqw] lg:left-[62.222%] lg:w-[20.069cqw]"
-        style={{ ["--mask-at" as string]: "350ms" }}
-      >
-        <div className="enter-rise absolute inset-0">
-          <Image
-            src="/assets/home-figure.webp"
-            alt="Hyydesi Phan, illustrated head to toe: a beanie and glasses under a grey hood, a green bomber, wide black trousers and tan boots."
-            fill
-            priority
-            sizes="(min-width: 1024px) 21vw, 150px"
-            className="object-contain"
-          />
-        </div>
-      </div>
 
       {/* The bio (Figma 597:27288: 545 wide at 262,154). Unica77 Regular
           24/35, the About tag in its first line, centred on the capitals of
