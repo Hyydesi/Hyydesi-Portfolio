@@ -137,9 +137,32 @@ body {
   clip-path: inset(100% 0 0 0);
 }
 
-[data-typing] .enter-mask {
+[data-typing] .enter-mask,
+.enter-mask[data-typing] {
   animation: rail-mask 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(var(--enter, 0ms) + var(--mask-at, 0ms));
+}
+
+/* Pictures and marks that go with copy typing on (an icon beside its line,
+   /info's ring) fade up with it rather than waiting there ahead of it. Held
+   out until the page is clear to enter. */
+.enter-fade {
+  opacity: 0;
+}
+
+[data-typing] .enter-fade,
+.enter-fade[data-typing] {
+  animation: enter-fade var(--fade-ms, 600ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--enter, 0ms) + var(--mask-at, 0ms));
+}
+
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 [data-typing] .enter-rise {

@@ -1,10 +1,11 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { PixelReveal } from "@/components/PixelReveal";
 import { ResumeButton } from "@/components/ResumeButton";
 import { RevealText } from "@/components/Reveal";
+import { CutoutVideo } from "@/components/CutoutVideo";
 import { TypeOn } from "@/components/TypeOn";
-import { TurningFigure } from "@/components/TurningFigure";
 import { TypeOnEnter } from "@/components/TypeOnEnter";
 import { InfoAboutCard } from "@/components/sections/InfoAboutCard";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
@@ -52,6 +53,11 @@ const FACTS_AT = 400;
 const FACT_STEP = 120;
 const PHOTO_AT = 900;
 const FIGURE_AT = 1300;
+/** The ring a beat before the figure, and the strip with the first headings. */
+const RING_AT = 900;
+const STRIP_AT = 100;
+/** The card opens with the facts. */
+const CARD_AT = 400;
 const PICTURE_MS = 3000;
 
 /** Enough copies of the name for one run to outlast any window's height. */
@@ -97,11 +103,11 @@ export function InfoAbout() {
       {/* The strip down the right edge, 24 wide, the name running down it on
           a loop: two identical runs stacked, the pair sliding down by one run
           and starting over, so the seam never shows. */}
-      <div
-        aria-hidden
-        className="absolute inset-y-0 right-0 hidden w-[1.667cqw] overflow-hidden bg-navy lg:block"
+      <TypeOnEnter
+        at={STRIP_AT}
+        className="enter-mask absolute inset-y-0 right-0 hidden w-[1.667cqw] overflow-hidden bg-navy lg:block"
       >
-        <div className="info-strip">
+        <div aria-hidden className="info-strip">
           {[0, 1].map((run) => (
             <div key={run} className="flex flex-col items-center gap-[1.667cqw] pb-[1.667cqw]">
               {Array.from({ length: STRIP_REPEAT }, (_, i) => (
@@ -115,7 +121,7 @@ export function InfoAbout() {
             </div>
           ))}
         </div>
-      </div>
+      </TypeOnEnter>
     </section>
   );
 }
@@ -128,19 +134,22 @@ function AboutPanel() {
   return (
     <>
       {/* The ring of ticks (Figma 596:27012), 600 square on the frame's
-          centre, turning slowly behind the figure. */}
-      <div
-        aria-hidden
+          centre, turning slowly behind the figure. It fades up just before
+          the figure starts to come in. */}
+      <TypeOnEnter
+        at={RING_AT}
         className="pointer-events-none absolute hidden lg:top-[5.208cqw] lg:left-[29.167cqw] lg:block lg:size-[41.667cqw]"
       >
-        <Image
-          src="/assets/info-ring.webp"
-          alt=""
-          fill
-          sizes="42vw"
-          className="info-ring max-w-none"
-        />
-      </div>
+        <div aria-hidden className="enter-fade absolute inset-0 [--fade-ms:1600ms]">
+          <Image
+            src="/assets/info-ring.webp"
+            alt=""
+            fill
+            sizes="42vw"
+            className="info-ring max-w-none"
+          />
+        </div>
+      </TypeOnEnter>
 
       {/* The figure (Figma 596:27023): 582 tall, 108 down, centred — now
           turning on the spot, a loop cut out of a turnaround clip with its
@@ -151,7 +160,7 @@ function AboutPanel() {
         className="relative mx-auto aspect-[234/614] w-[160px] max-lg:order-5 lg:absolute lg:top-[7.5cqw] lg:left-1/2 lg:w-[15.403cqw] lg:-translate-x-1/2"
       >
         <PixelReveal delay={FIGURE_AT} duration={PICTURE_MS} columns={12}>
-          <TurningFigure
+          <CutoutVideo
             webm="/assets/info-figure-turn.webm"
             hevc="/assets/info-figure-turn.mov"
             poster="/assets/info-figure-turn.webp"
@@ -161,7 +170,7 @@ function AboutPanel() {
       </div>
 
       {/* The copy, in its card on the right, rolling up through it. */}
-      <InfoAboutCard />
+      <InfoAboutCard at={CARD_AT} />
     </>
   );
 }
@@ -198,12 +207,13 @@ function Profile() {
             <span className="font-mono text-[24px] leading-[1.32] font-medium tracking-[-0.04em] whitespace-nowrap text-strong lg:text-[1.667cqw]">
               <TypeOn text={name} step={24} />
             </span>
+            {/* The badge comes up as the name finishes typing. */}
             <Image
               src="/assets/icon-verified.svg"
               alt="Verified"
               width={18}
               height={19}
-              className="h-[18.8px] w-[17.88px] lg:h-[1.306cqw] lg:w-[1.242cqw]"
+              className="enter-fade h-[18.8px] w-[17.88px] [--mask-at:240ms] lg:h-[1.306cqw] lg:w-[1.242cqw]"
             />
           </p>
           <p className="font-mono text-[16px] leading-[1.32] tracking-[-0.04em] text-muted lg:text-[1.111cqw]">
@@ -218,13 +228,18 @@ function Profile() {
             {facts.map((fact, i) => {
               const text = <TypeOn text={fact.label} at={i * FACT_STEP} step={24} />;
               return (
-                <li key={fact.label} className="flex items-center gap-3 lg:gap-[0.833cqw]">
+                <li
+                  key={fact.label}
+                  className="flex items-center gap-3 lg:gap-[0.833cqw]"
+                  style={{ "--mask-at": `${i * FACT_STEP}ms` } as CSSProperties}
+                >
+                  {/* Each icon comes up as its line starts typing. */}
                   <Image
                     src={fact.icon}
                     alt=""
                     width={24}
                     height={24}
-                    className="size-6 shrink-0 lg:size-[1.667cqw]"
+                    className="enter-fade size-6 shrink-0 lg:size-[1.667cqw]"
                   />
                   {fact.href ? (
                     <a

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 
 /**
- * Hyydesi turning on the spot, on a see-through ground: a loop cut out of a
- * turnaround clip, one full turn.
+ * A looping clip of Hyydesi cut out of its ground, so it stands on the page
+ * itself: turning on the spot on /info, idling in Home's hero.
  *
  * A clip with a see-through ground needs a different file per browser, and
  * neither can stand in for the other: Safari draws the ground of an HEVC clip
@@ -15,16 +15,30 @@ import { useEffect, useRef } from "react";
  *
  * With reduced motion asked for it stays on the poster.
  */
-export function TurningFigure({
+/**
+ * Which of a cut-out clip's two files this browser can draw the ground of:
+ * the HEVC one on Safari, on a Mac or an iPhone (every browser on iOS is
+ * Safari underneath), the WebM one everywhere else.
+ */
+export function cutoutSource(webm: string, hevc: string) {
+  const ua = navigator.userAgent;
+  const safari =
+    /iP(hone|ad|od)/.test(ua) || (/Safari\//.test(ua) && !/Chrom(e|ium)|Edg\/|Firefox/.test(ua));
+  return safari ? hevc : webm;
+}
+
+export function CutoutVideo({
   webm,
   hevc,
   poster,
   className,
+  style,
 }: {
   webm: string;
   hevc: string;
   poster: string;
   className?: string;
+  style?: CSSProperties;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
 
@@ -32,11 +46,7 @@ export function TurningFigure({
     const video = ref.current;
     if (!video) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // Safari, on a Mac or an iPhone; every browser on iOS is Safari underneath.
-    const ua = navigator.userAgent;
-    const safari =
-      /iP(hone|ad|od)/.test(ua) || (/Safari\//.test(ua) && !/Chrom(e|ium)|Edg\/|Firefox/.test(ua));
-    video.src = safari ? hevc : webm;
+    video.src = cutoutSource(webm, hevc);
     video.play().catch(() => {});
   }, [webm, hevc]);
 
@@ -50,6 +60,7 @@ export function TurningFigure({
       preload="auto"
       aria-hidden
       className={className}
+      style={style}
     />
   );
 }

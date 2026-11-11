@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import { useIntroSettled } from "@/components/useIntroSettled";
 import { aboutCard } from "@/data/site";
 
 /**
@@ -20,9 +21,13 @@ const LINES_PER_S = 0.7;
  * fade in at the foot and out at the top, and hold while the cursor is on
  * the card.
  * With reduced motion asked for, the card scrolls by hand instead.
+ *
+ * It waits for the page to be clear, then opens upward under a mask `at` ms
+ * later, as the resume does, and only then starts to roll.
  */
-export function InfoAboutCard() {
+export function InfoAboutCard({ at = 0 }: { at?: number }) {
   const { heading, copy } = aboutCard;
+  const settled = useIntroSettled();
 
   // One copy's height, in lines, sets how long a run takes.
   const runRef = useRef<HTMLDivElement>(null);
@@ -60,11 +65,18 @@ export function InfoAboutCard() {
   );
 
   return (
-    <div className="card-roll-window relative h-[493px] overflow-hidden bg-white px-5 max-lg:order-7 motion-reduce:overflow-y-auto lg:absolute lg:top-[6.597cqw] lg:left-[73.75cqw] lg:h-[34.236cqw] lg:w-[22.153cqw] lg:px-[1.389cqw]">
+    <div
+      data-typing={settled ? "" : undefined}
+      style={{ "--enter": `${at}ms` } as CSSProperties}
+      className="card-roll-window enter-mask relative h-[493px] overflow-hidden bg-white px-5 max-lg:order-7 motion-reduce:overflow-y-auto lg:absolute lg:top-[6.597cqw] lg:left-[73.75cqw] lg:h-[34.236cqw] lg:w-[22.153cqw] lg:px-[1.389cqw]">
       <div className="h-full [mask-image:linear-gradient(transparent,black_20%,black_80%,transparent)] motion-reduce:h-auto motion-reduce:[mask-image:none]">
         <div
-          className={seconds ? "card-roll" : undefined}
-          style={seconds ? ({ "--roll-s": `${seconds}s` } as CSSProperties) : undefined}
+          className={seconds && settled ? "card-roll" : undefined}
+          style={
+            seconds
+              ? ({ "--roll-s": `${seconds}s`, animationDelay: `${at + 1100}ms` } as CSSProperties)
+              : undefined
+          }
         >
           {block(false, runRef)}
           <div className="motion-reduce:hidden">{block(true)}</div>

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type CSSProperties,
   createContext,
   type ReactNode,
   useCallback,
@@ -12,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { RevealText } from "@/components/Reveal";
+import { useIntroSettled } from "@/components/useIntroSettled";
 import { useDragScroll } from "@/components/useDragScroll";
 import { info, site } from "@/data/site";
 
@@ -64,6 +66,9 @@ const SLIDE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
  * before the next gesture can move on.
  */
 const RUN_PX = 1200;
+/** The tabs open one after another, left to right, as the page comes in. */
+const INDEX_AT = 100;
+const INDEX_STEP = 80;
 
 /**
  * The box the open section scrolls inside, if it has one with anywhere to go.
@@ -273,6 +278,8 @@ export function InfoSections({
       window.removeEventListener("wheel", onWheel, { capture: true });
   }, [go]);
 
+  const settled = useIntroSettled();
+
   const [word, right] = FOOT[active] ?? [info.sections[index].label, site.name];
 
   // Below `lg` the index is a row stuck to the top of the window; where it
@@ -372,6 +379,8 @@ export function InfoSections({
       <ol
         ref={indexRef}
         aria-label="Sections"
+        data-typing={settled ? "" : undefined}
+        style={{ "--enter": `${INDEX_AT}ms` } as CSSProperties}
         className={`${SMALL} no-scrollbar flex flex-col gap-1.5 max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:order-2 max-lg:-mx-3 max-lg:flex-row max-lg:overflow-x-auto max-lg:border-b max-lg:bg-canvas max-lg:px-3 max-lg:py-2 max-lg:transition-colors max-lg:duration-300 ${
           stuck ? "max-lg:border-rule" : "max-lg:border-transparent"
         } lg:absolute lg:top-[0.903cqw] lg:left-[24.236%] lg:z-10 lg:w-[73.125cqw] lg:flex-row lg:gap-[0.556cqw]`}
@@ -396,7 +405,11 @@ export function InfoSections({
             </>
           );
           return (
-            <li key={section.id} className="relative max-lg:shrink-0 lg:flex-1">
+            <li
+              key={section.id}
+              className="enter-mask relative max-lg:shrink-0 lg:flex-1"
+              style={{ "--mask-at": `${i * INDEX_STEP}ms` } as CSSProperties}
+            >
               {section.ready ? (
                 <button
                   type="button"
