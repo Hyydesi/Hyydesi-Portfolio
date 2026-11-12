@@ -813,6 +813,53 @@ html[data-intro-seen] [data-loading-screen] {
   }
 }
 
+/* /info's birthday cut-out (Figma 599:27369): a light twitch, like a cut-out
+   in stop motion. It jumps between a few small tilts rather than easing
+   through them, and keeps still a beat between bursts. */
+@keyframes birthday-wobble {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  8% {
+    rotate: -1.2deg;
+  }
+  16% {
+    rotate: 1deg;
+  }
+  24% {
+    rotate: -0.7deg;
+  }
+  32% {
+    rotate: 1.2deg;
+  }
+  40% {
+    rotate: -0.5deg;
+  }
+  48%,
+  60% {
+    rotate: 0.7deg;
+  }
+  68% {
+    rotate: -1deg;
+  }
+  76% {
+    rotate: 0.5deg;
+  }
+  84% {
+    rotate: -0.7deg;
+  }
+}
+.birthday-wobble {
+  transform-origin: 50% 80%;
+  animation: birthday-wobble 1.8s steps(1, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .birthday-wobble {
+    animation: none;
+  }
+}
+
 /* /info's resume preview (ResumeButton): a plain white sheet, a hairline
    keeping its edge against the page and a light shadow under it. */
 .resume-sheet {

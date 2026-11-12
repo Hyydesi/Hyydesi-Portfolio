@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { useIntroSettled } from "@/components/useIntroSettled";
 import { aboutCard } from "@/data/site";
@@ -11,15 +12,15 @@ const LINES_PER_S = 0.7;
 
 /**
  * About's card on the right (Figma 610:35510): a white block, 319×493 at
- * 1062,95, the heading in sand over the copy, JetBrains Mono Bold 13/24.
+ * 1062,95, the face at the top, then the heading in sand over the copy,
+ * JetBrains Mono Bold 13/24.
  *
- * The copy is longer than the card, so the heading and the copy roll up
- * through it like credits, slowly and on a loop: two copies stacked, the pair
- * sliding up by one and starting over, so the seam never shows. Each copy
- * opens on a gap the height of the top fade, so the heading starts in full
- * view and the end of one copy and the start of the next stand apart. They
- * fade in at the foot and out at the top, and hold while the cursor is on
- * the card.
+ * The copy is longer than the card, so the face, the heading and the copy
+ * roll up through it like credits, slowly and on a loop: two copies stacked,
+ * the pair sliding up by one and starting over, so the seam never shows. Each
+ * copy opens 20 down, where Figma puts the face, and the top fade is that
+ * deep, so the face starts in full view. They fade in at the foot and out at
+ * the top, and hold while the cursor is on the card.
  * With reduced motion asked for, the card scrolls by hand instead.
  *
  * It waits for the page to be clear, then opens upward under a mask `at` ms
@@ -49,8 +50,19 @@ export function InfoAboutCard({ at = 0 }: { at?: number }) {
     <div
       ref={ref}
       aria-hidden={hidden || undefined}
-      className="flex flex-col gap-5 pt-[100px] font-mono text-[13px] leading-[24px] font-bold lg:gap-[1.389cqw] lg:pt-[6.944cqw] lg:text-[0.903cqw] lg:leading-[1.667cqw]"
+      className="flex flex-col gap-5 pt-5 font-mono text-[13px] leading-[24px] font-bold lg:gap-[1.389cqw] lg:pt-[1.389cqw] lg:text-[0.903cqw] lg:leading-[1.667cqw]"
     >
+      {/* Figma 618:35537: the face, 100 square at 20,20. */}
+      <div className="relative size-[100px] lg:size-[6.944cqw]">
+        <Image
+          src="/assets/info-card-face.webp"
+          alt={hidden ? "" : "Hyydesi Phan's face, cut out: a navy beanie and glasses pushed down the nose."}
+          fill
+          loading={hidden ? "lazy" : "eager"}
+          sizes="(min-width: 64rem) 7vw, 100px"
+          className="object-contain"
+        />
+      </div>
       {hidden ? (
         <p className={HEADING}>{heading}</p>
       ) : (
@@ -69,7 +81,7 @@ export function InfoAboutCard({ at = 0 }: { at?: number }) {
       data-typing={settled ? "" : undefined}
       style={{ "--enter": `${at}ms` } as CSSProperties}
       className="card-roll-window enter-mask relative h-[493px] overflow-hidden bg-white px-5 max-lg:order-7 motion-reduce:overflow-y-auto lg:absolute lg:top-[6.597cqw] lg:left-[73.75cqw] lg:h-[34.236cqw] lg:w-[22.153cqw] lg:px-[1.389cqw]">
-      <div className="h-full [mask-image:linear-gradient(transparent,black_20%,black_80%,transparent)] motion-reduce:h-auto motion-reduce:[mask-image:none]">
+      <div className="h-full [mask-image:linear-gradient(transparent,black_20px,black_80%,transparent)] motion-reduce:h-auto motion-reduce:[mask-image:none] lg:[mask-image:linear-gradient(transparent,black_1.389cqw,black_80%,transparent)]">
         <div
           className={seconds && settled ? "card-roll" : undefined}
           style={

@@ -187,17 +187,18 @@ function Profile() {
   return (
     <div className="flex flex-col gap-10 max-lg:order-3 lg:absolute lg:top-[9.792cqw] lg:left-[0.833cqw] lg:z-10 lg:w-[13.672cqw] lg:gap-[2.778cqw]">
       <div className="flex flex-col gap-[21px] lg:gap-[1.458cqw]">
-        {/* The photo (Figma 599:27369): 140 round. */}
-        <div className="relative size-[140px] overflow-hidden rounded-full lg:size-[9.722cqw]">
+        {/* The picture (Figma 599:27369): 163 square, a cut-out on the page
+            with no frame, so it can twitch from side to side (`birthday-wobble`). */}
+        <div className="birthday-wobble relative size-[163px] lg:size-[11.319cqw]">
           <PixelReveal delay={PHOTO_AT} duration={PICTURE_MS} columns={14}>
             <Image
-              src="/assets/info-avatar.webp"
-              alt="Hyydesi Phan in a black cap and round glasses, a passport-style photo in black and white."
+              src="/assets/info-birthday.webp"
+              alt="Hyydesi Phan as a boy, a black and white cut-out in a blue party hat, between a hand-painted blue 2 and 5, with an iced matcha."
               fill
               priority
-              sizes="(min-width: 64rem) 10vw, 140px"
+              sizes="(min-width: 64rem) 12vw, 163px"
               quality={90}
-              className="object-cover"
+              className="object-contain"
             />
           </PixelReveal>
         </div>
