@@ -57,6 +57,15 @@ export function useSectionShown() {
 const GESTURE_GAP_MS = 250;
 /** How far a gesture has to go, in wheel pixels, before it changes section. */
 const GESTURE_PX = 40;
+/**
+ * A box that is already at its end tells a coast from a fresh push by the
+ * wheel's steps since it got there: a coast only ever dies away, so steps that
+ * hold up or grow again, at least this big, are the reader pushing on — a new
+ * swipe started over the old one's coast, or a mouse wheel still turning.
+ * Read over two runs of PUSH_RUN steps, the later against the earlier.
+ */
+const PUSH_RUN = 3;
+const PUSH_PX = 8;
 /** A change of section, played as the page scrolling on by a screen. */
 const SLIDE_MS = 900;
 const SLIDE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
@@ -97,7 +106,9 @@ const order = (id: SectionId) =>
  * takes RUN_PX of wheel to fill it, and goes on to the next section the
  * moment it is full, in the same gesture. A box keeps the wheel until it is
  * at that end already when a gesture starts, so its own coast doesn't carry
- * the reader past it; only then does the gesture move on.
+ * the reader past it; only then does the gesture move on. Or, since a gesture
+ * only ends once the wheel is still, until the wheel pushes on past the end
+ * rather than coasting into it (PUSH_RUN).
  *
  * However it is changed, the section doesn't cut: the open one slides up off
  * the stage as the next comes up from below, as a scroll would carry them —
@@ -207,6 +218,9 @@ export function InfoSections({
     // Whether the open section could be left upward and downward when this
     // gesture began.
     let free = { up: true, down: true };
+    // The wheel's steps since the open box reached the end it is being pushed
+    // against, to tell a push from a coast.
+    let past: number[] = [];
 
     const ends = () => {
       const box = openScroller();
@@ -235,6 +249,7 @@ export function InfoSections({
         travelled = 0;
         spent = false;
         free = ends();
+        past = [];
       }
       last = now;
       // The rest of a gesture that has changed section is swallowed, so its
@@ -252,7 +267,25 @@ export function InfoSections({
             ? -1
             : 0;
       let next = by ? step(by) : null;
-      if (!next && !openScroller()) {
+      const box = openScroller();
+      if (!next && box && event.deltaY !== 0) {
+        // A box that wasn't at its end when the gesture began: moved on from
+        // once it is there and the wheel is pushing on, not coasting.
+        const down = event.deltaY > 0;
+        const at = ends();
+        if (down ? at.down : at.up) {
+          if (past.length && past[past.length - 1] > 0 !== down) past = [];
+          past.push(event.deltaY);
+          if (past.length >= PUSH_RUN * 2) {
+            const mean = (steps: number[]) =>
+              steps.reduce((sum, d) => sum + Math.abs(d), 0) / steps.length;
+            const late = mean(past.slice(-PUSH_RUN));
+            const early = mean(past.slice(-PUSH_RUN * 2, -PUSH_RUN));
+            if (late >= PUSH_PX && late >= early) next = step(down ? 1 : -1);
+          }
+        } else past = [];
+      }
+      if (!next && !box) {
         // Not moving on yet: a section without a box of its own runs on, and
         // once it has run right through, the same gesture carries on into
         // the next one.
