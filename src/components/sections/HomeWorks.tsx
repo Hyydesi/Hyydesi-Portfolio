@@ -13,7 +13,7 @@ import { workNames, workStories } from "@/data/projects";
  * Home-Works (Figma 309:30319): one tall frame, the "Selected works" heading
  * in the first screen of it and the works laid out in the screen below.
  *
- * The heading is what the pixel wipe hands over to. Once the wipe is through,
+ * The heading is what the services hand over to. Once its screen is in,
  * it comes in with the same navy block reveal as the headings across the site,
  * and from then on its letters roll over one at a time. Scrolling on, the frame goes up the way a page does, by the
  * distance Figma puts between the two, and brings the works to rest — where
@@ -117,7 +117,7 @@ export function HomeWorks({
   enter: number;
   /** And the column's run through the projects once it is there. */
   column: number;
-  /** Whether the wipe is through, and the heading can come in. */
+  /** Whether its screen has come in, and the heading can come in with it. */
   revealed: boolean;
   /** Whether the heading's letters should be rolling — it is on screen. */
   rolling: boolean;

@@ -64,7 +64,7 @@ export type Palette = readonly (readonly [string, number])[];
 /**
  * The finer, lighter band the site opens on, as the loading screen gives way
  * to Home: twice the squares, flashing the site's navy and greys and no ink.
- * Home's Experiences hand over to the works on the same band.
+ * Home's works hand over to the Experiences on the same band.
  */
 export const OPENING_COLUMNS = 96;
 export const OPENING_PALETTE: Palette = [

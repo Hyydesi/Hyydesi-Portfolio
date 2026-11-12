@@ -35,13 +35,14 @@ import { about, aboutMarks, aboutWords, experiencesIntro, services, servicesIntr
  *   4. the services come up over the end of it like the next page, and their
  *      row of cards runs sideways (or is dragged along)
  *   5. scrolling on past the last card pushes the whole of the services out
- *      to the left, the Experiences coming in from the right beside them, and
- *      their cards run past the standing logo, as on /info
- *   6. a band of pixels climbs the window and hands it over to the "Selected
- *      works" heading, which comes in once the band is through and then
- *      keeps its letters rolling over one at a time
- *   7. the heading goes up and the works come to rest under it, and the
+ *      to the left, the "Selected works" heading coming in from the right
+ *      beside them, and once it is home its letters keep rolling over one at
+ *      a time
+ *   6. the heading goes up and the works come to rest under it, and the
  *      column runs through the projects
+ *   7. a band of pixels climbs the window over the last project and hands it
+ *      over to the Experiences, whose cards run past the standing logo, as on
+ *      /info
  *
  * Every layer is positioned as a percentage of the same 1440×750 stage the
  * hero and the loading screen use, and type is sized in `cqw`, so the whole
@@ -97,31 +98,18 @@ const SVC_RUN_FROM = SVC_FROM + SVC_VH + 20;
 const SVC_RUN_VH = 360;
 /**
  * Straight on from the last card, the services go out to the left and the
- * Experiences come in from the right, a screen's width over a screen of
- * scroll, keeping the row's sideways motion going.
+ * works come in from the right, a screen's width over a screen of scroll,
+ * keeping the row's sideways motion going.
  */
-const EXP_FROM = SVC_RUN_FROM + SVC_RUN_VH;
-const EXP_VH = 100;
-/**
- * Then, after a beat on the first card, the cards run past the logo: about
- * twice the scroll the column itself travels, so each can be read on the way.
- */
-const EXP_RUN_FROM = EXP_FROM + EXP_VH + 20;
-const EXP_RUN_VH = 280;
-/**
- * The pixel wipe sets off after a beat on the last card, and hands the screen
- * over to the works.
- */
-const WIPE_FROM = EXP_RUN_FROM + EXP_RUN_VH + 30;
-const WIPE_VH = 100;
-const WIPE_END = WIPE_FROM + WIPE_VH;
+const WORKS_FROM = SVC_RUN_FROM + SVC_RUN_VH;
+const WORKS_VH = 100;
 /** A beat on the heading, its letters rolling, before the works come up. */
 const HOLD_VH = 60;
 /**
  * The frame going up from the heading to the works: Figma puts 824 between
  * them, a little over a screen at 1440×750.
  */
-const ENTER_FROM = WIPE_END + HOLD_VH;
+const ENTER_FROM = WORKS_FROM + WORKS_VH + HOLD_VH;
 const ENTER_VH = 110;
 /**
  * And, after a beat on the first project, the column through all five, a
@@ -129,13 +117,26 @@ const ENTER_VH = 110;
  */
 const COLUMN_FROM = ENTER_FROM + ENTER_VH + 20;
 const COLUMN_VH = 329;
+/**
+ * The pixel wipe sets off after a beat on the last project, and hands the
+ * screen over to the Experiences.
+ */
+const WIPE_FROM = COLUMN_FROM + COLUMN_VH + 30;
+const WIPE_VH = 100;
+const WIPE_END = WIPE_FROM + WIPE_VH;
+/**
+ * Then, after a beat on the first card, the cards run past the logo: about
+ * twice the scroll the column itself travels, so each can be read on the way.
+ */
+const EXP_RUN_FROM = WIPE_END + 20;
+const EXP_RUN_VH = 280;
 
 /**
  * Scroll length of the pinned sequence, in `vh` of scrolling. The stage is
  * pinned for all but the last viewport of the track, so the track is one
  * viewport longer than this.
  */
-const SCROLL_VH = COLUMN_FROM + COLUMN_VH + 21;
+const SCROLL_VH = EXP_RUN_FROM + EXP_RUN_VH + 21;
 const TRACK_VH = SCROLL_VH + 100;
 
 /** A phase, given in `vh` of scrolling, as a fraction of the sequence. */
@@ -164,11 +165,11 @@ const VEIL_BACK = span(ENTER_FROM + ENTER_VH * 0.15, ENTER_FROM + ENTER_VH * 0.2
 const VEIL_GONE = span(ENTER_FROM + ENTER_VH * 0.8, ENTER_FROM + ENTER_VH * 0.95);
 const SVC_IN = span(SVC_FROM, SVC_FROM + SVC_VH);
 const SVC_RUN = span(SVC_RUN_FROM, SVC_RUN_FROM + SVC_RUN_VH);
-const EXP_IN = span(EXP_FROM, EXP_FROM + EXP_VH);
-const EXP_RUN = span(EXP_RUN_FROM, EXP_RUN_FROM + EXP_RUN_VH);
-const WIPE = span(WIPE_FROM, WIPE_END);
+const WORKS_IN = span(WORKS_FROM, WORKS_FROM + WORKS_VH);
 const ENTER = span(ENTER_FROM, ENTER_FROM + ENTER_VH);
 const COLUMN = span(COLUMN_FROM, COLUMN_FROM + COLUMN_VH);
+const WIPE = span(WIPE_FROM, WIPE_END);
+const EXP_RUN = span(EXP_RUN_FROM, EXP_RUN_FROM + EXP_RUN_VH);
 
 /**
  * The rails, as percentages of the 1440×750 frame (Figma 273:28925): out at
@@ -234,7 +235,7 @@ export function HomeNarrative() {
   const wipe = at(p, WIPE);
   const enter = at(p, ENTER);
   const svcIn = at(p, SVC_IN);
-  const expIn = at(p, EXP_IN);
+  const worksIn = at(p, WORKS_IN);
 
   // A drag along the services' row, in shares of its run, handed back to the
   // page as scroll — held to the run, so dragging past either end doesn't
@@ -307,58 +308,57 @@ export function HomeNarrative() {
           </div>
 
           {/* The services, the next page coming up over the About copy, then
-              pushed out to the left by the Experiences. */}
+              pushed out to the left by the works. */}
           <div
             className="absolute inset-0 hidden bg-canvas [container-type:inline-size] lg:block"
             style={{
-              transform: `translate(${-expIn * 100}%, ${(1 - svcIn) * 100}%)`,
-              visibility: svcIn <= 0 || expIn >= 1 ? "hidden" : undefined,
+              transform: `translate(${-worksIn * 100}%, ${(1 - svcIn) * 100}%)`,
+              visibility: svcIn <= 0 || worksIn >= 1 ? "hidden" : undefined,
             }}
           >
             <HomeServices
               progress={at(p, SVC_RUN)}
               revealed={svcIn >= 1}
-              rolling={svcIn >= 1 && expIn < 1}
+              rolling={svcIn >= 1 && worksIn < 1}
               onScrub={scrubServices}
             />
           </div>
 
-          {/* The Experiences, coming in from the right beside the services, and
+          {/* The works, coming in from the right beside the services, and
               gone from under the wipe once it has passed. */}
           <div
-            className="absolute inset-0 hidden bg-canvas [container-type:inline-size] lg:block"
+            className="absolute inset-0 hidden bg-canvas lg:block"
             style={{
-              transform: `translateX(${(1 - expIn) * 100}%)`,
-              visibility: expIn <= 0 || wipe >= 1 ? "hidden" : undefined,
+              transform: `translateX(${(1 - worksIn) * 100}%)`,
+              visibility: worksIn <= 0 || wipe >= 1 ? "hidden" : undefined,
             }}
           >
-            <ExperiencesHeading revealed={expIn >= 1} rolling={expIn >= 1 && wipe < 1} />
-            {/* Figma 329:16581: 949 wide at 475, from the foot of the nav. The
-                panel comes up bare, and the cards rise in once the heading's
-                line is in. */}
-            <div className="absolute inset-0" style={riseAfterHeading(expIn >= 1)}>
-              <InfoExperiences
-                progress={at(p, EXP_RUN)}
-                className="lg:absolute lg:top-[8.75cqw] lg:bottom-0 lg:left-[32.986%] lg:w-[65.903%]"
+            <div className="absolute inset-x-0 top-0 aspect-[1440/750] w-full [container-type:inline-size]">
+              <HomeWorks
+                enter={enter}
+                column={at(p, COLUMN)}
+                revealed={worksIn >= 1}
+                rolling={worksIn >= 1 && enter < 1}
               />
             </div>
           </div>
 
-          {/* The works, gone until the wipe starts: at rest the layer still
-              spans the frame and would take the clicks meant for Home. */}
+          {/* The Experiences, gone until the wipe starts: at rest the layer
+              still spans the frame and would take the clicks meant for Home. */}
           <div
             className="absolute inset-0 hidden lg:block"
             style={{ visibility: wipe <= 0 ? "hidden" : undefined }}
           >
             {/* On the band the site opened on, as the loading screen gave way. */}
             <PixelWipe progress={wipe} columns={OPENING_COLUMNS} palette={OPENING_PALETTE}>
-              <div className="absolute inset-0 bg-canvas">
-                <div className="absolute inset-x-0 top-0 aspect-[1440/750] w-full [container-type:inline-size]">
-                  <HomeWorks
-                    enter={enter}
-                    column={at(p, COLUMN)}
-                    revealed={wipe >= 1}
-                    rolling={enter < 1}
+              <div className="absolute inset-0 bg-canvas [container-type:inline-size]">
+                <ExperiencesHeading revealed={wipe >= 1} rolling={wipe >= 1} />
+                {/* Figma 329:16581: 949 wide at 475, from the foot of the nav.
+                    The cards rise in once the heading's line is in. */}
+                <div className="absolute inset-0" style={riseAfterHeading(wipe >= 1)}>
+                  <InfoExperiences
+                    progress={at(p, EXP_RUN)}
+                    className="lg:absolute lg:top-[8.75cqw] lg:bottom-0 lg:left-[32.986%] lg:w-[65.903%]"
                   />
                 </div>
               </div>
@@ -636,16 +636,6 @@ function FlowFallback() {
         </ul>
       </div>
 
-      <div className="mt-24">
-        <h2 className="font-display text-[28px] leading-[1.05] text-strong">
-          <RollingText text={experiencesIntro.heading} />
-        </h2>
-        <p className="mt-6 mb-10 max-w-[320px] font-sans text-[14px] leading-[normal] font-medium text-strong">
-          {experiencesIntro.body}
-        </p>
-        <InfoExperiences wheel={false} className="" />
-      </div>
-
       <div className="mt-24 flex flex-col items-center gap-4 text-center">
         <p className="font-text text-[16px] leading-normal text-black uppercase">
           Selected works
@@ -686,6 +676,16 @@ function FlowFallback() {
           </span>
         </span>
       </Link>
+
+      <div className="mt-24">
+        <h2 className="font-display text-[28px] leading-[1.05] text-strong">
+          <RollingText text={experiencesIntro.heading} />
+        </h2>
+        <p className="mt-6 mb-10 max-w-[320px] font-sans text-[14px] leading-[normal] font-medium text-strong">
+          {experiencesIntro.body}
+        </p>
+        <InfoExperiences wheel={false} className="" />
+      </div>
     </div>
   );
 }
