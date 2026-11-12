@@ -189,7 +189,7 @@ export const home = {
   ],
   /** The row of figures under the bio (Figma 597:27338). */
   stats: [
-    { figure: "80+", caption: "Products shipped across Web3 & fintech" },
+    { figure: "60+", caption: "Products shipped across Web3 & fintech" },
     { figure: "$1M+", caption: "Raised by products Hyy designed" },
     { figure: "5", caption: "Products led from zero to launch" },
   ],
@@ -260,8 +260,8 @@ export const aboutProfile = {
 /**
  * The phrases in the About copy picked out as they ink in (ScrollRevealText's
  * `marks`), each at its first appearance in its paragraph: a highlighter swept
- * behind them — the studio's name in red — and the two build tools led by
- * their voxel marks from /info.
+ * behind them — the studio's name in red — the two build tools led by
+ * their voxel marks from /info, and the disciplines by little pictures.
  */
 /**
  * /info's About card (Figma 610:35510): its heading, and the copy in full as
@@ -282,6 +282,13 @@ export const aboutMarks: Mark[] = [
   { text: "957", tone: "red" },
   { text: "Framer", tool: "framer" },
   { text: "Claude Code", tool: "claude-code" },
+  // The disciplines, each led by its picture (Figma 289:30280).
+  { text: "Visual Identity", icon: "/assets/services/icons/eye.webp" },
+  { text: "Social Media Design", icon: "/assets/services/icons/social.webp" },
+  { text: "Web Design", icon: "/assets/services/icons/web.webp" },
+  { text: "Motion Design", icon: "/assets/services/icons/ae.webp" },
+  { text: "Basic 3D", icon: "/assets/services/icons/3d.webp" },
+  { text: "Digital Illustration", icon: "/assets/services/icons/palette.webp" },
 ];
 
 /**

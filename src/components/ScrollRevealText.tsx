@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { InlineIcon } from "@/components/InlineIcon";
 import { InlineTool } from "@/components/InlineTool";
 
 /**
@@ -129,7 +130,8 @@ function track(block: HTMLElement) {
  * each, at its first appearance, inks in as one piece, and a highlighter
  * then sweeps in behind it left to right (`.reveal-mark` in globals.css) —
  * pink, or red for `tone: "red"`. A mark with a `tool` isn't highlighted:
- * the tool's voxel mark comes up before it instead (InlineTool). Punctuation
+ * the tool's voxel mark comes up before it instead (InlineTool), and one with
+ * an `icon` is led by that picture (InlineIcon). Punctuation
  * after a phrase stays outside its highlight.
  */
 export function ScrollRevealText({
@@ -162,6 +164,13 @@ export function ScrollRevealText({
               {mark}
               {after}
             </>
+          ) : mark && spec?.icon ? (
+            // Kept on one line with its picture, as the design sets them.
+            <span className="whitespace-nowrap">
+              <InlineIcon src={spec.icon} />
+              {mark}
+              {after}
+            </span>
           ) : mark ? (
             <>
               <span className={`reveal-mark ${spec?.tone === "red" ? "reveal-mark-red" : ""}`}>{mark}</span>
@@ -177,8 +186,8 @@ export function ScrollRevealText({
   );
 }
 
-/** A phrase to pick out: highlighted, red, or led by a tool's mark. */
-export type Mark = string | { text: string; tone?: "red"; tool?: string };
+/** A phrase to pick out: highlighted, red, or led by a tool's mark or a picture. */
+export type Mark = string | { text: string; tone?: "red"; tool?: string; icon?: string };
 type Spec = Exclude<Mark, string>;
 type Piece = { from: number; to: number; mark?: string; after?: string; spec?: Spec };
 
