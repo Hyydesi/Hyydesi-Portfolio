@@ -50,6 +50,15 @@ function split(place: string) {
   return match ? { city: match[1], mode: match[2] } : { city: place, mode: "" };
 }
 
+/**
+ * The last two words held together with a no-break space, so a line that
+ * wraps never leaves one word on its own — `text-pretty` alone lets a long one
+ * through.
+ */
+function unorphan(text: string) {
+  return text.replace(/ (\S+)$/, " $1");
+}
+
 /** What a toggle has to animate from: the cards' heights, and where the picture stood. */
 type Before = {
   heights: Map<number, number>;
@@ -304,7 +313,9 @@ export function InfoExperiences({
     >
       {/* Led in so that, before any scroll, the first card sits centred on the
           standing picture and holds it whole: 6.25 + 13.889 / 2 − 14.861 / 2. */}
-      <ol className="flex flex-col gap-2 lg:gap-[0.486cqw] lg:pt-[5.764cqw]">
+      {/* `text-pretty`, so no point or role leaves one word alone on its last
+          line. */}
+      <ol className="flex flex-col gap-2 text-pretty lg:gap-[0.486cqw] lg:pt-[5.764cqw]">
         {experiences.map((job, i) => (
           <li
             key={job.company}
@@ -370,7 +381,7 @@ function Closed({ job, index }: { job: Experience; index: number }) {
           <span
             className={`flex flex-col gap-1 font-sans text-[14px] leading-[24px] lg:w-[15.625cqw] lg:gap-[0.278cqw] lg:text-[0.972cqw] lg:leading-[1.667cqw] ${TONE}`}
           >
-            <span className="text-[16px] font-bold lg:text-[1.111cqw]">{job.role}</span>
+            <span className="text-[16px] font-bold lg:text-[1.111cqw]">{unorphan(job.role)}</span>
             <span className="font-medium">{city}</span>
             {mode ? <span className="font-medium">{mode}</span> : null}
           </span>
@@ -394,7 +405,7 @@ function Closed({ job, index }: { job: Experience; index: number }) {
 function Opened({ job }: { job: Experience }) {
   const { city, mode } = split(job.place);
   const rows: [string, React.ReactNode][] = [
-    ["Role", <span key="role" className="font-bold">{job.role}</span>],
+    ["Role", <span key="role" className="font-bold">{unorphan(job.role)}</span>],
     [
       "Location",
       <span key="location" className="flex flex-wrap gap-1 lg:gap-[0.278cqw]">
@@ -440,7 +451,7 @@ function Opened({ job }: { job: Experience }) {
         <span className="flex list-disc flex-col gap-1 pl-5 font-sans text-[13px] leading-[16px] text-strong lg:gap-[0.278cqw] lg:pl-[1.354cqw] lg:text-[0.903cqw] lg:leading-[1.111cqw]">
           {job.points.map((point) => (
             <span key={point} className="list-item">
-              {point}
+              {unorphan(point)}
             </span>
           ))}
         </span>
