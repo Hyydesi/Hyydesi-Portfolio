@@ -13,7 +13,8 @@ import { type CSSProperties, useEffect, useRef } from "react";
  * plays both codecs pick the wrong one, so the file is chosen here instead.
  * Until it is in, the poster — the first frame — stands in.
  *
- * With reduced motion asked for it stays on the poster.
+ * With reduced motion asked for it stays on the poster, and so it does if
+ * the file fails to load.
  */
 /**
  * Which of a cut-out clip's two files this browser can draw the ground of:
@@ -46,8 +47,16 @@ export function CutoutVideo({
     const video = ref.current;
     if (!video) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // A file this browser can't read is taken off again, so the poster
+    // stays rather than an empty box: he is never simply missing.
+    const giveUp = () => {
+      video.removeAttribute("src");
+      video.load();
+    };
+    video.addEventListener("error", giveUp, { once: true });
     video.src = cutoutSource(webm, hevc);
     video.play().catch(() => {});
+    return () => video.removeEventListener("error", giveUp);
   }, [webm, hevc]);
 
   return (
