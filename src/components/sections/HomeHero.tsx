@@ -5,7 +5,6 @@ import Link from "next/link";
 import { memo, useEffect, useState } from "react";
 import { GhostType, ghostTypeMs } from "@/components/GhostType";
 import { GlyphLottery } from "@/components/GlyphLottery";
-import { LoopVideo } from "@/components/LoopVideo";
 import { TypeOn } from "@/components/TypeOn";
 import { WordmarkTech } from "@/components/WordmarkTech";
 import { useIntroSettled } from "@/components/useIntroSettled";
@@ -298,13 +297,13 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
         </WordmarkTech>
         {/* Figma 543:36642: 231 × 176 with 9 corners, 16 past the name's
             right end and standing on its foot. At rest that is just off the
-            right edge of the window. */}
-        <div className="absolute bottom-0 left-[101.413%] hidden h-[97.694%] w-[19.903%] overflow-hidden rounded-[0.625cqw] bg-ink lg:block">
-          <LoopVideo
-            src="/home/run.mp4"
-            poster="/home/run-poster.jpg"
-            className="absolute inset-0 size-full object-cover"
-          />
+            right edge of the window. In it now, with no box of its own, the
+            face cut out of its GIF, a little wider than the box and centred
+            on it: the head's middle sits at 50.86% × 47.9% of the frame. */}
+        <div className="absolute bottom-0 left-[101.413%] hidden h-[97.694%] w-[19.903%] lg:block">
+          <div className="absolute top-1/2 left-1/2 aspect-[406/431] w-[107%] -translate-x-[50.86%] -translate-y-[47.9%]">
+            <Image src="/home/hero-face.webp" alt="" fill unoptimized className="object-contain" />
+          </div>
         </div>
       </div>
     </>
