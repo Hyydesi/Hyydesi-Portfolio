@@ -94,18 +94,17 @@ export function WorkShell({
 }
 
 /**
- * The service row (Figma 218:21417). Five 8px dots and their labels spread
- * across the column, the page's own service wearing the navy pill — which is
- * the only one whose dot turns white, and the only one that isn't a link,
- * since it is already where it points.
+ * The service row, drawn as /info's section index (InfoSections): five tabs
+ * across the column, 8 apart, white with faint lettering, the number at the
+ * left and the name at the right. The page's own service is the tab filled in
+ * graphite and sand, as /info fills the sections it has run through, and the
+ * only one that isn't a link, since it is already where it points.
  *
- * Pinned to the top of the window it changes state (184:18309): the work
- * scrolls under a plain bar in the page's own ground with a hairline under it
- * — it was frosted glass in the file, set solid by request — the labels draw
- * 40px in from its ends,
- * and the pill steps down to 14px with a 5px dot. Whether it is pinned is read
- * off a marker just above it: once that has gone off the top, the bar is
- * sitting against it. Only `lg` pins, so the stuck look is `lg:` only too.
+ * Pinned to the top of the window (184:18309) the work scrolls under a plain
+ * bar in the page's own ground with a hairline under it, the tabs as wide as
+ * at rest. Whether it is pinned is read off a marker just above it:
+ * once that has gone off the top, the bar is sitting against it. Only `lg`
+ * pins, so the stuck look is `lg:` only too.
  */
 function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
   const markerRef = useRef<HTMLDivElement>(null);
@@ -136,7 +135,7 @@ function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
       <div
         ref={rowRef}
         className={[
-          "no-scrollbar z-10 flex items-center gap-8 overflow-x-auto border-b py-6 max-md:gap-2 lg:justify-between lg:gap-0 lg:overflow-visible",
+          "no-scrollbar z-10 flex items-center gap-2 overflow-x-auto border-b py-6 max-md:gap-4 lg:overflow-visible",
           "transition-[padding,background-color,border-color] duration-300",
           // On a phone it sticks under the strip behind the flat wordmark
           // (Nav's 43px), tighter, with a hairline under it while it rides there.
@@ -145,18 +144,18 @@ function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
           "max-md:-mx-4 max-md:px-4",
           glass ? "max-md:py-3 max-md:!border-rule" : "",
           glass
-            ? "border-transparent bg-canvas lg:border-rule lg:px-10"
+            ? "border-transparent bg-canvas lg:border-rule"
             : "border-transparent bg-canvas",
         ].join(" ")}
       >
-        {workServices.map(({ label, href, ready }) => (
+        {workServices.map(({ label, href, ready }, i) => (
           <ServiceItem
             key={label}
             label={label}
+            number={i + 1}
             href={href}
             ready={ready}
             on={label === service}
-            compact={glass}
           />
         ))}
       </div>
@@ -166,38 +165,29 @@ function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
 
 function ServiceItem({
   label,
+  number,
   href,
   ready,
   on,
-  compact,
 }: {
   label: string;
+  number: number;
   href: string;
   ready: boolean;
   on: boolean;
-  /** The stuck bar's smaller pill (184:18310). */
-  compact: boolean;
 }) {
   const body = (
     <>
-      <span
-        aria-hidden
-        className={[
-          "shrink-0 rounded-full transition-[width,height] duration-300",
-          on ? "bg-white" : "bg-sand",
-          on && compact ? "size-[5px]" : "size-[8px]",
-        ].join(" ")}
-      />
-      {label}
+      <span className="w-[34px] max-md:hidden">[{number}]</span>
+      <span>{label}</span>
     </>
   );
-  // On a phone every service sits on a block of its own — white, or navy for
-  // this one — smaller and closer together, so more of the row is in view.
+  // As /info's index on a phone: just the names, this one in ink, no numbers
+  // and no block.
   const className = [
-    "flex shrink-0 items-center gap-2 font-text leading-none uppercase whitespace-nowrap transition-[color,font-size] duration-300",
-    on ? "bg-navy px-4 py-1 text-white" : "text-strong max-md:bg-white",
-    on && compact ? "text-[14px]" : "text-[16px]",
-    "max-md:px-3 max-md:py-[7px] max-md:text-[13px]",
+    "flex shrink-0 justify-between px-3 py-2 font-sans text-[14px] leading-[20px] font-bold whitespace-nowrap uppercase transition-colors duration-300 md:flex-1",
+    "max-md:px-0 max-md:py-2 max-md:text-[14px] max-md:leading-normal",
+    on ? "text-strong md:bg-graphite md:text-sand" : "text-faint md:bg-white",
   ].join(" ");
 
   if (on) {
@@ -215,7 +205,7 @@ function ServiceItem({
     );
   }
   return (
-    <Link href={href} className={`${className} hover:text-navy`}>
+    <Link href={href} className={`${className} hover:text-graphite`}>
       {body}
     </Link>
   );
