@@ -155,8 +155,11 @@ function pickQuality(available: unknown, rows: number) {
  *
  * Background mode streams adaptively and ignores a `quality` in the embed
  * URL, starting low on a cold connection and climbing slowly, so the player
- * is asked directly. Its full list of renditions isn't in until the video has
- * loaded, so the ask waits for that.
+ * is asked directly. The ask waits until the film is already moving: asked
+ * any earlier, as soon as the renditions are in, the player threw away what
+ * it had and buffered the big one from the start, and the still stood there
+ * for four seconds more. Shown first and sharpened after, it is on screen as
+ * soon as Vimeo can play anything.
  */
 function useVimeoSharpest(
   frameRef: React.RefObject<HTMLIFrameElement | null>,
@@ -178,6 +181,8 @@ function useVimeoSharpest(
       shown = true;
       setPlaying(true);
       send("removeEventListener", "timeupdate");
+      // Now that it is playing, the rendition its size calls for.
+      send("getQualities");
     };
     // If the player never says, it is shown anyway after a while — unless it
     // has said it can't play, when the still is better than its error page.
@@ -187,13 +192,14 @@ function useVimeoSharpest(
       if (event.origin !== VIMEO_ORIGIN || event.source !== frame.contentWindow) return;
       const data = typeof event.data === "string" ? safeParse(event.data) : event.data;
       if (data?.event === "ready") {
-        send("addEventListener", "loaded");
         send("addEventListener", "timeupdate");
         send("addEventListener", "error");
       }
-      if (data?.event === "loaded") send("getQualities");
-      // Time moving is a frame on screen, not just a play called for.
-      if (data?.event === "timeupdate") show();
+      // Time moving is a frame on screen, not just a play called for. The
+      // player answers a "timeupdate" listener with its old name for it,
+      // "playProgress"; waiting on the new name alone left every film behind
+      // its still until the fallback.
+      if (data?.event === "playProgress" || data?.event === "timeupdate") show();
       if (data?.event === "error") failed = true;
       if (data?.method === "getQualities") {
         const rows = frame.offsetHeight * Math.min(window.devicePixelRatio || 1, 2);
