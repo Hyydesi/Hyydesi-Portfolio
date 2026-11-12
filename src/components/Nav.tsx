@@ -476,7 +476,7 @@ function CompactBar({
             data-menu-avatar
             className="relative size-[30px] shrink-0 overflow-hidden rounded-full transition-transform duration-300 hover:scale-110"
           >
-            <Image src="/assets/menu-avatar.png" alt="" fill sizes="30px" className="object-cover object-top" />
+            <Image src="/assets/menu-avatar.webp" alt="" fill sizes="30px" className="object-cover" />
           </button>
         </div>
       </div>

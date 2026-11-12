@@ -556,11 +556,11 @@ export function MenuOverlay({
                     style={{ borderRadius: AVATAR_RADIUS }}
                   >
                     <Image
-                      src="/assets/menu-avatar.png"
+                      src="/assets/menu-avatar.webp"
                       alt=""
                       fill
                       sizes="60px"
-                      className="object-cover object-top"
+                      className="object-cover"
                     />
                   </div>
                 </div>
