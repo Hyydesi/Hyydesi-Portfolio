@@ -78,6 +78,19 @@ export function InfoAbout() {
         </Link>
       </h1>
 
+      {/* The sparkle-eyed face from Home, after PHAN as one more letter: the
+          head a little taller than the capitals, standing over them by a few
+          pixels at either end, half a letter's gap after the N and clear of
+          HYYDESI above — placed by the frame around it, which has the head 28
+          in from its left and 32 down from its top of 406 × 431. Beside the
+          heading rather than in it, and it fades up once the name is in. */}
+      <TypeOnEnter
+        at={HEADING_MS}
+        className="enter-fade pointer-events-none absolute top-[3.618cqw] left-[9.903cqw] hidden aspect-[406/431] w-[3.396cqw] lg:block"
+      >
+        <Image src="/home/hero-face.webp" alt="" fill unoptimized className="object-contain" />
+      </TypeOnEnter>
+
       <InfoSections
         headingMs={HEADING_MS}
         footAt={FOOT_AT}
