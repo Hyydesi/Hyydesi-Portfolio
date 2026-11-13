@@ -264,15 +264,12 @@ export const aboutProfile = {
  * their voxel marks from /info, and the disciplines by little pictures.
  */
 /**
- * /info's About card (Figma 610:35510): its heading, and the copy in full as
- * Hyydesi gave it — worded a little differently from Home's (`about`).
+ * /info's About card (Figma 610:35510): its heading, and the copy — Home's
+ * (`about`), word for word, so the two never drift apart.
  */
 export const aboutCard = {
   heading: "A little bit about HYY",
-  copy: [
-    "Hyydesi Phan is a Product Designer with over three years of experience, specializing in Web3 and digital finance products. Beyond his core role, he works across Brand identity, Web design, Motion design, Basic 3D, Digital Illustration, carrying ideas from first sketch to finished product. He doesn't just design. He also builds real websites, using no-code tools like Framer or AI to turn his designs into live sites. He has worked on more than 60 projects, big and small, from Web3 products on Solana, Ethereum, BRC-20, Arbitrum, and Starknet to brands and businesses outside of blockchain.",
-    "He is the founder of 957, a design studio he started with close friends to help startups around the world with design and development. Hyydesi loves bringing technology and art together. He believes technology should feel easy and friendly, so he uses art to make it feel more human.",
-  ],
+  copy: about,
 };
 
 export const aboutMarks: Mark[] = [

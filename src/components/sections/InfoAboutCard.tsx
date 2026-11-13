@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { useIntroSettled } from "@/components/useIntroSettled";
-import { aboutCard } from "@/data/site";
+import { aboutCard, aboutMarks } from "@/data/site";
 
 /**
  * How fast the card rolls, in lines a second: slow enough to read along.
@@ -70,7 +70,7 @@ export function InfoAboutCard({ at = 0 }: { at?: number }) {
       )}
       <div className="text-strong [&>p+p]:mt-[24px] lg:[&>p+p]:mt-[1.667cqw]">
         {copy.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
+          <p key={paragraph}>{highlight(paragraph)}</p>
         ))}
       </div>
     </div>
@@ -96,6 +96,30 @@ export function InfoAboutCard({ at = 0 }: { at?: number }) {
       </div>
     </div>
   );
+}
+
+/**
+ * The phrases Home's About picks out (`aboutMarks`), here all alike: a sand
+ * highlighter behind each, at its first appearance in its paragraph — no
+ * pictures or voxel marks, and still, since the card is already rolling.
+ */
+const PHRASES = aboutMarks.map((mark) => (typeof mark === "string" ? mark : mark.text));
+const PHRASE = new RegExp(
+  `(${PHRASES.map((phrase) => phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`,
+);
+
+function highlight(paragraph: string) {
+  const seen = new Set<string>();
+  return paragraph.split(PHRASE).map((piece, i) => {
+    // The split keeps each phrase at the odd places.
+    if (i % 2 === 0 || seen.has(piece)) return piece;
+    seen.add(piece);
+    return (
+      <mark key={i} className="bg-sand/45 px-[0.15em] text-strong box-decoration-clone">
+        {piece}
+      </mark>
+    );
+  });
 }
 
 /** Figma 610:35511: JetBrains Mono Bold 20, sand. */
