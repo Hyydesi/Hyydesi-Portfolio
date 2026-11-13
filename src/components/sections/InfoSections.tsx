@@ -69,19 +69,13 @@ const PUSH_PX = 8;
 /** A change of section, played as the page scrolling on by a screen. */
 const SLIDE_MS = 900;
 const SLIDE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
-/**
- * How far the wheel has to go, in wheel pixels, to run through a section that
- * doesn't scroll inside itself (About, Skills) — its tab filling as it goes —
- * before the next gesture can move on.
- */
-const RUN_PX = 1200;
 /** The tabs open one after another, left to right, as the page comes in. */
 const INDEX_AT = 100;
 const INDEX_STEP = 80;
 
 /**
  * The box the open section scrolls inside, if it has one with anywhere to go.
- * One whose cards all fit is run through like a section without one.
+ * One whose cards all fit is left in one scroll, like a section without one.
  */
 function openScroller() {
   const box = document.querySelector<HTMLElement>(
@@ -98,13 +92,12 @@ const order = (id: SectionId) =>
  * whichever section is open, and the lettering along the foot, which names
  * the section.
  *
- * On the stage the wheel runs through each section before it moves on to the
- * next, and the section's tab fills from the left as it goes, the ones behind
- * it full and the ones ahead empty. A section that scrolls inside itself (the
- * Experiences' cards and the tools, which mark their box
- * `data-section-scroll`) fills its tab as the box scrolls; one that doesn't
- * takes RUN_PX of wheel to fill it, and goes on to the next section the
- * moment it is full, in the same gesture. A box keeps the wheel until it is
+ * On the stage the tabs behind the open section are full and the ones ahead
+ * empty. A section that scrolls inside itself (the Experiences' cards and the
+ * tools, which mark their box `data-section-scroll`) fills its tab as the box
+ * scrolls, and the wheel runs through it before moving on; one that doesn't
+ * (About, Skills) is all on screen at once, so a single scroll moves on from
+ * it. A box keeps the wheel until it is
  * at that end already when a gesture starts, so its own coast doesn't carry
  * the reader past it; only then does the gesture move on. Or, since a gesture
  * only ends once the wheel is still, until the wheel pushes on past the end
@@ -149,23 +142,18 @@ export function InfoSections({
   );
   if (!shown.has(active)) setShown(new Set(shown).add(active));
 
-  // How far through the open section the reader is, 0 to 1: its tab's fill.
-  // A section without a box of its own to scroll keeps it here.
-  const run = useRef(0);
+  // How far through the open section's box the reader is, 0 to 1: its tab's
+  // fill. A section without one has nothing to go through.
   const [progress, setProgress] = useState(0);
   const measure = useCallback(() => {
     const box = openScroller();
-    setProgress(
-      box ? box.scrollTop / (box.scrollHeight - box.clientHeight) : run.current,
-    );
+    setProgress(box ? box.scrollTop / (box.scrollHeight - box.clientHeight) : 0);
   }, []);
 
   const go = useCallback((next: SectionId) => {
     const from = activeRef.current;
     if (next === from) return;
     activeRef.current = next;
-    // Met at the end it is entered from, as a box of its own is.
-    run.current = order(next) > order(from) ? 0 : 1;
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setLeaving({ id: from, down: order(next) > order(from) });
     }
@@ -224,7 +212,8 @@ export function InfoSections({
 
     const ends = () => {
       const box = openScroller();
-      if (!box) return { up: run.current <= 0, down: run.current >= 1 };
+      // Nothing to scroll through: free to leave either way at once.
+      if (!box) return { up: true, down: true };
       return {
         up: box.scrollTop <= 1,
         down: box.scrollTop + box.clientHeight >= box.scrollHeight - 1,
@@ -284,15 +273,6 @@ export function InfoSections({
             if (late >= PUSH_PX && late >= early) next = step(down ? 1 : -1);
           }
         } else past = [];
-      }
-      if (!next && !box) {
-        // Not moving on yet: a section without a box of its own runs on, and
-        // once it has run right through, the same gesture carries on into
-        // the next one.
-        run.current = Math.min(1, Math.max(0, run.current + event.deltaY / RUN_PX));
-        setProgress(run.current);
-        if (event.deltaY > 0 && run.current >= 1) next = step(1);
-        else if (event.deltaY < 0 && run.current <= 0) next = step(-1);
       }
       if (!next) return;
       spent = true;
