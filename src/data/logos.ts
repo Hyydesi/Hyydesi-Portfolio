@@ -8,8 +8,8 @@
  * beats re-stacking a mark, its wordmark and their backdrop in the DOM.
  *
  * `name` is what the plate says. Eight of the marks are symbols with no
- * wordmark beside them, so they carry no name until one is given; they read
- * as "Logo" to a screen reader and are filed under `mark-NN` in grid order.
+ * wordmark beside them, filed under `mark-NN` in grid order; those Hyydesi
+ * has named carry it, and the rest read as "Logo" to a screen reader.
  */
 export type Logo = {
   slug: string;
@@ -39,46 +39,44 @@ export const logoIndustries = [
   "Technology",
   "Fashion",
   "Entertainment",
+  "Travel & Events",
   "Game",
   "Personal Branding",
-  "Travel & Events",
 ] as const;
 
 export const logoYears = ["all", "2026", "2025", "2024", "2023"];
 
 /**
- * In the order Figma lays them out, left to right and down. Industry and year
- * are filled in only where this repo already says so — the five marks that
- * belong to case studies in `projects.ts`, and Hyydesi's own — and are left
- * empty everywhere else rather than guessed; an empty entry answers "all" and
- * nothing else, so the rail works as soon as the rest are filled in.
+ * In the order Figma lays them out, left to right and down. Industries and
+ * years are as Hyydesi filed them; a year not given yet is left empty rather
+ * than guessed, and answers "all" and nothing else.
  */
 export const logos: Logo[] = [
   { slug: "surfcash", name: "SurfCash", industry: ["Finance"], year: "2024", ratio: 4 / 3 },
   { slug: "newpay", name: "NewPay", industry: ["Finance"], year: "2025", ratio: 5 / 4 },
   { slug: "klever", name: "Klever", industry: ["Finance"], year: "2025", ratio: 1 },
-  { slug: "mark-01", name: "", industry: [], year: "", ratio: 3 / 4 },
+  { slug: "mark-01", name: "", industry: ["Personal Branding"], year: "2023", ratio: 3 / 4 },
   { slug: "qash", name: "Qash", industry: ["Finance"], year: "2025", ratio: 5 / 4 },
-  { slug: "mark-02", name: "", industry: [], year: "", ratio: 2 / 3 },
-  { slug: "echo-verse", name: "Echo Verse", industry: [], year: "2024", ratio: 4 / 3 },
-  { slug: "zpyns", name: "Zpyns", industry: [], year: "", ratio: 1 },
-  { slug: "bewanderic", name: "Bewanderic", industry: [], year: "", ratio: 4 / 3 },
-  { slug: "citiro", name: "Citiro", industry: [], year: "", ratio: 1 },
-  { slug: "solfeggio", name: "Solfeggio", industry: [], year: "", ratio: 1 },
-  { slug: "newboss", name: "NewBoss", industry: [], year: "", ratio: 4 / 5 },
-  { slug: "mark-03", name: "", industry: [], year: "", ratio: 3 / 4 },
-  { slug: "hyydesi-phan", name: "Hyydesi Phan", industry: ["Personal Branding"], year: "", ratio: 5 / 4 },
-  { slug: "mark-04", name: "", industry: [], year: "", ratio: 4 / 5 },
+  { slug: "mark-02", name: "Esportify", industry: ["Game"], year: "2025", ratio: 2 / 3 },
+  { slug: "echo-verse", name: "Echo Verse", industry: ["Entertainment"], year: "2024", ratio: 4 / 3 },
+  { slug: "zpyns", name: "Zpyns", industry: ["Technology"], year: "2024", ratio: 1 },
+  { slug: "bewanderic", name: "Bewanderic", industry: ["Travel & Events"], year: "2024", ratio: 4 / 3 },
+  { slug: "citiro", name: "Citiro", industry: ["Travel & Events"], year: "2025", ratio: 1 },
+  { slug: "solfeggio", name: "Solfeggio", industry: ["Fashion"], year: "2023", ratio: 1 },
+  { slug: "newboss", name: "NewBoss", industry: ["Game"], year: "2025", ratio: 4 / 5 },
+  { slug: "mark-03", name: "Aurum", industry: ["Finance"], year: "2025", ratio: 3 / 4 },
+  { slug: "hyydesi-phan", name: "Hyydesi Phan", industry: ["Personal Branding"], year: "2026", ratio: 5 / 4 },
+  { slug: "mark-04", name: "G-Club", industry: ["Game"], year: "2025", ratio: 4 / 5 },
   { slug: "kandle", name: "Kandle", industry: ["Finance"], year: "2025", ratio: 4 / 3 },
-  { slug: "uni-fun", name: "Uni.Fun", industry: [], year: "", ratio: 1 },
-  { slug: "mark-05", name: "", industry: [], year: "", ratio: 2 / 3 },
-  { slug: "atheris", name: "Atheris", industry: [], year: "", ratio: 5 / 4 },
-  { slug: "zooro", name: "Zooro", industry: [], year: "", ratio: 4 / 3 },
-  { slug: "shard-ai", name: "Shard AI", industry: [], year: "", ratio: 1 },
-  { slug: "kredo", name: "Kredo", industry: [], year: "", ratio: 4 / 3 },
-  { slug: "mark-06", name: "", industry: [], year: "", ratio: 3 / 4 },
-  { slug: "mark-07", name: "", industry: [], year: "", ratio: 4 / 5 },
-  { slug: "hubtensor", name: "Hubtensor", industry: [], year: "", ratio: 4 / 5 },
-  { slug: "oakx", name: "OAKX", industry: [], year: "", ratio: 5 / 4 },
-  { slug: "mark-08", name: "", industry: [], year: "", ratio: 2 / 3 },
+  { slug: "uni-fun", name: "Uni.Fun", industry: ["Finance"], year: "2024", ratio: 1 },
+  { slug: "mark-05", name: "", industry: ["Finance"], year: "2025", ratio: 2 / 3 },
+  { slug: "atheris", name: "Atheris", industry: ["Technology"], year: "2025", ratio: 5 / 4 },
+  { slug: "zooro", name: "Zooro", industry: ["Finance"], year: "2023", ratio: 4 / 3 },
+  { slug: "shard-ai", name: "Shard AI", industry: ["Technology"], year: "2024", ratio: 1 },
+  { slug: "kredo", name: "Kredo", industry: ["Finance"], year: "2025", ratio: 4 / 3 },
+  { slug: "mark-06", name: "", industry: ["Finance"], year: "2025", ratio: 3 / 4 },
+  { slug: "mark-07", name: "NewBoss", industry: ["Game"], year: "2025", ratio: 4 / 5 },
+  { slug: "hubtensor", name: "Hubtensor", industry: ["Technology"], year: "2024", ratio: 4 / 5 },
+  { slug: "oakx", name: "OAKX", industry: ["Finance"], year: "2025", ratio: 5 / 4 },
+  { slug: "mark-08", name: "", industry: ["Finance"], year: "2025", ratio: 2 / 3 },
 ];
