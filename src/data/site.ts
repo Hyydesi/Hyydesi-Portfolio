@@ -284,7 +284,7 @@ export const aboutMarks: Mark[] = [
   { text: "Claude Code", tool: "claude-code" },
   // The disciplines, each led by its picture (Figma 289:30280).
   { text: "Visual Identity", icon: "/assets/services/icons/eye.webp" },
-  { text: "Social Media Design", icon: "/assets/services/icons/social.webp" },
+  { text: "Social Media Design", icon: "/assets/services/icons/social-like.webp" },
   { text: "Web Design", icon: "/assets/services/icons/web.webp" },
   { text: "Motion Design", icon: "/assets/services/icons/ae.webp" },
   { text: "Basic 3D", icon: "/assets/services/icons/3d.webp" },
