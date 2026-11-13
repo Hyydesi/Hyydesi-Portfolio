@@ -224,11 +224,14 @@ export function FilterGroup<T extends string>({
   options,
   value,
   onChange,
+  disabled = [],
 }: {
   label: string;
   options: readonly T[];
   value: T;
   onChange: (next: T) => void;
+  /** Options listed but not yet to be chosen: greyed, and pressing does nothing. */
+  disabled?: readonly T[];
 }) {
   return (
     <>
@@ -237,23 +240,28 @@ export function FilterGroup<T extends string>({
         options={options}
         value={value}
         onChange={onChange}
+        disabled={disabled}
       />
       <div className="flex flex-col gap-4 max-md:hidden">
         <p className="font-text leading-none text-faint">{label}</p>
         <div className="flex flex-row flex-wrap gap-4 lg:flex-col">
           {options.map((option) => {
             const on = option === value;
+            const off = disabled.includes(option);
             return (
               <button
                 key={option}
                 type="button"
                 aria-pressed={on}
+                disabled={off}
                 onClick={() => onChange(option)}
                 className={[
                   "text-left uppercase transition-colors",
                   on
                     ? "font-display leading-[18px] text-navy"
-                    : "font-text leading-none text-strong hover:text-navy",
+                    : off
+                      ? "cursor-default font-text leading-none text-faint"
+                      : "font-text leading-none text-strong hover:text-navy",
                 ].join(" ")}
               >
                 {option}
@@ -280,11 +288,13 @@ function FilterDropdown<T extends string>({
   options,
   value,
   onChange,
+  disabled,
 }: {
   label: string;
   options: readonly T[];
   value: T;
   onChange: (next: T) => void;
+  disabled: readonly T[];
 }) {
   // "in" mounts the sheet below the screen, "open" slides it up, "out" back down.
   const [phase, setPhase] = useState<"closed" | "in" | "open" | "out">(
@@ -367,6 +377,7 @@ function FilterDropdown<T extends string>({
                 <ul className="flex flex-col">
                   {options.map((option) => {
                     const on = option === value;
+                    const off = disabled.includes(option);
                     return (
                       <li
                         key={option}
@@ -375,6 +386,7 @@ function FilterDropdown<T extends string>({
                         <button
                           type="button"
                           aria-pressed={on}
+                          disabled={off}
                           onClick={() => {
                             onChange(option);
                             close();
@@ -382,7 +394,9 @@ function FilterDropdown<T extends string>({
                           className={`flex h-14 w-full items-center justify-between text-left text-[16px] uppercase ${
                             on
                               ? "font-display text-navy"
-                              : "font-text text-strong"
+                              : off
+                                ? "font-text text-faint"
+                                : "font-text text-strong"
                           }`}
                         >
                           {option}

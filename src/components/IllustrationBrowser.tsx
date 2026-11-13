@@ -25,7 +25,15 @@ export function IllustrationBrowser() {
       count={visible.length}
       intro={settled}
       rail={
-        <FilterGroup label="year" options={illustrationYears} value={year} onChange={setYear} />
+        // The years are listed but held off until the pieces have theirs:
+        // as things stand each would show nothing.
+        <FilterGroup
+          label="year"
+          options={illustrationYears}
+          value={year}
+          onChange={setYear}
+          disabled={illustrationYears.filter((option) => option !== "all")}
+        />
       }
     >
       <MasonryGrid
