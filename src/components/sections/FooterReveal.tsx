@@ -36,8 +36,13 @@ const OPEN_VH = 0.71;
 const PILL_W_CQW = 8.333;
 const PILL_H_CQW = 12.5;
 
-/** The frame is 1057 tall on the 1440 stage — taller than most windows. */
-const FRAME_CQW = 73.403;
+/**
+ * The frame is 1057 tall on the 1440 stage in Figma — taller than most
+ * windows — and here 117 more, for "Book a call" under the heading and a
+ * little air between the contacts and the lettering, which is held to the
+ * bottom and would otherwise run over Telegram.
+ */
+const FRAME_CQW = 81.528;
 /** Where the heading block starts in it: 155 down. */
 const TITLE_TOP_CQW = 10.764;
 
