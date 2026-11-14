@@ -201,7 +201,7 @@ function AboutPanel() {
  */
 function Profile() {
   const { name, handle, facts } = aboutProfile;
-  const LINE = "font-mono text-[16px] leading-[1.32] font-medium tracking-[-0.04em] whitespace-nowrap lg:text-[1.111cqw]";
+  const LINE = "font-mono text-[14px] leading-[1.32] font-medium tracking-[-0.04em] whitespace-nowrap lg:text-[0.972cqw]";
   return (
     <div className="flex flex-col gap-10 max-lg:order-3 lg:absolute lg:top-[10.417cqw] lg:left-[1.667cqw] lg:z-10 lg:w-[19.167cqw] lg:gap-[2.778cqw]">
       <div className="flex flex-col gap-[21px] lg:gap-[1.458cqw]">
@@ -249,16 +249,16 @@ function Profile() {
               return (
                 <li
                   key={fact.label}
-                  className="flex items-center gap-3 lg:gap-[0.833cqw]"
+                  className="flex items-center gap-2.5 lg:gap-[0.694cqw]"
                   style={{ "--mask-at": `${i * FACT_STEP}ms` } as CSSProperties}
                 >
                   {/* Each icon comes up as its line starts typing. */}
                   <Image
                     src={fact.icon}
                     alt=""
-                    width={24}
-                    height={24}
-                    className="enter-fade size-6 shrink-0 lg:size-[1.667cqw]"
+                    width={20}
+                    height={20}
+                    className="enter-fade size-5 shrink-0 lg:size-[1.389cqw]"
                   />
                   {fact.href ? (
                     <a
