@@ -44,12 +44,20 @@ const COVER_MS = STRIP_MS + (STRIPS - 1) * STRIP_STAGGER;
 
 /** The least the new page gets to paint under the sheet before it lifts. */
 const SETTLE_MS = 150;
+/**
+ * A beat the sheet holds once the name is up, so the face gets to pull a few
+ * of its faces before it goes.
+ */
+const HOLD_MS = 700;
 /** How long the sheet takes to slide away. */
 const REVEAL_MS = 750;
 /** If the route never lands, lift the sheet anyway rather than strand the reader. */
 const GIVE_UP_MS = 6000;
 
 type Phase = "idle" | "covering" | "covered" | "revealing";
+
+/** The face that comes up with the name (an animated WebP of Figma's GIF). */
+const FACE = "/assets/loading-face.webp";
 
 /** What the sheet calls a page: the nav's own label for it, or its last path segment. */
 function pageName(pathname: string) {
@@ -73,6 +81,21 @@ export function PageTransition() {
   const nameDoneAt = useRef(0);
 
   phaseRef.current = phase;
+
+  // The face is fetched once the page is idle, so it is ready for the first
+  // hand-over instead of popping in late on it.
+  useEffect(() => {
+    const load = () => {
+      const img = new Image();
+      img.src = FACE;
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(load, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(load, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
 
   // Take over plain clicks on links to another page of the site. Listening in
   // the capture phase gets there before Next's own link handler, which stands
@@ -161,7 +184,7 @@ export function PageTransition() {
     if (phase !== "covered") return;
     const arrived = target.current?.pathname === pathname;
     const wait = arrived
-      ? Math.max(SETTLE_MS, nameDoneAt.current - performance.now())
+      ? Math.max(SETTLE_MS, nameDoneAt.current + HOLD_MS - performance.now())
       : GIVE_UP_MS;
     const id = window.setTimeout(() => setPhase("revealing"), wait);
     return () => window.clearTimeout(id);
@@ -205,6 +228,22 @@ export function PageTransition() {
         <p className="absolute top-[74.267%] left-[4.375cqw] font-display text-[max(56px,8.333cqw)] leading-none whitespace-nowrap text-white">
           <BlockReveal text={name} play={phase !== "covering"} barClassName="bg-white" />
         </p>
+
+        {/* The chibi face (635:36102), pulling faces on a loop, bottom right:
+            260 wide, 56 in from the right edge, dropped so the face itself
+            (under the beanie) sits on the name's line and the chin hangs a
+            little below it. It pops up as the name starts arriving. Below
+            `lg` the name can run under it, so it stands just above the name
+            instead. */}
+        <img
+          src={FACE}
+          alt=""
+          width={430}
+          height={406}
+          className={`absolute top-[calc(74.267%-118px)] right-4 w-[112px] origin-bottom lg:top-[calc(74.267%-5.578cqw)] lg:right-[3.889cqw] lg:w-[18.056cqw] ${
+            phase === "covering" ? "opacity-0" : "page-face"
+          }`}
+        />
       </div>
     </div>
   );

@@ -713,6 +713,18 @@ html[data-intro-seen] [data-loading-screen] {
   }
 }
 
+/* The face on the sheet pops up from below with a little overshoot. */
+@keyframes page-face-in {
+  from {
+    opacity: 0;
+    translate: 0 30%;
+    scale: 0.6;
+  }
+}
+.page-face {
+  animation: page-face-in 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
 /* RollingText: a letter and the twin parked above it slide down one line and
    its slack together, so the twin lands exactly where the letter was. */
 @keyframes letter-roll {
