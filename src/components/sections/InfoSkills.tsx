@@ -38,7 +38,7 @@ export function InfoSkills() {
   const play = shown && settled;
 
   return (
-    <div className="flex flex-col gap-10 max-lg:order-5 lg:absolute lg:top-[7.292cqw] lg:left-[32.431%] lg:w-[63.75%] lg:gap-[4.167cqw]">
+    <div className="flex flex-col gap-10 max-lg:order-5 lg:absolute lg:top-[7.292cqw] lg:left-[24.236%] lg:w-[73.125%] lg:gap-[4.167cqw]">
       <p
         data-typing={play ? "" : undefined}
         style={{ "--enter": `${INTRO_AT}ms` } as CSSProperties}

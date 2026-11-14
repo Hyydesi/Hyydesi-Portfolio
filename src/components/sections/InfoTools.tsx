@@ -63,7 +63,7 @@ export function InfoTools() {
     <div
       ref={boxRef}
       data-section-scroll=""
-      className="no-scrollbar max-lg:order-5 lg:absolute lg:top-[5.139cqw] lg:bottom-0 lg:left-[32.917%] lg:w-[63.75%] lg:overflow-y-auto lg:overscroll-contain"
+      className="no-scrollbar max-lg:order-5 lg:absolute lg:top-[5.139cqw] lg:bottom-0 lg:left-[24.236%] lg:w-[73.125%] lg:overflow-y-auto lg:overscroll-contain"
     >
       <div className="flex flex-col gap-10 lg:gap-[4.167cqw] lg:pt-[1.458cqw] lg:pb-[8.333cqw]">
         <p

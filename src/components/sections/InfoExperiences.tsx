@@ -65,8 +65,8 @@ type Before = {
   picture: { index: number; rect: DOMRect; card: DOMRect } | null;
 };
 
-/** Where the box sits on /info: from y 74 to the foot, right of the index. */
-const INFO_BOX = "max-lg:order-5 lg:absolute lg:top-[5.139cqw] lg:bottom-0 lg:left-[31.319%] lg:w-[65.903%]";
+/** Where the box sits on /info: from y 74 to the foot, under the index and as wide as it. */
+const INFO_BOX = "max-lg:order-5 lg:absolute lg:top-[5.139cqw] lg:bottom-0 lg:left-[24.236%] lg:w-[73.125%]";
 
 export function InfoExperiences({
   progress,
