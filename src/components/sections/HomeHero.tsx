@@ -298,11 +298,13 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
         {/* Figma 543:36642: 231 × 176 with 9 corners, 16 past the name's
             right end and standing on its foot. At rest that is just off the
             right edge of the window. In it now, with no box of its own, the
-            face cut out of its GIF, a little wider than the box and centred
-            on it: the head's middle sits at 50.86% × 47.9% of the frame. */}
+            chibi in the beanie pulling faces (the same loop as the page
+            hand-over), its head as wide as the sparkle-eyed face it replaced
+            and centred on the box: the head's middle sits at 49.77% × 49.38%
+            of the frame. */}
         <div className="absolute bottom-0 left-[101.413%] hidden h-[97.694%] w-[19.903%] lg:block">
-          <div className="absolute top-1/2 left-1/2 aspect-[406/431] w-[107%] -translate-x-[50.86%] -translate-y-[47.9%]">
-            <Image src="/home/hero-face.webp" alt="" fill unoptimized className="object-contain" />
+          <div className="absolute top-1/2 left-1/2 aspect-[430/406] w-[104.6%] -translate-x-[49.77%] -translate-y-[49.38%]">
+            <Image src="/assets/loading-face.webp" alt="" fill unoptimized className="object-contain" />
           </div>
         </div>
       </div>
