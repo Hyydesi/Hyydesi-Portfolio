@@ -505,20 +505,23 @@ export function InfoSections({
           })}
       </div>
 
-      {/* The section's name and the person's across the foot, white laid over
-          the page, up to the strip. */}
+      {/* The section's name at the foot of the left column's white panel
+          (Figma 625:35926), in the page's own grey, 12 in from the panel's
+          edge — shrunk to the panel's width where it is longer than that
+          ("2022-2026"). */}
+      <FootWord
+        key={word}
+        word={word}
+        delay={footAt}
+        duration={headingMs}
+      />
+
+      {/* And the person's name at the right of the foot, white laid over the
+          page, up to the strip. */}
       <p
         aria-hidden
-        className={`${DISPLAY} hidden leading-normal text-white mix-blend-overlay lg:absolute lg:bottom-0 lg:left-0 lg:flex lg:w-[98.472%] lg:justify-between lg:px-[1.111cqw] lg:py-[0.556cqw]`}
+        className={`${DISPLAY} hidden leading-normal text-white mix-blend-overlay lg:absolute lg:bottom-0 lg:left-0 lg:flex lg:w-[98.472%] lg:justify-end lg:px-[1.111cqw] lg:py-[0.556cqw]`}
       >
-        <RevealText
-          key={word}
-          as="span"
-          text={word}
-          delay={footAt}
-          bar="bg-white"
-          duration={headingMs}
-        />
         {right ? (
           <RevealText
             key={right}
@@ -531,6 +534,54 @@ export function InfoSections({
         ) : null}
       </p>
     </>
+  );
+}
+
+/**
+ * The section's word at the foot of the left panel: 80 in the display face,
+ * its foot 13 off the page's, scaled down from its bottom-left corner when it
+ * runs wider than the panel's 276 inside, so it never spills out over the
+ * page, where its grey would vanish into the ground.
+ */
+function FootWord({
+  word,
+  delay,
+  duration,
+}: {
+  word: string;
+  delay: number;
+  duration: number;
+}) {
+  const boxRef = useRef<HTMLParagraphElement>(null);
+  const [fit, setFit] = useState(1);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const text = box?.firstElementChild as HTMLElement | null;
+    if (!box || !text) return;
+    const measure = () =>
+      setFit(Math.min(1, box.clientWidth / Math.max(1, text.offsetWidth)));
+    measure();
+    // The panel's width, and the word's own once its face has loaded.
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    observer.observe(text);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <p
+      ref={boxRef}
+      aria-hidden
+      className={`${DISPLAY} hidden leading-normal whitespace-nowrap text-canvas lg:absolute lg:bottom-[0.903cqw] lg:left-[1.667cqw] lg:block lg:w-[19.167cqw]`}
+    >
+      <span
+        className="inline-block origin-bottom-left"
+        style={fit < 1 ? { transform: `scale(${fit})` } : undefined}
+      >
+        <RevealText as="span" text={word} delay={delay} bar="bg-canvas" duration={duration} />
+      </span>
+    </p>
   );
 }
 

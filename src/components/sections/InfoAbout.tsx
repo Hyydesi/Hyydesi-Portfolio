@@ -69,9 +69,14 @@ export function InfoAbout() {
       aria-labelledby="info-name"
       className="relative flex flex-col gap-10 px-3 pt-4 pb-16 lg:block lg:h-screen lg:overflow-hidden lg:p-0 lg:[container-type:inline-size]"
     >
+      {/* The left column's panel (Figma 625:35925): white, 300 wide at 12,16,
+          and 16 short of the foot, with the name, the profile and the
+          section's word at its foot (InfoSections) set 12 in from its edge. */}
+      <div aria-hidden className="hidden bg-white lg:absolute lg:top-[1.111cqw] lg:bottom-[1.111cqw] lg:left-[0.833cqw] lg:block lg:w-[20.833cqw]" />
+
       <h1
         id="info-name"
-        className={`${NAME} leading-[0.8] text-strong max-lg:order-1 lg:absolute lg:top-[1.042cqw] lg:left-[0.833%] lg:w-[14.167cqw] lg:leading-[2.986cqw]`}
+        className={`${NAME} leading-[0.8] text-strong max-lg:order-1 lg:absolute lg:top-[2.222cqw] lg:left-[1.667cqw] lg:w-[19.167cqw] lg:leading-[2.986cqw]`}
       >
         <Link href="/" className="transition-colors duration-300 hover:text-navy">
           <RevealText as="span" className="block" text={site.name} duration={HEADING_MS} />
@@ -86,7 +91,7 @@ export function InfoAbout() {
           heading rather than in it, and it fades up once the name is in. */}
       <TypeOnEnter
         at={HEADING_MS}
-        className="enter-fade pointer-events-none absolute top-[3.618cqw] left-[9.903cqw] hidden aspect-[406/431] w-[3.396cqw] lg:block"
+        className="enter-fade pointer-events-none absolute top-[4.798cqw] left-[10.736cqw] hidden aspect-[406/431] w-[3.396cqw] lg:block"
       >
         <Image src="/home/hero-face.webp" alt="" fill unoptimized className="object-contain" />
       </TypeOnEnter>
@@ -189,8 +194,8 @@ function AboutPanel() {
 }
 
 /**
- * The profile down the left (Figma 610:35480), 197 wide at 12,141: the photo
- * in a circle, the name with its badge over the handle, a line each for the
+ * The profile down the left (Figma 610:35480), 276 wide at 24,150 in the
+ * white panel: the picture, the name with its badge over the handle, a line each for the
  * role, the place and X, and the resume. It sits outside the sections, so it
  * stays where it is while they slide by.
  */
@@ -198,7 +203,7 @@ function Profile() {
   const { name, handle, facts } = aboutProfile;
   const LINE = "font-mono text-[16px] leading-[1.32] font-medium tracking-[-0.04em] whitespace-nowrap lg:text-[1.111cqw]";
   return (
-    <div className="flex flex-col gap-10 max-lg:order-3 lg:absolute lg:top-[9.792cqw] lg:left-[0.833cqw] lg:z-10 lg:w-[13.672cqw] lg:gap-[2.778cqw]">
+    <div className="flex flex-col gap-10 max-lg:order-3 lg:absolute lg:top-[10.417cqw] lg:left-[1.667cqw] lg:z-10 lg:w-[19.167cqw] lg:gap-[2.778cqw]">
       <div className="flex flex-col gap-[21px] lg:gap-[1.458cqw]">
         {/* The picture (Figma 599:27369): 163 square, a cut-out on the page
             with no frame, so it can twitch from side to side (`birthday-wobble`). */}
