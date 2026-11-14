@@ -123,8 +123,14 @@ function buildGrid(vw: number, vh: number): Grid {
   // window's width.
   const cellW = vw >= 1024 ? Math.max(300, vw * 0.32) : Math.max(220, vw * 0.62);
   const cellH = cellW * 0.88;
-  const cols = Math.ceil(vw / ZOOM_MIN / cellW) + 2;
-  const rows = Math.ceil(vh / ZOOM_MIN / cellH) + 2;
+  let cols = Math.ceil(vw / ZOOM_MIN / cellW) + 2;
+  let rows = Math.ceil(vh / ZOOM_MIN / cellH) + 2;
+  // And enough that every picture has a cell before the pattern repeats,
+  // growing whichever way keeps it closer to square.
+  while (rows * cols < playgroundItems.length) {
+    if (cols * cellW <= rows * cellH) cols++;
+    else rows++;
+  }
   const picks = assign(rows, cols, playgroundItems.length);
 
   const tiles: Tile[] = [];
@@ -651,23 +657,29 @@ export function PlaygroundUniverse() {
               type="button"
               aria-label={tile.item.title}
               onClick={() => open(i)}
-              className="group absolute top-0 left-0 block cursor-[inherit] overflow-hidden will-change-transform [backface-visibility:hidden] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+              className="group absolute top-0 left-0 block cursor-[inherit] will-change-transform [backface-visibility:hidden] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               style={{
                 width: tile.w,
                 height: tile.h,
-                background: tile.item.background,
                 visibility: view?.index === i ? "hidden" : undefined,
               }}
             >
-              <Image
-                src={tile.item.src}
-                alt=""
-                fill
-                draggable={false}
-                sizes={`${Math.ceil(Math.max(tile.w, tile.h) * 1.1)}px`}
-                quality={90}
-                className="pointer-events-none object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-              />
+              {/* The whole picture, never cropped: on hover the tile grows
+                  rather than the picture zooming inside it. */}
+              <span
+                className="absolute inset-0 block transition-transform duration-500 ease-out group-hover:scale-105"
+                style={{ background: tile.item.background }}
+              >
+                <Image
+                  src={tile.item.src}
+                  alt=""
+                  fill
+                  draggable={false}
+                  sizes={`${Math.ceil(Math.max(tile.w, tile.h) * 1.1)}px`}
+                  quality={90}
+                  className="pointer-events-none object-contain"
+                />
+              </span>
             </button>
           ))}
         </div>
@@ -708,14 +720,14 @@ export function PlaygroundUniverse() {
             {/* The tile's own picture flies, since it is already loaded; the
                 full-size one fades in over it once it is. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={view.src} alt="" className="absolute inset-0 size-full object-cover" />
+            <img src={view.src} alt="" className="absolute inset-0 size-full object-contain" />
             <Image
               src={view.item.src}
               alt={view.item.title}
               fill
               sizes="(min-width: 64rem) 50vw, 86vw"
               quality={90}
-              className="object-cover opacity-0 transition-opacity duration-300"
+              className="object-contain opacity-0 transition-opacity duration-300"
               onLoad={(e) => e.currentTarget.classList.remove("opacity-0")}
             />
           </div>

@@ -1,11 +1,9 @@
-import { illustrations } from "./illustrations";
-import { logos } from "./logos";
-
 /**
  * /universe — the pieces scattered across the field, after the Universe page
- * on pensatori-irrazionali.com. Every picture the site already carries, set
- * side by side whatever it was made for: the illustrations, the named marks,
- * and the project pictures.
+ * on pensatori-irrazionali.com. Only the product mockups from the case studies
+ * — the apps and sites shown on phones, laptops and screens, or set out as
+ * presentation shots — side by side. The process (research, flows, sketches),
+ * the brand work and the photos stay in the case studies.
  *
  * `width` and `height` are the file's own pixels; only their ratio is used,
  * to shape the tile. `title` is what the open view spells out underneath it.
@@ -19,52 +17,82 @@ export type PlaygroundItem = {
   background?: string;
 };
 
-const illustrationItems: PlaygroundItem[] = illustrations.map((piece, i) => ({
-  src: `/assets/illustrations/${piece.slug}.webp`,
-  title: piece.name ? `${piece.name}, illustration` : `Illustration no. ${String(i + 1).padStart(2, "0")}`,
-  width: 754,
-  height: 752,
-}));
+/** [file under /assets/works, what it shows, width, height, ground for a cut-out] */
+type Piece = [file: string, label: string, width: number, height: number, background?: string];
 
-const logoItems: PlaygroundItem[] = logos
-  .filter((logo) => logo.name)
-  .map((logo) => ({
-    src: `/assets/logos/${logo.slug}.webp`,
-    title: `${logo.name} logo`,
-    width: 754,
-    height: 752,
-  }));
+const CANVAS = "#f0f0f0";
+const WHITE = "#ffffff";
 
-const projects = [
-  { slug: "echo", name: "Echo Verse" },
-  { slug: "surfcash", name: "SurfCash" },
-  { slug: "newpay", name: "NewPay" },
-  { slug: "qash", name: "Qash" },
-  { slug: "klever", name: "Klever" },
+const projects: { name: string; pieces: Piece[] }[] = [
+  {
+    name: "Echo Verse",
+    pieces: [
+      ["echo/screens-audio.webp", "audio screens", 2784, 1304],
+      ["echo/sign-in.webp", "sign in", 1376, 1080],
+      ["echo/posts.webp", "posts", 2784, 1304],
+    ],
+  },
+  {
+    name: "SurfCash",
+    pieces: [["detail/surfcash-bg.jpg", "cover", 2880, 1500]],
+  },
+  {
+    name: "Qash",
+    pieces: [
+      ["detail/qash-bg.jpg", "cover", 2732, 2049],
+      ["qash/def-1.webp", "definition", 1364, 1352],
+      ["qash/def-2.webp", "definition", 1370, 1354],
+      ["qash/def-3.webp", "definition", 1368, 1336],
+      ["qash/ui-hero.webp", "app", 2880, 1620],
+      ["qash/ui-overview.webp", "overview", 1400, 1076],
+      ["qash/ui-contact-book.webp", "contact book", 1400, 1076],
+      ["qash/ui-credit-card.webp", "credit card", 1400, 1076],
+      ["qash/ui-plans.webp", "plans", 1400, 1076],
+      ["qash/ui-notifications.webp", "notifications", 1400, 1076],
+      ["qash/ui-plan-review.webp", "plan review", 1400, 1076],
+      ["qash/ui-wallet.webp", "wallet", 1400, 1076],
+      ["qash/ui-team.webp", "team", 1400, 1076],
+      ["qash/ui-accounts.webp", "accounts", 1400, 1076],
+      ["qash/ui-verify.webp", "verify", 928, 1076],
+      ["qash/ui-payment-link.webp", "payment link", 928, 1076],
+      ["qash/ui-invoice.webp", "invoice", 928, 1076],
+      ["qash/ui-toasts.webp", "toasts", 928, 1204],
+    ],
+  },
+  {
+    name: "Klever",
+    pieces: [
+      ["detail/klever-macbook.jpg", "cover", 2200, 1788],
+      ["klever/token-utilities.jpg", "token utilities", 1448, 1086],
+    ],
+  },
+  {
+    name: "NewPay",
+    pieces: [["detail/newpay-iphone.jpg", "cover", 2200, 2502]],
+  },
 ];
 
-const heroItems: PlaygroundItem[] = projects.map((project) => ({
-  src: `/assets/works/hero-${project.slug}.webp`,
-  title: `${project.name}, product design`,
-  width: 1500,
-  height: 1010,
-}));
+const piles: PlaygroundItem[][] = projects.map(({ name, pieces }) =>
+  pieces.map(([file, label, width, height, background]) => ({
+    src: `/assets/works/${file}`,
+    title: `${name}, ${label}`,
+    width,
+    height,
+    background,
+  })),
+);
 
 /**
- * Dealt out from the piles in turn, so the squares and the wide pictures are
- * mixed evenly across the field instead of lying in runs.
+ * Dealt out so each project's pictures are spread evenly through the field,
+ * however many it has: each picture goes at its own share of the way through
+ * its pile, so Qash's forty-odd don't all end up at the back behind the
+ * shorter piles.
  */
 function deal(...piles: PlaygroundItem[][]) {
-  const out: PlaygroundItem[] = [];
-  const longest = Math.max(...piles.map((pile) => pile.length));
-  for (let i = 0; i < longest; i++) {
-    for (const pile of piles) if (pile[i]) out.push(pile[i]);
-  }
-  return out;
+  return piles
+    .flatMap((pile, p) => pile.map((item, i) => ({ item, at: (i + 0.5) / pile.length, p })))
+    .sort((a, b) => a.at - b.at || a.p - b.p)
+    .map(({ item }) => item);
 }
 
-export const playgroundItems: PlaygroundItem[] = deal(
-  illustrationItems,
-  heroItems,
-  logoItems,
-);
+export const playgroundItems: PlaygroundItem[] = deal(...piles);
