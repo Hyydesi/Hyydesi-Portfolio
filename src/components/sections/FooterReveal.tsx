@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { FooterLettering } from "@/components/FooterLettering";
-import { footer } from "@/data/site";
+import { footer, site } from "@/data/site";
 
 /**
  * Home-Footer (Figma 198:19599 → 150:10530), opened the way the contact
@@ -201,6 +201,12 @@ export function FooterReveal() {
                   })}
                 </h2>
 
+                {/* Comes up as the heading's last words land. */}
+                <BookCall
+                  className="h-[3.333cqw] gap-[0.556cqw] px-[1.667cqw] text-[1.25cqw]"
+                  style={{ opacity: clamp01(titleIn * 1.5 - 0.5) }}
+                />
+
                 <div className="flex w-[25.417cqw] flex-col gap-[2.222cqw]">
                   {footer.contacts.map((contact) => (
                     <Contact
@@ -234,6 +240,7 @@ export function FooterReveal() {
         <h2 className="text-center font-display text-[clamp(28px,10vw,40px)] leading-[0.95]">
           {footer.heading}
         </h2>
+        <BookCall className="mx-auto mt-8 h-11 gap-2 px-5 text-[16px]" />
         <div className="mt-10 flex flex-col gap-8">
           {footer.contacts.map((contact) => (
             <Contact
@@ -252,6 +259,37 @@ export function FooterReveal() {
         <BottomBar className="mt-12 flex-col gap-6 text-[14px]" />
       </div>
     </section>
+  );
+}
+
+/**
+ * "Book a call" under the heading: the nav's "Get in touch" pill — sand,
+ * lit from the top — opening Hyydesi's calendar in a new tab, an arrow after
+ * the words that nudges along on hover.
+ */
+function BookCall({ className, style }: { className: string; style?: CSSProperties }) {
+  return (
+    <a
+      href={site.booking}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={style}
+      className={`group flex w-fit items-center rounded-full border-t border-[#ffebd8] bg-gradient-to-b from-[#f5d6b9] to-[#d3b394] to-[72.392%] font-sans leading-none font-semibold whitespace-nowrap text-[#1c1c1c] [filter:drop-shadow(0_4px_5.7px_rgb(0_0_0/0.12))] transition-transform duration-200 hover:-translate-y-0.5 ${className}`}
+    >
+      Book a call
+      <svg
+        aria-hidden
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="size-[1.1em] transition-transform duration-300 group-hover:translate-x-0.5"
+      >
+        <path d="M4 10h12M11 5l5 5-5 5" />
+      </svg>
+    </a>
   );
 }
 
