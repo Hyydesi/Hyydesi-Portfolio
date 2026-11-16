@@ -20,11 +20,11 @@ import { playUiSound } from "./UiSounds";
  * drawn and for anyone who has asked for less movement; the canvas reaches
  * PAD past the box so the frame and specks have room.
  *
- * It comes on like a sign switching on, after React Bits Pro's Signal Type,
- * without the neon's glow: until `igniteAt` (ms from mounting) each letter is
- * only its unlit tube, a faint outline; then, in a shuffled order a beat
- * apart, each one sputters — a few false starts — before it holds, filled.
- * It plays once.
+ * It rolls in, as the "Media" heading on matvoyce.tv does: until `igniteAt`
+ * (ms from mounting) every letter waits out of sight under its line; then,
+ * left to right a beat apart, each one turns up like a slot machine's reel —
+ * the letter rises into place and runs past three times before it stops
+ * (see ROLL_MS). It plays once.
  */
 
 const PAD = 40;
@@ -35,11 +35,18 @@ const BOUNCE = 0.4;
 const KICK_DECAY = 0.62;
 const LABEL_FONT = "13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
-/** Signal Type's power-on: how faint the unlit tube shows, and the timing, in ms. */
-const UNLIT = 0.28;
-const STAGGER_MS = 45;
-const FLICKERS = 3;
-const SEED = 7;
+/**
+ * The roll in, after the "Media" heading on matvoyce.tv: each letter a reel
+ * of ROLL_COPIES copies of itself, stacked a line apart under it (ROLL_GAP of
+ * its height between them), turned up through its line over ROLL_MS — GSAP's
+ * power3.inOut — so the letter comes up from under it and runs past three
+ * times before the last copy stops on the line; each a beat after the one
+ * before it, left to right.
+ */
+const ROLL_MS = 1800;
+const ROLL_STAGGER_MS = 100;
+const ROLL_COPIES = 4;
+const ROLL_GAP = 0.04;
 
 type Art = { image: HTMLCanvasElement; left: number; top: number };
 type Glyph = {
@@ -124,38 +131,29 @@ export function WordmarkTech({
     const frame = { x1: 0, y1: 0, x2: 0, y2: 0, alpha: 0, index: -1 };
 
     /**
-     * Each letter's power-on, as the times it switches, from when the sign
-     * is lit: on, off, on, off… on. Empty until then, which reads as unlit.
+     * The roll in: when the first letter set off, from when it is called;
+     * `null` until then, which keeps every letter out of sight below its line.
      */
-    let switches: number[][] = wordmarkLetters.map(() => []);
+    let rolledFrom: number | null = null;
     let litUntil = 0;
     const ignite = (at: number) => {
-      const order = wordmarkLetters.map((_, i) => i).sort((a, b) => noise(SEED, a) - noise(SEED, b));
-      switches = wordmarkLetters.map(() => []);
-      order.forEach((index, rank) => {
-        let t = at + 150 + rank * STAGGER_MS;
-        const times: number[] = [];
-        const falseStarts = Math.round(noise(SEED, index, 1) * FLICKERS * 2 * 0.85);
-        for (let k = 0; k < falseStarts; k++) {
-          times.push(t);
-          t += 30 + noise(SEED, index, k, 2) * 70;
-          times.push(t);
-          t += 50 + noise(SEED, index, k, 3) * 130;
-        }
-        times.push(t);
-        switches[index] = times;
-        litUntil = Math.max(litUntil, t + 50);
-      });
+      rolledFrom = at;
+      litUntil = at + (wordmarkLetters.length - 1) * ROLL_STAGGER_MS + ROLL_MS;
       wake();
     };
     igniteRef.current = ignite;
 
-    /** Whether a letter is lit at `now`: 1 or 0. */
-    const power = (i: number, now: number) => {
-      const times = switches[i];
-      let on = false;
-      for (let k = 0; k < times.length && times[k] <= now; k++) on = k % 2 === 0;
-      return on ? 1 : 0;
+    /**
+     * How far a letter's reel has turned at `now`, as the shift of its first
+     * copy in letter heights: 1 (just under the line) before it sets off, -3
+     * (the last copy standing on the line) once it has stopped.
+     */
+    const reel = (i: number, now: number) => {
+      if (rolledFrom === null) return 1;
+      const t = Math.min(1, Math.max(0, (now - rolledFrom - i * ROLL_STAGGER_MS) / ROLL_MS));
+      // GSAP's power3.inOut.
+      const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+      return 1 - ROLL_COPIES * eased;
     };
 
     /**
@@ -486,18 +484,27 @@ export function WordmarkTech({
         }
       }
       glyphs.forEach((glyph, i) => {
-        // Lit, the letter is its fill; unlit, only its tube shows. The
-        // hover's handwritten twin wins over both.
-        const lit = power(i, now);
-        const solid = lit * (1 - glyph.outline);
-        if (solid > 0.001) {
-          ctx.globalAlpha = solid;
-          blit(glyph.fill, glyph.offset.x, glyph.offset.y);
+        // Rolling in, the letter is its reel: copies of itself a line apart,
+        // slid up through the line and cut off at its top and foot. Once it
+        // has stopped, the letter is its fill, and the hover's handwritten
+        // twin wins over that.
+        const shift = reel(i, now);
+        if (shift !== -(ROLL_COPIES - 1)) {
+          const line = height + ROLL_GAP * height;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, PAD * dpr, canvas.width, height * dpr);
+          ctx.clip();
+          for (let k = 0; k < ROLL_COPIES; k++) {
+            const dy = (shift + k) * line;
+            if (Math.abs(dy) < line) blit(glyph.fill, glyph.offset.x, glyph.offset.y + dy);
+          }
+          ctx.restore();
+          return;
         }
-        const tube = UNLIT * (1 - lit) * (1 - glyph.outline);
-        if (tube > 0.001) {
-          ctx.globalAlpha = tube;
-          blit(glyph.line, glyph.offset.x, glyph.offset.y);
+        if (glyph.outline < 0.999) {
+          ctx.globalAlpha = 1 - glyph.outline;
+          blit(glyph.fill, glyph.offset.x, glyph.offset.y);
         }
         if (glyph.outline > 0.001) {
           ctx.globalAlpha = glyph.outline;
