@@ -146,10 +146,54 @@ export type WorkService = { label: string; href: string; ready: boolean };
 
 export const workServices: WorkService[] = [
   { label: "Case study", href: "/work", ready: true },
-  { label: "Product design", href: "/work/product-design", ready: false },
+  { label: "Product design", href: "/work/product-design", ready: true },
   { label: "Logo design", href: "/work/logo-design", ready: true },
   { label: "Motion design", href: "/work/motion-design", ready: true },
   { label: "Illustration", href: "/work/illustration", ready: true },
+];
+
+/**
+ * /work/product-design (Figma 646:45803): a plate per flow, two across. Each
+ * plate's picture is one H.264 clip of the whole plate, its #f8f8f8 ground
+ * painted in, made from the recording by scripts/product-clip.py (which
+ * prints the entry to add here) — so it plays on every browser and phone.
+ * The last plate is still blank.
+ */
+export type ProductFlow = {
+  /** The plate's clip: for wider windows, for phones, and its first frame. */
+  video?: { src: string; small: string; poster: string };
+  /** A blank plate's name, low on the left. */
+  title?: string;
+  /** The flow's name and its tags, slid down over the plate's top on hover. */
+  label?: { name: string; tags: string[] };
+};
+
+const plate = (name: string) => ({
+  src: `/assets/works/product/${name}.mp4`,
+  small: `/assets/works/product/${name}-sm.mp4`,
+  poster: `/assets/works/product/${name}.webp`,
+});
+
+export const productFlows: ProductFlow[] = [
+  // Surfcash's badges (its Motion folder, Badge.mov), at 1.7×; Figma 650:46080.
+  {
+    video: plate("surfcash-badge"),
+    label: { name: "Badge", tags: ["Surfcash", "Mobile app"] },
+  },
+  // Surfcash's USD* Protected deposit (USD* Protected Flow.mov), at 1.7×;
+  // Figma 650:46079.
+  {
+    video: plate("surfcash-usd-protected"),
+    label: { name: "Earning flow", tags: ["Surfcash", "Mobile app"] },
+  },
+  // Surfcash's site (Scene-1.mp4, Figma 650:46071), Jitter's badge painted
+  // out of its corner; Figma 650:46088.
+  {
+    video: plate("surfcash-site"),
+    label: { name: "Surfcash website", tags: ["Surfcash", "Website"] },
+  },
+  // Still blank in Figma (647:46068).
+  {},
 ];
 
 /**

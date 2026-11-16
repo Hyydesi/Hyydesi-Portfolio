@@ -15,10 +15,23 @@ import { type CSSProperties, useEffect, useRef } from "react";
  * connection busy, and the one coming into view sits waiting on its first
  * frame behind them — measured on Home's services over 4G, where the last two
  * cards stood still until the row had gone. Brought back, a clip picks up
- * where it was left. With reduced motion asked for it stays on the poster.
+ * where it was left. With reduced motion asked for, or data being saved, it
+ * stays on the poster.
  */
 /** Below this a phone is assumed, and a clip's `small` cut is enough. */
 const PHONE = "(max-width: 767px)";
+
+/**
+ * Whether the reader has asked their browser to save data, or is on a 2G
+ * line: then a clip stays on its poster, as with reduced motion. (Chrome and
+ * Android report this; elsewhere it is simply never true.)
+ */
+function savingData() {
+  const connection = (navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+  }).connection;
+  return !!connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "");
+}
 
 export function LoopVideo({
   src,
@@ -48,6 +61,7 @@ export function LoopVideo({
     const video = ref.current;
     if (!video) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (savingData()) return;
 
     // Where it was when its file was taken off, to carry on from.
     let resumeAt = 0;
