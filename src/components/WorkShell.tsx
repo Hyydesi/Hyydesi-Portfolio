@@ -20,8 +20,10 @@ import { useDragScroll } from "./useDragScroll";
  * and the rail settles at 173, below the wordmark, where the scroll frame
  * (184:18287) rests it.
  *
- * The whole thing is laid out on the design's 1440 grid: a 246px left column
- * (the rail sits in its first 149px) and the rest for the work. Below `lg`
+ * The whole thing is laid out on a 168px left column — the design's 246,
+ * narrowed so the work runs further across: wide enough still for the rail's
+ * longest entry ("Personal Branding", to 165) with about 20 to spare — and the
+ * rest for the work, from 184 in. Below `lg`
  * that folds — the rail becomes a wrapped row above the work and nothing
  * pins, because the nav is a different shape down there and a bar pinned at
  * 76px would land across the wordmark.
@@ -64,8 +66,8 @@ export function WorkShell({
   return (
     <>
       <section className="border-b border-grey/30 px-4 pb-4">
-        <div className="flex items-center justify-between gap-8 lg:pl-[246px]">
-          <h1 className="max-w-[539px] font-display text-[40px] leading-[44px] text-strong sm:text-[60px] sm:leading-[66px]">
+        <div className="flex items-center justify-between gap-8 lg:pl-[168px]">
+          <h1 className="max-w-[400px] font-display text-[40px] leading-[44px] text-strong sm:text-[48px] sm:leading-[52px]">
             <BlockReveal text="All success stories" play={intro} />
           </h1>
           <p className="font-text text-[48px] leading-[74px] text-navy sm:text-[80px]">
@@ -76,7 +78,7 @@ export function WorkShell({
 
       <div className="flex flex-col px-4 pt-4 lg:flex-row">
         <aside
-          className="mb-10 shrink-0 pt-6 lg:mb-0 lg:sticky lg:w-[246px] lg:self-start"
+          className="mb-10 shrink-0 pt-6 lg:mb-0 lg:sticky lg:w-[168px] lg:self-start"
           style={{ top: RAIL_TOP - RAIL_PAD }}
         >
           <div className="flex flex-row flex-wrap gap-x-12 gap-y-6 text-[14px] uppercase max-md:flex-nowrap max-md:gap-3 lg:flex-col lg:gap-10">
@@ -109,6 +111,8 @@ export function WorkShell({
 function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
   const markerRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
+  // The tab just pressed, filled at once while its page is on its way.
+  const [pressed, setPressed] = useState<string | null>(null);
 
   useEffect(() => {
     const marker = markerRef.current;
@@ -155,7 +159,8 @@ function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
             number={i + 1}
             href={href}
             ready={ready}
-            on={label === service}
+            on={label === (pressed ?? service)}
+            onPress={() => setPressed(label)}
           />
         ))}
       </div>
@@ -163,19 +168,42 @@ function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
   );
 }
 
+/** How long a pressed tab takes to fill, left to right. */
+const SWEEP_MS = 550;
+
+/**
+ * The tab last pressed and when, kept across the move to its page (a module
+ * survives a client-side navigation): the new page's row picks the sweep up
+ * where the old one had got to, so it runs once, unbroken, over the change.
+ */
+let sweep: { label: string; at: number } | null = null;
+
 function ServiceItem({
   label,
   number,
   href,
   ready,
   on,
+  onPress,
 }: {
   label: string;
   number: number;
   href: string;
   ready: boolean;
   on: boolean;
+  onPress: () => void;
 }) {
+  // A tab arriving filled because it was just pressed carries on its sweep,
+  // started that long ago; any other is simply filled or not.
+  const [since] = useState(() => {
+    if (!on || sweep?.label !== label) return null;
+    // Left set for the page coming in, which picks it up the same way; it
+    // simply lapses once the sweep would be over.
+    const elapsed = performance.now() - sweep.at;
+    return elapsed < SWEEP_MS ? elapsed : null;
+  });
+  const [sweeping, setSweeping] = useState(since !== null);
+
   const body = (
     <>
       <span className="w-[34px] max-md:hidden">[{number}]</span>
@@ -183,17 +211,36 @@ function ServiceItem({
     </>
   );
   // As /info's index on a phone: just the names, this one in ink, no numbers
-  // and no block.
+  // and no block. From `md` the tab is white with faint lettering, and the
+  // graphite and sand of the chosen one is a copy laid over it, uncovered
+  // from the left (clip-path) when it is chosen and drawn back when not.
   const className = [
-    "flex shrink-0 justify-between px-3 py-2 font-sans text-[14px] leading-[20px] font-bold whitespace-nowrap uppercase transition-colors duration-300 md:flex-1",
+    "relative flex shrink-0 justify-between px-3 py-2 font-sans text-[14px] leading-[20px] font-bold whitespace-nowrap uppercase transition-colors duration-300 md:flex-1 md:bg-white",
     "max-md:px-0 max-md:py-2 max-md:text-[14px] max-md:leading-normal",
-    on ? "text-strong md:bg-graphite md:text-sand" : "text-faint md:bg-white",
+    on ? "text-strong md:text-faint" : "text-faint",
   ].join(" ");
+  const fill = (
+    <span
+      aria-hidden
+      className={`absolute inset-0 flex justify-between bg-graphite px-3 py-2 text-sand max-md:hidden ${
+        sweeping ? "tab-sweep" : "transition-[clip-path] duration-300 ease-in"
+      }`}
+      style={{
+        clipPath: on ? "inset(0 0 0 0)" : "inset(0 100% 0 0)",
+        ["--sweep-ms" as string]: `${SWEEP_MS}ms`,
+        animationDelay: since ? `${-since}ms` : undefined,
+      }}
+      onAnimationEnd={() => setSweeping(false)}
+    >
+      {body}
+    </span>
+  );
 
   if (on) {
     return (
       <span aria-current="page" className={className}>
         {body}
+        {fill}
       </span>
     );
   }
@@ -205,8 +252,19 @@ function ServiceItem({
     );
   }
   return (
-    <Link href={href} className={`${className} hover:text-graphite`}>
+    <Link
+      href={href}
+      onClick={(e) => {
+        // A click that opens elsewhere (a new tab, a download) moves nothing here.
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        sweep = { label, at: performance.now() };
+        setSweeping(true);
+        onPress();
+      }}
+      className={`${className} hover:text-graphite`}
+    >
       {body}
+      {fill}
     </Link>
   );
 }
@@ -242,7 +300,7 @@ export function FilterGroup<T extends string>({
         onChange={onChange}
         disabled={disabled}
       />
-      <div className="flex flex-col gap-4 max-md:hidden">
+      <div className="flex flex-col gap-4 text-[12px] max-md:hidden">
         <p className="font-text leading-none text-faint">{label}</p>
         <div className="flex flex-row flex-wrap gap-4 lg:flex-col">
           {options.map((option) => {

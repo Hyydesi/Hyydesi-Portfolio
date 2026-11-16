@@ -71,6 +71,11 @@ export function Nav({
         className={`fixed top-0 left-0 z-40 flex w-full items-start justify-between gap-8 p-4 ${
           tucked ? "pointer-events-none" : ""
         }`}
+        // The column the clock (and the role after it) stands on: Home's main
+        // column, 262 of 1440, as a share of the bar — or, on the work pages,
+        // the headline's own left edge, which sits at 184px whatever the
+        // window (WorkShell's 16 + 168), so the two line up.
+        style={{ ["--nav-col" as string]: tuckOnScroll ? "184px" : "18.194%" }}
       >
         {/* Behind the flat wordmark on a phone, a strip of the page's own
             ground, so the line doesn't sit on the text scrolling under it. */}
@@ -82,7 +87,7 @@ export function Nav({
         {/* With the clock and the role out of the flow from `lg` up, the
             group still spans to the role's end (272 wide), so the sound toggle
             keeps its place in the row's equal gaps. */}
-        <div className="flex flex-wrap items-start gap-x-16 gap-y-6 lg:min-w-[calc(18.194%+436px)] xl:min-w-[calc(18.194%+596px)] xl:flex-nowrap">
+        <div className="flex flex-wrap items-start gap-x-16 gap-y-6 lg:min-w-[calc(var(--nav-col)+436px)] xl:min-w-[calc(var(--nav-col)+596px)] xl:flex-nowrap">
           <div className="flex items-start justify-between gap-10 lg:w-[386px]">
             <Link
               href="/"
@@ -96,11 +101,10 @@ export function Nav({
 
             {/* "Working Globally" is set smaller than the rest of the row, so it
               sits 3px high; this puts its baseline on the others'. On a wide
-              window it stands on the Home page's main column, 262 of 1440 —
-              a share of the bar, as the hero places it — rather than at the
-              end of the logo's group. */}
+              window it stands on the page's main column (`--nav-col`, above)
+              rather than at the end of the logo's group. */}
             <LocalTimeBadge
-              className={`hidden shrink-0 pt-[3px] transition-opacity duration-300 sm:flex lg:absolute lg:top-4 lg:left-[18.194%] ${tuck} ${give}`}
+              className={`hidden shrink-0 pt-[3px] transition-opacity duration-300 sm:flex lg:absolute lg:top-4 lg:left-[var(--nav-col)] ${tuck} ${give}`}
             />
           </div>
 
@@ -110,7 +114,7 @@ export function Nav({
               stayed put while the clock moved with the window, and on a very
               wide one the clock ran into it. */}
           <p
-            className={`hidden font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap text-strong sm:block lg:absolute lg:top-4 lg:left-[calc(18.194%+180px)] xl:left-[calc(18.194%+340px)] ${tuck} ${give}`}
+            className={`hidden font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap text-strong sm:block lg:absolute lg:top-4 lg:left-[calc(var(--nav-col)+180px)] xl:left-[calc(var(--nav-col)+340px)] ${tuck} ${give}`}
             style={fade}
           >
             {navRole}
