@@ -179,6 +179,14 @@ const plate = (name: string) => ({
 });
 
 export const productFlows: ProductFlow[] = [
+  // The USDT payment flow (Figma 667:47180 → 667:47309): amount in, swipe, the
+  // orange light, a shockwave into Sending, a green one into Sent. Rendered on
+  // the plate by scripts/payment-flow (render.py --plate, then cut-plate.sh).
+  {
+    video: plate("payment-flow"),
+    fromTheTop: true,
+    label: { name: "Payment flow", tags: ["NewPay", "Mobile app"] },
+  },
   // Surfcash's badges (its Motion folder, Badge.mov), at 1.7×; Figma 650:46080.
   {
     video: plate("surfcash-badge"),
