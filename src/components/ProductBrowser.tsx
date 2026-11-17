@@ -37,7 +37,7 @@ export function ProductBrowser() {
           so it simply fills it; a blank plate has its name in Unica 24 caps,
           170 wide, low on the left. */}
       <ul className="grid grid-cols-1 gap-2 pt-5 md:grid-cols-2 [@media(hover:none)]:gap-y-6">
-        {productFlows.map(({ title, video, label }, i) => (
+        {productFlows.map(({ title, video, fromTheTop, label }, i) => (
           <li key={video?.src ?? `${title}-${i}`} className="group">
             <div className="relative aspect-[573.18/374] overflow-hidden rounded-[16px] bg-[#f8f8f8]">
               {video ? (
@@ -45,6 +45,7 @@ export function ProductBrowser() {
                   src={video.src}
                   small={video.small}
                   poster={video.poster}
+                  fromTheTop={fromTheTop}
                   className="pointer-events-none absolute inset-0 size-full object-cover"
                 />
               ) : null}

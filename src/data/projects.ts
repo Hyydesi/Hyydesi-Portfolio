@@ -157,11 +157,15 @@ export const workServices: WorkService[] = [
  * plate's picture is one H.264 clip of the whole plate, its #f8f8f8 ground
  * painted in, made from the recording by scripts/product-clip.py (which
  * prints the entry to add here) — so it plays on every browser and phone.
- * The last plate is still blank.
  */
 export type ProductFlow = {
   /** The plate's clip: for wider windows, for phones, and its first frame. */
   video?: { src: string; small: string; poster: string };
+  /**
+   * A flow told from its first frame: it waits on its poster until half the
+   * plate is in view, and plays from the start each time it comes back.
+   */
+  fromTheTop?: boolean;
   /** A blank plate's name, low on the left. */
   title?: string;
   /** The flow's name and its tags, slid down over the plate's top on hover. */
@@ -192,8 +196,23 @@ export const productFlows: ProductFlow[] = [
     video: plate("surfcash-site"),
     label: { name: "Surfcash website", tags: ["Surfcash", "Website"] },
   },
-  // Still blank in Figma (647:46068).
-  {},
+  // Top Hat's perp exchange (localhost build), recorded by
+  // scripts/exchange-flow/record.mjs on a white plate (Figma 667:59765):
+  // size in, isolated margin, 30x leverage, Buy / Long. Its label follows
+  // Figma's "top hat perp" plate (667:47642).
+  {
+    video: plate("tophat-perp"),
+    fromTheTop: true,
+    label: { name: "Top hat perp", tags: ["Top hat", "Desktop"] },
+  },
+  // The same exchange at phone size, in a phone on the plate's ground
+  // (scripts/exchange-flow/record-mobile.mjs --plate): Trade pushes in the
+  // trade screen, the size and leverage sliders drag as liquid glass.
+  {
+    video: plate("tophat-perp-mobile"),
+    fromTheTop: true,
+    label: { name: "Top hat perp", tags: ["Top hat", "Mobile app"] },
+  },
 ];
 
 /**
