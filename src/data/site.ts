@@ -236,6 +236,18 @@ export const aboutWords = [
   "ship",
 ];
 
+/**
+ * Home's About act (Figma 692:60398): the line, inked in as the page is
+ * scrolled, the body under it with its two figures picked out, and the name
+ * set huge and faint behind them.
+ */
+export const aboutIntro = {
+  backdrop: "HYYDESI",
+  heading: "Hyydesi Phan is a product designer who gives tech a soul.",
+  body: "With 4 years in Web3 and digital finance, he designs products, brands, motion and 3D, then builds them into live sites with no-code and AI. After 60+ projects, he founded @957, a studio helping startups worldwide. To him, art is what makes tech feel friendly.",
+  marks: ["4 years", "60+ projects"],
+};
+
 /** Figma 273:29055 — the centre column of the About stage, one entry a paragraph. */
 export const about = [
   "Hyydesi Phan is a Product Designer with 4 years of experience, specializing in Web3 and digital finance products. Beyond his core role, he works across Visual Identity, Social Media Design, Web Design, Motion Design, Basic 3D, Digital Illustration. He doesn't just design. He also builds real websites, using no-code tools like Framer or Claude Code to turn his designs into live sites. Starting with consulting and strategy, he carries ideas from first sketch to finished product. He has worked on more than 60 projects, big and small, from Web3 products on Solana, Ethereum, BRC-20, Arbitrum, and Starknet to brands and businesses outside of blockchain.",

@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal, riseAfterHeading } from "@/components/BlockReveal";
 import { OPENING_COLUMNS, OPENING_PALETTE, PixelWipe } from "@/components/PixelWipe";
 import { RollingText } from "@/components/RollingText";
-import { ScrollRevealText } from "@/components/ScrollRevealText";
 import { TypedLines } from "@/components/TypedLines";
+import { AboutBackdrop, AboutCopy, AboutFlow, AboutReel } from "@/components/sections/HomeAbout";
 import { HomeHero } from "@/components/sections/HomeHero";
 import { HomeServices, ServiceCaption } from "@/components/sections/HomeServices";
 import { HomeWorks } from "@/components/sections/HomeWorks";
@@ -16,7 +16,7 @@ import { ScrollTextCylinder, TextCylinder } from "@/components/TextCylinder";
 import { anton } from "@/components/anton";
 import { LoopVideo } from "@/components/LoopVideo";
 import { workStories } from "@/data/projects";
-import { about, aboutMarks, aboutWords, experiencesIntro, services, servicesIntro } from "@/data/site";
+import { aboutWords, experiencesIntro, services, servicesIntro } from "@/data/site";
 
 /**
  * Home, as one pinned sequence (Figma 283:29567 → 273:28925 → 309:30319).
@@ -30,8 +30,10 @@ import { about, aboutMarks, aboutWords, experiencesIntro, services, servicesIntr
  *      pace
  *   2. "I was created to create" turns up on a drum in navy, a word at a
  *      time, and rolls away over the top (TextCylinder)
- *   3. the About copy follows it up from below, inking in word by word, the
- *      rails typing either side of it
+ *   3. the About act (HomeAbout): the name comes up huge and faint behind,
+ *      a letter at a time, and stays; the rails type in either side; the line
+ *      and its body come up from below and the line inks in word by word,
+ *      while a column of the Product Design flows climbs past on the right
  *   4. the services come up over the end of it like the next page, and their
  *      row of cards runs sideways (or is dragged along)
  *   5. scrolling on past the last card pushes the whole of the services out
@@ -71,23 +73,15 @@ const LIFT_VH = 100;
 const DRUM_FROM = SHIFT_VH + 30;
 const DRUM_VH = 300;
 /**
- * The About copy comes up from the bottom edge as the drum's last word rolls
- * away, at a calmer pace than a page's own, so it is read on the way rather
- * than scrolled past. Everything after it counts from here.
+ * The About act sets off as the drum's last word rolls away. Everything after
+ * it counts from here.
  */
 const ABOUT_VH = DRUM_FROM + DRUM_VH - 40;
 /**
- * How long the copy would take to cross the frame, from its top at the bottom
- * edge to its foot over the top. The wipe takes the screen before it gets
- * there.
+ * The services come up from the bottom edge over the About act once its line
+ * has inked in and been read, a screen's height over a screen of scroll.
  */
-const COPY_VH = 320;
-/**
- * The services come up from the bottom edge as the copy's last lines come up
- * to be inked, a screen's height over a screen of scroll — the copy climbs
- * more slowly, so the panel only catches its foot as it reaches the top.
- */
-const SVC_FROM = ABOUT_VH + 215;
+const SVC_FROM = ABOUT_VH + 250;
 const SVC_VH = 100;
 /**
  * After a beat on the first card, the row runs sideways a slot at a time,
@@ -145,12 +139,17 @@ const span = (from: number, to: number) => [from / SCROLL_VH, to / SCROLL_VH] as
 const SHIFT = span(0, SHIFT_VH);
 const LIFT = span(SHIFT_VH, SHIFT_VH + LIFT_VH);
 const DRUM = span(DRUM_FROM, DRUM_FROM + DRUM_VH);
-const TEXT_RISE = span(ABOUT_VH, ABOUT_VH + COPY_VH);
 /**
- * The rails come in once the page's left column has gone from under the left
- * one and its right column from under the right.
+ * The About act: the name's letters come up as the drum goes, the rails with
+ * them; then the column of flows comes up a screen over a screen of scroll
+ * (and, once in, runs on its own), and a beat behind it the line and body,
+ * the line inking in once they are nearly home.
  */
-const RAILS_IN = span(ABOUT_VH + 80, ABOUT_VH + 120);
+const LETTERS = span(ABOUT_VH - 20, ABOUT_VH + 60);
+const RAILS_IN = span(ABOUT_VH + 10, ABOUT_VH + 40);
+const REEL_IN = span(ABOUT_VH + 40, ABOUT_VH + 140);
+const COPY_IN = span(ABOUT_VH + 85, ABOUT_VH + 185);
+const INK = span(ABOUT_VH + 145, ABOUT_VH + 235);
 /**
  * The band under the nav comes up as the page starts to climb under it — the bio sits
  * just below the nav at rest, and would otherwise be washed out the moment
@@ -231,7 +230,7 @@ export function HomeNarrative() {
     };
   }, []);
 
-  const rise = at(p, TEXT_RISE);
+  const copyIn = at(p, COPY_IN);
   const wipe = at(p, WIPE);
   const enter = at(p, ENTER);
   const svcIn = at(p, SVC_IN);
@@ -273,38 +272,17 @@ export function HomeNarrative() {
             style={{ visibility: at(p, DRUM) <= 0 || at(p, DRUM) >= 1 ? "hidden" : undefined }}
           />
 
-          {/* The About act, gone from under the wipe once it has passed. Only
-              copy and rails, nothing to press, so clicks go through to Home
-              underneath. */}
+          {/* The About act, there from when its name starts to come up until
+              the services have covered it. Nothing in it to press, so clicks
+              go through to Home underneath. */}
           <div
             className="pointer-events-none absolute inset-x-0 top-0 hidden aspect-[1440/750] w-full [container-type:inline-size] lg:block"
-            style={{ visibility: svcIn >= 1 ? "hidden" : undefined }}
+            style={{ visibility: at(p, LETTERS) <= 0 || svcIn >= 1 ? "hidden" : undefined }}
           >
+            <AboutBackdrop letters={at(p, LETTERS)} />
             <Rails show={at(p, RAILS_IN) > 0} />
-
-            {/* The copy travels the full height of the frame rather than
-                sitting in it, so the whole of it is read on the way past
-                instead of being clipped at the bottom edge. The travel is
-                anchored in two units on purpose: it starts a whole viewport
-                down, so it is below the fold whatever the window's height, and
-                ends its own height up, so its last line clears the top. */}
-            <div
-              className="absolute inset-x-0 top-0"
-              style={{
-                transform: `translateY(calc(${(1 - rise) * 100}vh - ${rise * 100}%))`,
-              }}
-            >
-              {/* Figma 289:30280: the column between the rails, 955 wide at
-                  x 262, set 29.835/35.056 with a blank line between the
-                  paragraphs. */}
-              <div className="ml-[18.194%] w-[66.319%] font-display normal-case text-[2.072cqw] leading-[2.434cqw] text-strong [&>p+p]:mt-[2.434cqw]">
-                {about.map((paragraph) => (
-                  <p key={paragraph}>
-                    <ScrollRevealText text={paragraph} variant="ink" marks={aboutMarks} />
-                  </p>
-                ))}
-              </div>
-            </div>
+            <AboutReel rise={at(p, REEL_IN)} />
+            <AboutCopy copyIn={copyIn} ink={at(p, INK)} />
           </div>
 
           {/* The services, the next page coming up over the About copy, then
@@ -589,13 +567,7 @@ function FlowFallback() {
         />
       </div>
 
-      <div className="font-display normal-case text-[24px] leading-[1.18] text-strong [&>p+p]:mt-[1.18em]">
-        {about.map((paragraph) => (
-          <p key={paragraph}>
-            <ScrollRevealText text={paragraph} variant="ink" marks={aboutMarks} />
-          </p>
-        ))}
-      </div>
+      <AboutFlow />
 
       {/* The column of words; left off a phone. */}
       <ul
