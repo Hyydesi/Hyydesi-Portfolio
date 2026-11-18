@@ -19,7 +19,8 @@ import { aboutProfile, experiencesIntro, site } from "@/data/site";
  * across the top, the profile down the left, the open section beside it, and a
  * navy strip at the very edge with the name running down it. The profile
  * stays where it is while the sections change around it. The first section is
- * the figure in a turning ring in the middle and the About copy to the right;
+ * the figure in a turning ring beside the profile and the About copy in a grey
+ * panel to the right (Figma 692:62884);
  * the second, the work history; the third, the skills; the fourth, the tools.
  *
  * On arrival the headings come in with the block reveal the rest of the site
@@ -145,18 +146,18 @@ export function InfoAbout() {
 }
 
 /**
- * The first section: the figure in its ring in the middle, and the card of
- * copy on the right.
+ * The first section: the figure in its ring, and the panel of copy on the
+ * right.
  */
 function AboutPanel() {
   return (
     <>
-      {/* The ring of ticks (Figma 596:27012), 600 square on the frame's
-          centre, turning slowly behind the figure. It fades up just before
-          the figure starts to come in. */}
+      {/* The ring of ticks (Figma 692:62896), 500 square at 349,111 —
+          between the profile and the grey panel — turning slowly behind the
+          figure. It fades up just before the figure starts to come in. */}
       <TypeOnEnter
         at={RING_AT}
-        className="pointer-events-none absolute hidden lg:top-[5.208cqw] lg:left-[29.167cqw] lg:block lg:size-[41.667cqw]"
+        className="pointer-events-none absolute hidden lg:top-[7.708cqw] lg:left-[24.236cqw] lg:block lg:size-[34.722cqw]"
       >
         <div aria-hidden className="enter-fade absolute inset-0 [--fade-ms:1600ms]">
           <Image
@@ -169,13 +170,14 @@ function AboutPanel() {
         </div>
       </TypeOnEnter>
 
-      {/* The figure (Figma 596:27023): 582 tall, 108 down, centred — now
-          turning on the spot, a loop cut out of a turnaround clip with its
-          ground taken away (234×614, so a touch wider than Figma's 218). */}
+      {/* The figure (Figma 692:62897): 485 tall, 138.5 down, on the ring's
+          centre (599 across) — turning on the spot, a loop cut out of a
+          turnaround clip with its ground taken away (234×614, so a touch
+          wider than Figma's 182). */}
       <div
         role="img"
         aria-label="Hyydesi Phan, illustrated head to toe, turning slowly on the spot: a navy beanie, black glasses, a dark green bomber over a grey hoodie, wide black trousers and tan boots."
-        className="relative mx-auto aspect-[234/614] w-[160px] max-lg:order-5 lg:absolute lg:top-[7.5cqw] lg:left-1/2 lg:w-[15.403cqw] lg:-translate-x-1/2"
+        className="relative mx-auto aspect-[234/614] w-[160px] max-lg:order-5 lg:absolute lg:top-[9.618cqw] lg:left-[41.597cqw] lg:w-[12.836cqw] lg:-translate-x-1/2"
       >
         <PixelReveal delay={FIGURE_AT} duration={PICTURE_MS} columns={12}>
           <CutoutVideo
@@ -187,7 +189,7 @@ function AboutPanel() {
         </PixelReveal>
       </div>
 
-      {/* The copy, in its card on the right, rolling up through it. */}
+      {/* The copy, in its panel on the right, rolling up through it. */}
       <InfoAboutCard at={CARD_AT} />
     </>
   );
