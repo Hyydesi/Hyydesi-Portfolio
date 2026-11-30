@@ -209,43 +209,13 @@ export const home = {
 };
 
 /**
- * The rails either side of the About stage (Figma 164:12960 / 164:12980). Both
- * columns carry the same twenty words — the left one flush left, the right one
- * flush right — and they hold still while the middle of the stage scrolls.
- */
-export const aboutWords = [
-  "soul",
-  "pixels",
-  "unreal",
-  "craft",
-  "flow",
-  "human",
-  "technology",
-  "narrator",
-  "worlds",
-  "identity",
-  "work",
-  "approachable",
-  "motion",
-  "systems",
-  "curious",
-  "machine",
-  "translate",
-  "playful",
-  "brand",
-  "ship",
-];
-
-/**
- * Home's About act (Figma 692:60398): the line, inked in as the page is
- * scrolled, the body under it with its two figures picked out, and the name
- * set huge and faint behind them.
+ * Home's About act (Figma 793:22982): the line, its two dot marks lit once it
+ * is in, and the body under the window of work, its two figures in black.
  */
 export const aboutIntro = {
-  backdrop: "HYYDESI",
   heading: "Hyydesi Phan is a product designer who gives tech a soul.",
-  body: "With 4 years in Web3 and digital finance, he designs products, brands, motion and 3D, then builds them into live sites with no-code and AI. After 60+ projects, he founded @957, a studio helping startups worldwide. To him, art is what makes tech feel friendly.",
-  marks: ["4 years", "60+ projects"],
+  body: "With 4+ years in Web3 and digital finance, he designs products, brands, motion and 3D, then builds them into live sites with no-code and AI. After 60+ projects, he founded 957, a studio helping startups worldwide. To him, art is what makes tech feel friendly.",
+  marks: ["4+ years", "60+ projects"],
 };
 
 /** Figma 273:29055 — the centre column of the About stage, one entry a paragraph. */

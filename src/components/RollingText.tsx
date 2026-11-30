@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
 /**
  * Display type whose letters take turns rolling over, one at a time, the way
@@ -29,17 +29,12 @@ const SLACK = "0.1em";
 
 const isLetter = (ch: string) => /[\p{L}\p{N}]/u.test(ch);
 
-export function RollingText({
-  text,
-  active = true,
-  className,
-}: {
-  text: string;
-  active?: boolean;
-  className?: string;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-
+/**
+ * Rolls the letters marked up by `RollingLetters` anywhere inside `ref`, one
+ * at a time on one clock, so a heading made of several runs of text (with
+ * other things set between them) rolls as one.
+ */
+export function useLetterRoll(ref: RefObject<HTMLElement | null>, active: boolean) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !active) return;
@@ -68,13 +63,34 @@ export function RollingText({
       el.removeEventListener("animationend", done);
       for (const letter of letters) letter.toggleAttribute("data-rolling", false);
     };
-  }, [active]);
+  }, [ref, active]);
+}
 
-  const words = text.split(" ");
+export function RollingText({
+  text,
+  active = true,
+  className,
+}: {
+  text: string;
+  active?: boolean;
+  className?: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLetterRoll(ref, active);
   return (
     <span ref={ref} className={className}>
       {/* Read once as the sentence, not letter by letter. */}
       <span className="sr-only">{text}</span>
+      <RollingLetters text={text} />
+    </span>
+  );
+}
+
+/** The words, each letter in its window with its twin parked above (hidden from readers). */
+export function RollingLetters({ text }: { text: string }) {
+  const words = text.split(" ");
+  return (
+    <>
       {words.map((word, w) => (
         <span key={w}>
           {/* A word never breaks between its letters. */}
@@ -106,6 +122,6 @@ export function RollingText({
           {w < words.length - 1 ? " " : null}
         </span>
       ))}
-    </span>
+    </>
   );
 }

@@ -28,7 +28,7 @@
   min-height: 100vh;
   background: var(--page);
   color: var(--ink);
-  font-family: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-unica), system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 14px;
   line-height: 1.45;
   padding: 32px 16px 80px;
@@ -579,7 +579,7 @@
 .definitions { margin: 0; padding-left: 18px; color: var(--ink-2); }
 .definitions li { margin: 4px 0; }
 
-/* /dashboard/guide. The site's Inter is loaded with the Latin subset only, so
+/* /dashboard/guide. The site's Unica77 has no Vietnamese diacritics, so
    Vietnamese is set in the system sans, which has every diacritic. */
 .guide {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -631,7 +631,7 @@
 .guide-body li { margin: 6px 0; }
 .guide-body .muted { color: var(--muted); }
 .guide-body code {
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-unica), system-ui, sans-serif;
   font-size: 13px;
   background: var(--wash);
   padding: 1px 5px;

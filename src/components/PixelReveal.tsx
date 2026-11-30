@@ -5,8 +5,8 @@ import { PixelWipe } from "./PixelWipe";
 import { useIntroSettled } from "./useIntroSettled";
 
 /**
- * A picture that arrives square by square from its top edge down, once the
- * page is clear to enter — PixelWipe played on a clock rather than scrubbed,
+ * A picture that arrives square by square from its top edge down (or, with
+ * `from="bottom"`, from its foot up), once the page is clear to enter — PixelWipe played on a clock rather than scrubbed,
  * on a coarser grid so the squares read at the size of a card.
  *
  * It fills its positioned parent, which should carry the size.
@@ -16,12 +16,15 @@ export function PixelReveal({
   delay = 0,
   duration = 1600,
   columns = 14,
+  from = "top",
 }: {
   children: ReactNode;
   /** In ms after the page is clear. */
   delay?: number;
   duration?: number;
   columns?: number;
+  /** The edge the squares come in from. */
+  from?: "top" | "bottom";
 }) {
   const settled = useIntroSettled();
   const [progress, setProgress] = useState(0);
@@ -52,7 +55,7 @@ export function PixelReveal({
   }, [settled, delay, duration]);
 
   return (
-    <PixelWipe progress={progress} from="top" columns={columns}>
+    <PixelWipe progress={progress} from={from} columns={columns}>
       {children}
     </PixelWipe>
   );

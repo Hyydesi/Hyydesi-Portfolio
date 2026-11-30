@@ -1,38 +1,42 @@
 "use client";
 
-import { type CSSProperties, type RefObject, memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CreatedToCreate } from "@/components/CreatedToCreate";
 import { CyclingWord } from "@/components/CyclingWord";
 import { introSeen, markIntroSeen } from "@/components/introSeen";
 import { PigmentTrail } from "@/components/PigmentTrail";
-import { OPENING_COLUMNS, OPENING_PALETTE, PixelWipe } from "@/components/PixelWipe";
 import { SoundCursor } from "@/components/SoundCursor";
 import { TypeOn } from "@/components/TypeOn";
-import { letterStrokes, letteringViewBox, timeline } from "@/data/lettering";
+import { isMuted, isWaiting, onMuted } from "@/components/soundStore";
+import { timeline } from "@/data/lettering";
 import { loadingRole, loadingWords, site } from "@/data/site";
 
 /**
- * Loading (Figma 328:16319 → 328:16234 → 273:29316), in six beats:
+ * Loading (Figma 793:22661 → 793:22576 → 793:22669 → 793:22754), in five
+ * beats:
  *
  * 1. The name and the role, side by side in the middle, over a counter —
- *    there from the first paint.
- * 2. They part to either side, and a ring of ticks opens out between them and
- *    turns. Down both edges, a column of words types on and keeps typing and
- *    clearing itself, the way the site's rails do.
- * 3. "I was created to create" writes itself, stroke by stroke, while the
- *    counter runs to 100.
- * 4. The ink drains: every stroke spirals in on the middle, nearest first,
- *    the strokes melting together on the way as if the lettering had been
- *    written in wet ink, and pools in a clean circle. Everything else but the
- *    words fades.
- * 5. The circle goes white where it sits, then opens out over the whole
- *    screen, slowly at first and gathering speed.
- * 6. The white gives way to the page in fine squares, from the bottom edge
- *    up (PixelWipe), and the page's own entrance plays as it is uncovered.
+ *    there from the first paint — and down both edges, at once, a column of
+ *    words that types on and keeps typing and clearing itself.
+ * 2. The name and role part to either side, a ring of ticks opens out between
+ *    them and turns, and "I was created to create" writes itself, stroke by
+ *    stroke, at its own unhurried hand, while the counter runs to 100.
+ * 3. Written, the screen turns navy and the lettering and the lines either
+ *    side of it white; the ring, the columns and the counter go.
+ * 4. The page's own ground comes up from the bottom edge over all of it, a
+ *    band of sand running just ahead of it, its edge breaking hard to a
+ *    point left of the middle as it rises and levelling out as it arrives
+ *    (after the page hand-overs on monument.tv), until it fills the window.
+ * 5. That ground is the page's: the screen goes, and Home's name rolls in on
+ *    it (HomeHero).
+ *
+ * The cursor, while it plays: the "Click — to enable sound" pill while the
+ * music is held back by the browser (SoundCursor), and once sound is on, or
+ * turned off, the pigment the pointer paints behind everything — never both.
  *
  * It keeps moving: everything up to the lettering runs on CSS from the first
- * paint, the lettering quicker than its natural hand, and the rest is played
- * off one clock counted from that same first paint.
+ * paint, and the rest is played off one clock counted from that same first
+ * paint.
  *
  * Across the width the 1440 frame is laid out as the home stage is — shares
  * of it, and type in `cqw` — on a 1440/750 stage centred in the window. Below
@@ -49,112 +53,63 @@ import { loadingRole, loadingWords, site } from "@/data/site";
 
 /** The beats, in seconds from the first paint. */
 const LINE_STEP = 45;
-const SPLIT_AT = 0.6;
-const RING_AT = 0.8;
-const WORDS_AT = 1;
-/** The columns come in briskly: a row every 30ms, each typed in a blink. */
+/**
+ * The name and role hold side by side in the middle for a good beat before
+ * they part, slowly (1.3s), the ring opening as they go.
+ */
+const SPLIT_AT = 1.4;
+const RING_AT = 1.7;
+/** The columns start typing straight away: a row every 30ms, each typed in a blink. */
+const WORDS_AT = 0;
 const WORD_ROW = 0.03;
 const WORD_STEP = 16;
-const WRITE_AT = 1.4;
-/** The lettering writes a third quicker than its natural hand. */
-const WRITE_PACE = 0.65;
+const WRITE_AT = 2.3;
+/** The lettering writes nearly twice as quick as its natural hand. */
+const WRITE_PACE = 0.55;
 const WRITE_END = WRITE_AT + timeline().total * WRITE_PACE;
-/** The ink runs in briskly, straight after the last stroke. */
-const CURL_AT = WRITE_END + 0.1;
-const CURL_S = 1;
-/** The finished circle blanches where it sits before it opens out. */
-const WHITEN_S = 0.4;
-const FLOOD_AT = CURL_AT + CURL_S + WHITEN_S;
-/** The circle eases in: it leaves its rest slowly and rushes the corners. */
-const FLOOD_S = 0.8;
-const REVEAL_AT = FLOOD_AT + FLOOD_S + 0.05;
-const REVEAL_S = 1;
-const END = REVEAL_AT + REVEAL_S;
+/** Written, the screen turns navy, and holds a beat on it. */
+const NAVY_AT = WRITE_END + 0.25;
+/** The turn to navy is slow and even: a second, everything changing together. */
+const NAVY_S = 1;
+/** Then the ground comes up over it, a band of sand running ahead of it. */
+const RISE_AT = NAVY_AT + NAVY_S + 0.35;
+const RISE_S = 1;
+const TAIL_LEAD = 0.2;
+const END = RISE_AT + TAIL_LEAD + RISE_S;
+/**
+ * How sharply the rising edge breaks, at its sharpest half way up, in shares
+ * of the window's height: a kink a little left of the middle, the edge
+ * falling to it from the left and climbing away from it to the right — a
+ * harder, lopsided take on the dip Figma 793:22754 draws.
+ */
+const KINK = 0.34;
+
+/** The rising edge at `p` (eased, 0 → 1), as a clip-path from the bottom up. */
+function edge(p: number) {
+  const y = (1 - p) * 100;
+  const k = KINK * 100 * Math.sin(Math.PI * p);
+  return `polygon(0% ${y - k * 0.35}%, 38% ${y + k}%, 100% ${y - k * 0.6}%, 100% 100%, 0% 100%)`;
+}
 
 /** "/ dế" follows the name in once the two have parted. */
-const SLASH_AT = (SPLIT_AT + 0.8) * 1000;
+const SLASH_AT = (SPLIT_AT + 1.1) * 1000;
 const NICK_AT = SLASH_AT + 140;
 
-/**
- * Where the drop pools, in the lettering's own units: the 214 circle Figma
- * draws at (613, 268) on the frame (273:29316), against the lettering's box
- * at (508.9, 204.4).
- */
-const DROP = { cx: 211.06, cy: 170.6, r: 107 };
-
-/**
- * How big the circle lands, against the 214 circle Figma pools it in. Each
- * stroke dwindles to a speck as it runs in, so the eye credits the lettering
- * with far less ink than its true area; a circle that size reads as more ink
- * than ever went in. Kept to what the swirl looks like it carried.
- */
-const INK = 0.6;
-
-/** The pool's units, centred on the drop and `size` times its radius. */
-const place = (size: number) => `translate(${DROP.cx} ${DROP.cy}) scale(${DROP.r * size})`;
-
-type Phase = "write" | "curl" | "flood" | "reveal" | "done";
+type Phase = "write" | "navy" | "rise" | "done";
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-/** A stable 0–1 per stroke and purpose, so the swirl is the same every load. */
-function dice(i: number, salt: number) {
-  let h = (i * 374761393 + salt * 668265263) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
-
-/**
- * Per stroke: when in the curl it sets off, and how far round it swirls.
- *
- * The strokes nearest the drop go first and the outermost last, so the pull
- * spreads outward from the middle like water finding a drain, with a little
- * jitter so no two set off together. They all turn the same way, a quarter
- * to two thirds of a turn: one whirlpool, not a scatter.
- */
-const SWIRL = (() => {
-  const reach = letterStrokes.map((stroke) => {
-    const n = stroke.d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
-    let x = 0;
-    let y = 0;
-    for (let i = 0; i + 1 < n.length; i += 2) {
-      x += n[i];
-      y += n[i + 1];
-    }
-    const points = Math.max(1, Math.floor(n.length / 2));
-    return { x: x / points - DROP.cx, y: y / points - DROP.cy };
-  });
-  const far = Math.max(...reach.map(({ x, y }) => Math.hypot(x, y)));
-  return reach.map(({ x, y }, i) => {
-    const r = Math.hypot(x, y) / far;
-    return {
-      delay: r * 0.36 + dice(i, 1) * 0.08,
-      turn: 100 + r * 120 + dice(i, 3) * 30,
-    };
-  });
-})();
-/** Each stroke's own pull takes this share of the curl. */
-const PULL_SPAN = 0.54;
-
-/**
- * How far in a stroke has been drawn, 0 → 1, against its own progress: it
- * leans back a hair first, as if the surface tension were holding it, then
- * gathers speed all the way in — the drain pulls hardest at the end.
- */
-const pull = (u: number) => 1.6 * u * u * u - 0.6 * u * u;
+/** Sound on, but held back by the browser until the reader presses something. */
+const held = () => isWaiting() && !isMuted();
 
 export function LoadingScreen() {
   const [phase, setPhase] = useState<Phase>("write");
   const [count, setCount] = useState(0);
-  const [reveal, setReveal] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
-  const strokesRef = useRef<(SVGPathElement | null)[]>([]);
-  const poolRef = useRef<SVGSVGElement>(null);
-  const gooRef = useRef<SVGGElement>(null);
-  const circleRef = useRef<SVGCircleElement>(null);
-  const blurRef = useRef<SVGFEGaussianBlurElement>(null);
+  const groundRef = useRef<HTMLDivElement>(null);
+  const tailRef = useRef<HTMLDivElement>(null);
+  const waiting = useSyncExternalStore(onMuted, held, () => true);
 
   // Already seen this session: stand down before anything is painted (the
   // <head> script has kept the screen hidden until now).
@@ -165,6 +120,8 @@ export function LoadingScreen() {
   useEffect(() => {
     if (introSeen()) return;
     markIntroSeen();
+    // Home brings its nav in as a beat of its own entrance, after this.
+    if (window.location.pathname === "/") document.documentElement.dataset.heroNav = "hidden";
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       // Nothing here moves under reduced motion, so don't sit on it — show it
       // briefly and get out of the way.
@@ -184,8 +141,6 @@ export function LoadingScreen() {
     const startedAt = started.length ? Math.min(...started) : performance.now();
 
     let frame = 0;
-    let floodTo = 0;
-    let flooded = false;
     let shown: Phase = "write";
     const enter = (next: Phase) => {
       if (shown === next) return;
@@ -195,77 +150,16 @@ export function LoadingScreen() {
 
     const tick = (now: number) => {
       const t = (now - startedAt) / 1000;
-      setCount(Math.round(clamp(t / WRITE_END) * 100));
+      setCount(Math.round(clamp((t - WRITE_AT / 2) / (WRITE_END - WRITE_AT / 2)) * 100));
 
-      if (t >= CURL_AT) enter(t >= REVEAL_AT ? "reveal" : t >= FLOOD_AT ? "flood" : "curl");
+      if (t >= NAVY_AT) enter(t >= RISE_AT ? "rise" : "navy");
 
-      // The ink drains: each stroke spirals in on the drop's centre, turning
-      // faster the closer it gets, the way water does round a plughole, while
-      // the circle swells as the ink reaches it. The blur under the threshold
-      // is what melts the strokes into one another and into the circle; it
-      // rises gently and falls away again, so the circle lands with a clean
-      // edge.
-      const curl = clamp((t - CURL_AT) / CURL_S);
-      if (curl > 0 && t < FLOOD_AT) {
-        let arrived = 0;
-        strokesRef.current.forEach((path, i) => {
-          if (!path) return;
-          const { delay, turn } = SWIRL[i];
-          const e = pull(clamp((curl - delay) / PULL_SPAN));
-          arrived += clamp((e - 0.75) / 0.25);
-          const scale = Math.max(0.02, 1 - 0.98 * e);
-          // The turn follows the pull squared, so most of it happens in the
-          // last stretch, near the middle.
-          const angle = turn * Math.sign(e) * e * e;
-          path.setAttribute(
-            "transform",
-            `rotate(${angle} ${DROP.cx} ${DROP.cy}) translate(${DROP.cx} ${DROP.cy}) scale(${scale}) translate(${-DROP.cx} ${-DROP.cy})`,
-          );
-        });
-        // Fed only by the ink that has run in: a stroke counts once it is
-        // nearly at the middle, and the circle's area keeps pace with the
-        // share that has, so it never swells out over letters still on their
-        // way. It settles with a slight overshoot as the last of it runs in.
-        const share = arrived / letterStrokes.length;
-        const settle = 1 + 0.05 * Math.sin(Math.PI * clamp((curl - 0.86) / 0.14));
-        circleRef.current?.setAttribute("transform", place(INK * Math.sqrt(share) * settle));
-        blurRef.current?.setAttribute("stdDeviation", String(5.5 * Math.sin(Math.PI * curl) ** 0.7));
-        // With the blur gone the threshold only roughens the edge, so the
-        // finished circle comes out of the filter as soon as it has formed.
-        if (curl >= 1) gooRef.current?.removeAttribute("filter");
-      }
-
-      // Once formed, the circle goes from ink to white where it sits.
-      const whiten = clamp((t - (FLOOD_AT - WHITEN_S)) / WHITEN_S);
-      if (whiten > 0 && t < FLOOD_AT) {
-        const shade = Math.round(23 + (255 - 23) * easeInOut(whiten));
-        gooRef.current?.setAttribute("fill", `rgb(${shade} ${shade} ${shade})`);
-      }
-
-      // Then, white, it opens out until it clears the farthest corner, easing
-      // in: slow off its rest, gathering speed all the way out.
-      const flood = clamp((t - FLOOD_AT) / FLOOD_S);
-      if (flood > 0 && !flooded) {
-        const pool = poolRef.current;
-        if (!floodTo && pool) {
-          // Out of the filter, which would clip it to the lettering's box.
-          gooRef.current?.removeAttribute("filter");
-          const box = pool.getBoundingClientRect();
-          const radius = (box.width / letteringViewBox.width) * DROP.r * INK;
-          const cx = box.left + (DROP.cx / letteringViewBox.width) * box.width;
-          const cy = box.top + (DROP.cy / letteringViewBox.height) * box.height;
-          const corner = Math.hypot(
-            Math.max(cx, window.innerWidth - cx),
-            Math.max(cy, window.innerHeight - cy),
-          );
-          floodTo = (corner / radius) * 1.02;
-        }
-        gooRef.current?.setAttribute("fill", "rgb(255 255 255)");
-        circleRef.current?.setAttribute("transform", place(INK * (1 + (floodTo - 1) * flood * flood)));
-        if (flood >= 1) flooded = true;
-      }
-
-      setReveal(easeInOut(clamp((t - REVEAL_AT) / REVEAL_S)));
+      // The ground comes up, its edge breaking hardest half way and level as
+      // it arrives, the sand band a beat ahead of it.
+      const tail = easeInOut(clamp((t - RISE_AT) / RISE_S));
+      const rise = easeInOut(clamp((t - RISE_AT - TAIL_LEAD) / RISE_S));
+      if (tail > 0) tailRef.current?.style.setProperty("clip-path", edge(tail));
+      if (rise > 0) groundRef.current?.style.setProperty("clip-path", edge(rise));
 
       if (t < END) frame = requestAnimationFrame(tick);
       else enter("done");
@@ -278,20 +172,17 @@ export function LoadingScreen() {
    * A refresh starts from the top. Left to itself the browser puts the reader
    * back where they were — halfway down the home sequence, say — and the page
    * would be uncovered on some middle act instead of on Home. Taken over
-   * before the browser gets to it, and done again as the page is uncovered in
+   * before the browser gets to it, and done again as the ground comes up in
    * case it got there first. A link to an anchor keeps its anchor.
    */
   useLayoutEffect(() => {
     if (phase === "done" || window.location.hash || introSeen()) return;
     if (phase === "write") window.history.scrollRestoration = "manual";
-    if (phase === "write" || phase === "reveal") window.scrollTo({ top: 0, behavior: "instant" });
+    if (phase === "write" || phase === "rise") window.scrollTo({ top: 0, behavior: "instant" });
   }, [phase]);
 
-  /**
-   * The page waits, covered, until the white starts giving way; from then it
-   * plays its own entrance as it is uncovered.
-   */
-  const covering = phase === "write" || phase === "curl" || phase === "flood";
+  /** The page waits, covered, until the ground has come all the way up. */
+  const covering = phase !== "done";
   useLayoutEffect(() => {
     const root = document.documentElement;
     if (covering && !introSeen()) root.dataset.intro = "playing";
@@ -308,8 +199,9 @@ export function LoadingScreen() {
   if (phase === "done") return null;
 
   const writing = phase === "write";
-  // The name, role, counter and ring go as the ink starts to run.
-  const fade = `transition-opacity duration-400 ${writing ? "" : "opacity-0"}`;
+  const navy = !writing;
+  // The ring, the columns and the counter go as the screen turns navy.
+  const fade = `transition-opacity duration-[900ms] ease-in-out ${writing ? "" : "opacity-0"}`;
 
   return (
     <div
@@ -320,56 +212,63 @@ export function LoadingScreen() {
       data-loading-screen
       className="fixed inset-0 z-[60]"
     >
-      <PixelWipe progress={reveal} reverse columns={OPENING_COLUMNS} palette={OPENING_PALETTE}>
-        <div data-typing className="absolute inset-0 overflow-hidden bg-canvas">
-          {/* While it plays, the cursor paints behind everything on it. */}
-          <PigmentTrail className="absolute inset-0 size-full" />
-          {/* The 1440/750 frame, centred down the window. */}
-          <div className="absolute inset-0 lg:inset-auto lg:inset-x-0 lg:top-1/2 lg:aspect-[1440/750] lg:-translate-y-1/2 lg:[container-type:inline-size]">
-            <div className={fade}>
-              <Ring />
-            </div>
+      <div
+        data-typing
+        className={`absolute inset-0 overflow-hidden transition-colors duration-[1000ms] ease-in-out ${navy ? "bg-navy" : "bg-canvas"}`}
+      >
+        {/* Once sound is on, the cursor paints behind everything on it. */}
+        {writing && !waiting ? <PigmentTrail className="absolute inset-0 size-full" /> : null}
+        {/* The 1440/750 frame, centred down the window. */}
+        <div className="absolute inset-0 lg:inset-auto lg:inset-x-0 lg:top-1/2 lg:aspect-[1440/750] lg:-translate-y-1/2 lg:[container-type:inline-size]">
+          <div className={fade}>
+            <Ring />
+          </div>
 
+          <div className={fade}>
             <Columns />
+          </div>
 
-            <div className={fade}>
-              <Byline />
-            </div>
+          <Byline navy={navy} />
 
-            {/* The lettering, its pooling, and the drop's flood all share the
-                lettering's box (Figma 328:16243 with its bleed: 418 × 309 at
-                508.9, 204.4), so the drop sits where Figma pools it whatever
-                the window. */}
-            <div className="absolute top-1/2 left-1/2 aspect-[418.412/309.242] w-[min(80vw,420px)] -translate-1/2 lg:top-[14.194cqw] lg:left-[35.343cqw] lg:w-[29.056cqw] lg:translate-none">
-              <div className={phase === "write" ? "" : "invisible"}>
-                <Lettering />
-              </div>
-              {phase !== "write" ? (
-                <Pooling
-                  poolRef={poolRef}
-                  gooRef={gooRef}
-                  strokesRef={strokesRef}
-                  circleRef={circleRef}
-                  blurRef={blurRef}
-                />
-              ) : null}
-            </div>
+          {/* The lettering (Figma 328:16243 with its bleed: 418 × 309 at
+              508.9, 204.4), its ink turning white with the screen. */}
+          <div
+            className="absolute top-1/2 left-1/2 aspect-[418.412/309.242] w-[min(80vw,420px)] -translate-1/2 lg:top-[14.194cqw] lg:left-[35.343cqw] lg:w-[29.056cqw] lg:translate-none"
+            style={navy ? ({ "--color-ink": "#fff" } as CSSProperties) : undefined}
+          >
+            <Lettering />
+          </div>
 
-            {/* The counter (Figma 328:16240): 48 navy over the mono line,
-                centred under the lettering at y 579. */}
-            <div
-              className={`absolute bottom-[12%] left-1/2 flex -translate-x-1/2 flex-col items-center gap-3 lg:top-[40.208cqw] lg:bottom-auto lg:gap-[0.833cqw] ${fade}`}
+          {/* The counter (Figma 328:16240): 48 navy over the mono line,
+              centred under the lettering at y 579. Both go on navy. */}
+          <div className="absolute bottom-[12%] left-1/2 flex -translate-x-1/2 flex-col items-center gap-3 lg:top-[40.208cqw] lg:bottom-auto lg:gap-[0.833cqw]">
+            <p
+              className={`text-center font-sans text-[40px] leading-[1.21] font-medium text-navy tabular-nums lg:text-[3.333cqw] lg:leading-[4.028cqw] ${fade}`}
             >
-              <p className="text-center font-sans text-[40px] leading-[1.21] font-medium text-navy tabular-nums lg:text-[3.333cqw] lg:leading-[4.028cqw]">
-                {count}
-              </p>
-              <p className="font-mono text-[14px] leading-[1.32] tracking-[0.02em] whitespace-nowrap text-muted lg:text-[1.111cqw] lg:leading-[1.458cqw]">
-                Take me a while..
-              </p>
-            </div>
+              {count}
+            </p>
+            <p
+              className={`font-mono text-[14px] leading-[1.32] tracking-[0.02em] whitespace-nowrap text-muted lg:text-[1.111cqw] lg:leading-[1.458cqw] ${fade}`}
+            >
+              Take me a while..
+            </p>
           </div>
         </div>
-      </PixelWipe>
+
+        {/* The page's ground, coming up over it all behind a band of sand. */}
+        <div
+          ref={tailRef}
+          aria-hidden
+          className="absolute inset-0 bg-sand"
+          style={{ clipPath: edge(0) }}
+        />
+        <div
+          ref={groundRef}
+          aria-hidden
+          className="absolute inset-0 bg-canvas"
+          style={{ clipPath: edge(0) }}
+        />
+      </div>
       {covering ? <SoundCursor /> : null}
     </div>
   );
@@ -381,11 +280,12 @@ export function LoadingScreen() {
  * darkening from grey as it goes. Each is placed where it ends and starts
  * from an offset, so the parting is a translate.
  */
-const Byline = memo(function Byline() {
+const Byline = memo(function Byline({ navy }: { navy: boolean }) {
+  const faint = `transition-colors duration-[1000ms] ease-in-out ${navy ? "text-white" : "text-faint"}`;
   return (
     <>
       <p
-        className="loader-part absolute top-[14%] left-1/2 flex -translate-x-1/2 items-center gap-3 font-sans text-[20px] leading-[1.21] font-medium whitespace-nowrap text-strong lg:top-[25.069cqw] lg:left-[15.764cqw] lg:translate-none lg:gap-[1.111cqw] lg:text-[1.667cqw] lg:leading-[2.014cqw]"
+        className={`loader-part absolute top-[14%] left-1/2 flex -translate-x-1/2 items-center gap-3 font-sans text-[20px] leading-[1.21] font-medium whitespace-nowrap ${navy ? "text-white" : "text-strong"} lg:top-[25.069cqw] lg:left-[15.764cqw] lg:translate-none lg:gap-[1.111cqw] lg:text-[1.667cqw] lg:leading-[2.014cqw]`}
         style={
           {
             "--at": `${SPLIT_AT}s`,
@@ -397,15 +297,15 @@ const Byline = memo(function Byline() {
         <span>
           {site.name}
         </span>
-        <span className="text-faint">
+        <span className={faint}>
           <TypeOn text="/" at={SLASH_AT} step={LINE_STEP} />
         </span>
-        <span className="text-faint">
+        <span className={faint}>
           <TypeOn text="dế" at={NICK_AT} step={LINE_STEP} />
         </span>
       </p>
       <p
-        className="loader-part absolute top-[calc(14%+36px)] left-1/2 -translate-x-1/2 font-sans text-[20px] leading-[1.21] whitespace-nowrap text-strong lg:top-[24.931cqw] lg:left-[68.472cqw] lg:translate-none lg:text-[1.667cqw] lg:leading-[2.014cqw]"
+        className={`loader-part absolute top-[calc(14%+36px)] left-1/2 -translate-x-1/2 font-sans text-[20px] leading-[1.21] whitespace-nowrap lg:top-[24.931cqw] lg:left-[68.472cqw] lg:translate-none lg:text-[1.667cqw] lg:leading-[2.014cqw] ${navy ? "text-white" : "text-strong"}`}
         style={
           {
             "--at": `${SPLIT_AT}s`,
@@ -495,63 +395,3 @@ const Columns = memo(function Columns() {
 const Lettering = memo(function Lettering() {
   return <CreatedToCreate id="lettering-loading" at={WRITE_AT} pace={WRITE_PACE} />;
 });
-
-/**
- * The lettering again, finished, for the ink to run: each stroke its own
- * path, so each can swirl on its own beat, and the circle they pool into,
- * in the pool's own units. The whole is drawn
- * through a gooey filter — a blur, then a hard alpha threshold — which is what
- * makes strokes that touch flow into one another like wet ink. The blur starts
- * at nothing, so the swap from the write is seamless, and the filter comes off
- * for the flood, which runs far past the box it is cut to.
- */
-function Pooling({
-  poolRef,
-  gooRef,
-  strokesRef,
-  circleRef,
-  blurRef,
-}: {
-  poolRef: RefObject<SVGSVGElement | null>;
-  gooRef: RefObject<SVGGElement | null>;
-  strokesRef: RefObject<(SVGPathElement | null)[]>;
-  circleRef: RefObject<SVGCircleElement | null>;
-  blurRef: RefObject<SVGFEGaussianBlurElement | null>;
-}) {
-  const { width, height } = letteringViewBox;
-  return (
-    <svg
-      ref={poolRef}
-      aria-hidden
-      viewBox={`0 0 ${width} ${height}`}
-      className="absolute inset-0 size-full overflow-visible"
-    >
-      <defs>
-        <filter
-          id="loader-ink"
-          filterUnits="userSpaceOnUse"
-          x={-120}
-          y={-120}
-          width={width + 240}
-          height={height + 240}
-          colorInterpolationFilters="sRGB"
-        >
-          <feGaussianBlur ref={blurRef} in="SourceGraphic" stdDeviation="0" />
-          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" />
-        </filter>
-      </defs>
-      <g ref={gooRef} filter="url(#loader-ink)" fill="var(--color-ink)">
-        {letterStrokes.map((s, i) => (
-          <path
-            key={s.id}
-            d={s.d}
-            ref={(el) => {
-              strokesRef.current[i] = el;
-            }}
-          />
-        ))}
-        <circle ref={circleRef} r={1} transform={place(0)} />
-      </g>
-    </svg>
-  );
-}

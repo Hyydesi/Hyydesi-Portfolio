@@ -13,7 +13,7 @@ const LINES_PER_S = 0.7;
  * About's grey panel on the right (Figma 692:62961): #e5e5e5, from 949 across
  * to the strip and from 73 down to the foot, 40 in from its sides. In it the
  * heading in sand (Polestar 20), the opening sentence large (Polestar 24/31),
- * and the rest of the copy in JetBrains Mono Bold 13/22.
+ * and the rest of the copy in Unica77 Bold 13/22 (Figma: JetBrains Mono).
  *
  * The copy is longer than the panel, so it rolls up through it like credits,
  * slowly and on a loop: two copies stacked, the pair sliding up by one and

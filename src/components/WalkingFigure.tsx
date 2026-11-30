@@ -3,6 +3,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { CutoutVideo, cutoutSource } from "@/components/CutoutVideo";
 import { DanceCursor } from "@/components/DanceCursor";
+import { PixelReveal } from "@/components/PixelReveal";
 
 /**
  * Hyydesi in Home's hero: idling on the spot until the page is scrolled, then
@@ -18,8 +19,8 @@ import { DanceCursor } from "@/components/DanceCursor";
  * He doesn't go with the scroll itself but after it, at no more than his own
  * walking pace (PACE): a flick of the wheel sets him off and he walks it out
  * rather than dashing. Back, he goes twice as fast, so the page isn't held up
- * waiting for him. As he sets off, the hero's right-hand column fades: his
- * progress is written to `--walk` on the hero for it to read.
+ * waiting for him. His progress is written to `--walk` on the hero, for
+ * anything there that should make way for him to read.
  *
  * At rest he can be made to dance: over him the cursor asks for it ("Click —
  * to dance", DanceCursor), and a press plays a dance clip, cut out the same
@@ -34,17 +35,31 @@ import { DanceCursor } from "@/components/DanceCursor";
 /** The walking clip's frames 36 → 146, every other one. */
 const FRAMES = 56;
 const FIRST = 36;
-const LAST = 146;
+/**
+ * He stands in the middle of the hero now, so the clip's 110 frames don't
+ * take him off the screen: past its end the walk carries on round its last
+ * full stride — frames 39 → 49 of ours, frame 50 being 39 again — to clip
+ * frame LAST, far enough to clear the right-hand edge.
+ */
+const LAST = 186;
+const LOOP_FROM = 39;
+const LOOP = 11;
 const src = (k: number) => `/assets/home-walk/${String(k).padStart(2, "0")}.webp`;
+/** Which of our frames shows at a clip frame, round the last stride once past the clip's end. */
+function frameAt(frame: number) {
+  const k = Math.round((frame - FIRST) / 2);
+  return k < LOOP_FROM + LOOP ? Math.min(FRAMES - 1, k) : LOOP_FROM + ((k - LOOP_FROM) % LOOP);
+}
 
 /**
  * Where his first step lands and how fast the ground goes by, in clip frames
- * and stage `cqw` a clip frame: 17 clip pixels at the 432/1254 the clip is
- * drawn at. He eases into it over the first step.
+ * and stage `cqw` a clip frame: 17 clip pixels at the 508/1254 the clip is
+ * drawn at (his box is 508 tall on the 1440 stage). He eases into it over the
+ * first step.
  */
 const STEP_FROM = 52;
 const EASE_IN = 6;
-const GROUND_CQW = (17 * 432) / 1254 / 14.4;
+const GROUND_CQW = (17 * 508) / 1254 / 14.4;
 
 /** How far he has walked, in `cqw`, at a given clip frame. */
 function walked(frame: number) {
@@ -73,14 +88,14 @@ const HANDOVER = 0.04;
 
 /**
  * How fast he may go through the walk, in shares of it a second: the clip's
- * own pace, 110 frames at 24 a second. Walking back, twice that.
+ * own pace, 24 frames a second. Walking back, twice that.
  */
 const PACE = 24 / (LAST - FIRST);
 const BACK_PACE = PACE * 2;
 /** How quickly he closes on where the scroll is, once near it (per second). */
 const CLOSE = 8;
 
-export function WalkingFigure({ shift, maskAt = 0 }: { shift: number; maskAt?: number }) {
+export function WalkingFigure({ shift, revealAt = 0 }: { shift: number; revealAt?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const frames = useRef<HTMLImageElement[]>([]);
   const [ready, setReady] = useState(false);
@@ -166,7 +181,7 @@ export function WalkingFigure({ shift, maskAt = 0 }: { shift: number; maskAt?: n
   }, [walk, ready]);
 
   const frame = FIRST + walk * (LAST - FIRST);
-  const k = Math.round(walk * (FRAMES - 1));
+  const k = frameAt(frame);
 
   useEffect(() => {
     const el = canvas.current;
@@ -224,14 +239,11 @@ export function WalkingFigure({ shift, maskAt = 0 }: { shift: number; maskAt?: n
 
   return (
     <>
-      {/* The idle clip comes up under a mask with the page, `maskAt` ms
-          into its entrance. The walk stays outside the mask, which would
+      {/* The idle clip comes up square by square from his boots, `revealAt`
+          ms after the page is clear. The walk stays outside it, which would
           otherwise cut him off at the edge of the box as he walks. */}
-      <div
-        className="enter-mask absolute inset-0"
-        style={{ ["--mask-at" as string]: `${maskAt}ms` }}
-      >
-        <div className="enter-rise absolute inset-0">
+      <div className="absolute inset-0">
+        <PixelReveal delay={revealAt} duration={1600} columns={24} from="bottom">
           <CutoutVideo
             webm="/assets/home-figure-idle.webm"
             hevc="/assets/home-figure-idle.mov"
@@ -239,7 +251,7 @@ export function WalkingFigure({ shift, maskAt = 0 }: { shift: number; maskAt?: n
             className="absolute inset-0 size-full object-contain"
             style={{ opacity: still ? 1 - shift : dancing ? 0 : 1 - walking }}
           />
-        </div>
+        </PixelReveal>
       </div>
       <video
         ref={dance}

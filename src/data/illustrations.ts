@@ -1,7 +1,7 @@
 /**
  * Figma 233:25715 — /work/illustration.
  *
- * Eighteen pieces in Figma's order, each a flattened 2× square picture at
+ * Sixteen pieces in Figma's order (two of its eighteen taken out by request), each a flattened 2× square picture at
  * `/assets/illustrations/<slug>.webp`, laid out as a masonry (see
  * MasonryGrid). `name` is set only where the piece names itself (a title
  * lettered into the artwork);
@@ -33,13 +33,11 @@ export const illustrations: Illustration[] = [
   { slug: "illo-08", name: "Zisse", year: "", ratio: 1 },
   { slug: "illo-09", name: "", year: "", ratio: 2 / 3 },
   { slug: "illo-10", name: "Humble", year: "", ratio: 1 },
-  { slug: "illo-11", name: "", year: "", ratio: 1 },
   { slug: "illo-12", name: "", year: "", ratio: 3 / 4 },
   { slug: "illo-13", name: "", year: "", ratio: 2 / 3 },
   { slug: "illo-14", name: "", year: "", ratio: 4 / 5 },
   { slug: "illo-15", name: "Seulgi", year: "", ratio: 4 / 5 },
   { slug: "illo-16", name: "", year: "", ratio: 1 },
-  { slug: "illo-17", name: "", year: "", ratio: 2 / 3 },
   { slug: "illo-18", name: "", year: "", ratio: 1 },
 ];
 

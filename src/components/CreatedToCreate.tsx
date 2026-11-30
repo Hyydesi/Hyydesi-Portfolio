@@ -101,6 +101,7 @@ export function CreatedToCreate({
           key={s.id}
           href={`#${id}-ink-${i}`}
           fill="var(--color-ink)"
+          className="lettering-ink"
           mask={`url(#${id}-mask-${i})`}
         />
       ))}

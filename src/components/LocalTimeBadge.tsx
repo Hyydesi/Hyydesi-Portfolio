@@ -39,7 +39,7 @@ export function LocalTimeBadge({
       <p className={`font-mono text-[14.147px] leading-normal tracking-[0.2829px] whitespace-nowrap ${onAccent ? "text-white" : "text-muted"}`}>
         Working Globally
       </p>
-      <div className={`flex items-center gap-1.5 font-sans text-[16px] leading-normal font-semibold uppercase ${onAccent ? "text-white" : "text-strong"}`}>
+      <div className={`flex items-center gap-1.5 font-sans text-[16px] leading-normal font-semibold uppercase tabular-nums ${onAccent ? "text-white" : "text-strong"}`}>
         <span>{site.city}</span>
         <time suppressHydrationWarning>{time}</time>
       </div>

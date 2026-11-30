@@ -1,221 +1,237 @@
 "use client";
 
-import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal, riseAfterHeading } from "@/components/BlockReveal";
+import { useEffect, useState } from "react";
 import { LoopVideo } from "@/components/LoopVideo";
 import { RollingText } from "@/components/RollingText";
 import { anton } from "@/components/anton";
+import { useEased } from "@/components/useEased";
+import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal } from "@/components/BlockReveal";
 import { type Service, services, servicesIntro } from "@/data/site";
 
 /**
- * A card's width: Figma's 950 on the 1440 frame, unless the window is too
- * short for a 16:9 picture that wide plus the heading above and the caption
- * below — then as wide as the height allows.
+ * Home's services (Figma 793:22449), the panel that comes up after About: a
+ * screen of introduction, then a screen to a discipline, in the order they
+ * have always come in.
+ *
+ * The introduction has the line ("Tech, with a little soul") where the
+ * disciplines' names go, in the navy block reveal as the panel comes to rest
+ * and rolling after, and the note low in the middle (Unica77 36, opened to 47 from Figma's 39, muted,
+ * 598 wide at 620, 542 down); the frame waits a screen below its place and
+ * the corner list at 1041, and both come up into their places as the page
+ * scrolls on to the first discipline. Then, a screen to each:
+ *
+ *   - down the left, the discipline's name at the top (the display face,
+ *     64/62, 453 wide) and what it covers at the foot (Unica77 20, muted);
+ *     the disciplines are stacked a screen apart and that column scrolls up
+ *     with the page, one coming up under the other;
+ *   - on the right, one frame (817.8 × 460, corners 12) whose picture changes
+ *     from within once a discipline's name has come to rest in its place:
+ *     that discipline's clip then slides up into it behind a mask rising from
+ *     its foot, the one before staying put under it;
+ *   - in the bottom-right corner, the disciplines' names, the current one in
+ *     full and the ones either side of it at 22% (round the ring, so there
+ *     are always three), running up with the rest.
+ *
+ * `progress` (0 → 1) is how far through the disciplines the page is. It moves
+ * in steps: a stretch of rest on each, then the move to the next, eased, and
+ * all of it followed a little behind the scroll so the wheel's steps glide.
+ * While `rolling`, the names' letters roll over one at a time.
  */
-const CARD_W = "min(65.972cqw, calc((100vh - 25.6cqw) * 16 / 9))";
 
+/** One discipline's screen, the height of the 1440×750 stage, in `cqw`. */
+const SCREEN = 52.083;
+/** Of each step between two disciplines, the share spent at rest at either end. */
+const REST = 0.18;
+/** How near a whole discipline the column has to be for its name to count as home. */
+const HOME = 0.02;
+/** The frame's change, once a name is home (the `frame-rise` keyframes). */
+const RISE_MS = 900;
+/** The corner list: a row, and the gap after it, 16 set on a 27 pitch. */
+const PITCH = 1.875;
 /**
- * Home's services (Figma 371:79756), the panel that comes up after About: the
- * heading row along the top, and under it a card a discipline in one long row
- * that runs sideways as the page scrolls.
- *
- * `progress` (0 → 1) is how far along the row is; the page's scroll drives it.
- * The first card starts a place to the right, in the second slot. The row
- * then moves a slot at a time: the card in the second slot slides back into
- * the first, pushing the one there out to the left, and the next card rises
- * from below into the room it opens up — keeping its place in the row, a gap
- * behind the card ahead, so the two never cross.
- * Once the last card is up, the row runs on until it meets the edge. Dragging the row moves it too, by handing the drag back
- * to the page as scroll through `onScrub` (in shares of the travel), so the
- * wheel and the hand never disagree about where it is.
- *
- * The heading comes in as the site's others do: the navy block reveal once
- * the panel has come to rest, the note a beat after, and from then on, while
- * the panel is on screen, the line's letters roll over one at a time. The
- * cards wait for it: the panel comes up bare, and they rise in under the
- * heading once its line is in.
+ * How far below their places the frame (a screen, coming up with the page)
+ * and the corner list (1041 against 649) wait on the introduction, in `cqw`.
  */
+const FRAME_LOW = SCREEN;
+const LIST_LOW = 27.222;
+
+const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
 export function HomeServices({
   progress,
   revealed,
   rolling,
-  onScrub,
 }: {
   progress: number;
   revealed: boolean;
   rolling: boolean;
-  onScrub: (share: number) => void;
 }) {
-  const viewRef = useRef<HTMLDivElement>(null);
-  const rowRef = useRef<HTMLDivElement>(null);
-  // One card and the gap after it, and how far the row then has to travel for
-  // its last card to come in to the edge.
-  const [{ slot, run }, setSize] = useState({ slot: 0, run: 0 });
-  const travel = slot + run;
-  const drag = useRef<{ x: number; id: number } | null>(null);
-  const [dragging, setDragging] = useState(false);
+  const last = services.length - 1;
+  // Where along the column the page is, in screens, resting on each: -1 the
+  // introduction, then 0 to the last discipline.
+  const t = useEased(progress) * (last + 1) - 1;
+  const from = Math.min(Math.floor(t), last);
+  const at = from + easeInOut(clamp01((t - from - REST) / (1 - 2 * REST)));
+  // The frame and the corner list, low on the introduction, up by the first.
+  const low = clamp01(-at);
+  const listAt = Math.max(0, at);
 
+  // The discipline whose name is home, and the frame's picture: it changes
+  // only once a name has come to rest, the new clip rising over the old. On
+  // the introduction it holds the first.
+  const near = Math.round(at);
+  const home = Math.abs(at - near) < HOME ? Math.max(0, near) : null;
+  // Each clip keeps its key from when it rose, so the one going under is the
+  // same element, still playing, and never moved in the page.
+  type Shown = { index: number; key: number };
+  const [frame, setFrame] = useState<{ shown: Shown; under: Shown | null }>({
+    shown: { index: 0, key: 0 },
+    under: null,
+  });
   useEffect(() => {
-    const view = viewRef.current;
-    const row = rowRef.current;
-    if (!view || !row) return;
-    const measure = () => {
-      const [first, second] = row.children as HTMLCollectionOf<HTMLElement>;
-      setSize({
-        slot: second ? second.offsetLeft - first.offsetLeft : 0,
-        run: Math.max(0, row.scrollWidth - view.clientWidth),
-      });
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(view);
-    observer.observe(row);
-    return () => observer.disconnect();
-  }, []);
-
-  // Touch scrolls the page natively, which moves the row anyway; the drag is
-  // for a mouse or a pen.
-  const onDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "touch" || e.button !== 0) return;
-    drag.current = { x: e.clientX, id: e.pointerId };
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setDragging(true);
-  };
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId || !travel) return;
-    const dx = e.clientX - d.x;
-    d.x = e.clientX;
-    // Pulling left brings the next cards in, as on any carousel.
-    onScrub(-dx / travel);
-  };
-  const onUp = (e: PointerEvent<HTMLDivElement>) => {
-    if (drag.current?.id !== e.pointerId) return;
-    drag.current = null;
-    setDragging(false);
-  };
-
-  // The row's offset: a slot to the right at the start, then on to the left.
-  const x = slot - progress * travel;
-  // How many slots the row has moved. Card `i` waits below the window, in its
-  // place right behind the card ahead, while that card makes most of its way
-  // back from the second slot; then it rises, easing to rest just as it lands
-  // in the second slot and the card ahead in the first.
-  const steps = slot ? (progress * travel) / slot : Number.POSITIVE_INFINITY;
-  const shift = (i: number) => {
-    const local = steps - (i - 1);
-    if (i === 0 || local >= 1) return undefined;
-    const rise = 1 - (1 - Math.max(0, (local - RISE_FROM) / (1 - RISE_FROM))) ** 3;
-    return `translateY(${(1 - rise) * 100}vh)`;
-  };
+    if (home === null) return;
+    setFrame((now) =>
+      home === now.shown.index
+        ? now
+        : { shown: { index: home, key: now.shown.key + 1 }, under: now.shown },
+    );
+  }, [home]);
 
   return (
     <>
-      {/* Figma 362:78922: 40 in from either edge, the line 617 wide set 36/38
-          in the display face, the note 357 wide in Inter Medium 14. */}
-      <div className="absolute inset-x-0 top-[8.75cqw] flex items-start justify-between px-[2.778cqw] text-strong">
-        <h2 className="w-[42.847cqw] font-display text-[2.5cqw] leading-[2.639cqw]">
-          <BlockReveal
-            text={servicesIntro.heading}
-            play={revealed}
-            after={<RollingText text={servicesIntro.heading} active={rolling} />}
-          />
-        </h2>
-        <p className="w-[24.792cqw] font-sans text-[0.972cqw] leading-[normal] font-medium">
-          <BlockReveal
-            text={servicesIntro.body}
-            play={revealed}
-            delay={BLOCK_MS / 2 + 3 * BLOCK_STAGGER_MS}
-          />
-        </p>
+      {/* The introduction, a screen above the first discipline, going up
+          with the column. */}
+      {at < 0.2 ? (
+        <div
+          className="absolute inset-x-0 top-0"
+          style={{ height: `${SCREEN}cqw`, transform: `translateY(${(-1 - at) * SCREEN}cqw)` }}
+        >
+          <h2 className="absolute top-[7.569cqw] left-[1.111cqw] w-[31.458cqw] font-display text-[4.444cqw] leading-[4.306cqw] text-strong uppercase">
+            <BlockReveal
+              text={servicesIntro.heading}
+              play={revealed}
+              after={<RollingText text={servicesIntro.heading} active={rolling && at < -0.5} />}
+            />
+          </h2>
+          <p className="absolute top-[37.639cqw] left-[43.056cqw] w-[41.528cqw] font-text text-[2.5cqw] leading-[3.264cqw] text-muted">
+            <BlockReveal
+              text={servicesIntro.body}
+              play={revealed}
+              delay={BLOCK_MS / 2 + 3 * BLOCK_STAGGER_MS}
+            />
+          </p>
+        </div>
+      ) : null}
+
+      {/* The left-hand column, a screen to each discipline. */}
+      <div className="absolute inset-y-0 left-0 w-[40cqw] overflow-hidden">
+        {services.map((service, i) => {
+          const d = i - at;
+          if (Math.abs(d) > 1.2) return null;
+          return (
+            <div
+              key={service.title}
+              className="absolute inset-x-0 top-0"
+              style={{ height: `${SCREEN}cqw`, transform: `translateY(${d * SCREEN}cqw)` }}
+            >
+              <h3 className="absolute top-[7.569cqw] left-[1.111cqw] w-[31.458cqw] font-display text-[4.444cqw] leading-[4.306cqw] text-strong uppercase">
+                <RollingText text={service.title} active={rolling && Math.abs(d) < 0.5} />
+              </h3>
+              <ul className="absolute top-[42.292cqw] left-[1.111cqw] flex w-[19.097cqw] flex-col gap-[0.556cqw] font-text text-[1.389cqw] leading-[normal] text-muted">
+                {service.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </div>
 
-      {/* The row, 57 under the heading's line. */}
+      {/* The frame (Figma 793:22478): once a discipline's name is home, its
+          clip rises into the frame over the last behind a mask opening from
+          the foot. */}
       <div
-        ref={viewRef}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-        className={`absolute inset-x-0 top-[15.347cqw] select-none ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+        className="absolute top-[7.569cqw] left-[42.083cqw] aspect-[817.778/460] w-[56.79cqw] overflow-hidden rounded-[12px] bg-white"
+        style={{ ["--rise-ms" as string]: `${RISE_MS}ms`, transform: low ? `translateY(${low * FRAME_LOW}cqw)` : undefined }}
       >
-        <div
-          ref={rowRef}
-          className="flex w-max gap-[1.111cqw] px-[2.778cqw]"
-          style={{ transform: `translateX(${x}px)` }}
-        >
-          {services.map((service, i) => (
-            <Card
+        {frame.under ? <Clip key={frame.under.key} service={services[frame.under.index]} /> : null}
+        <Clip
+          key={frame.shown.key}
+          service={services[frame.shown.index]}
+          rise={frame.shown.key > 0}
+          onRisen={() => setFrame((now) => ({ ...now, under: null }))}
+        />
+      </div>
+
+      {/* The corner list (Figma 793:22485): 224 wide, flush right 16 in, the
+          current discipline in the middle row and the ones either side of it
+          above and below — round the ring, so the first has the last above
+          it and the last the first below, and all three rows are always
+          filled. */}
+      <div
+        aria-hidden
+        className="absolute top-[45.069cqw] right-[1.111cqw] w-[15.556cqw] overflow-hidden"
+        style={{
+          height: `${PITCH * 3}cqw`,
+          transform: low ? `translateY(${low * LIST_LOW}cqw)` : undefined,
+        }}
+      >
+        {services.map((service, i) => {
+          const n = services.length;
+          // How far this row is from the current one, the short way round.
+          const d = ((((i - listAt + n / 2) % n) + n) % n) - n / 2;
+          const away = Math.abs(d);
+          const opacity = away <= 1 ? 1 - 0.78 * away : Math.max(0, 0.22 * (2 - away));
+          return (
+            <p
               key={service.title}
-              service={service}
-              index={i}
-              shown={revealed}
-              shift={shift(i)}
-            />
-          ))}
-        </div>
+              className="absolute inset-x-0 top-0 text-right font-text text-[1.111cqw] leading-[normal] text-strong"
+              style={{ transform: `translateY(${(d + 1) * PITCH}cqw)`, opacity }}
+            >
+              {service.title}
+            </p>
+          );
+        })}
       </div>
     </>
   );
 }
 
-/** How far through each slot's move the next card starts rising into the row. */
-const RISE_FROM = 0.5;
-
-/** Each card comes in this long after the one before it. */
-const CARD_STAGGER_MS = 90;
-
 /**
- * One discipline (Figma 371:79693): the 16:9 picture, and 16 under it the
- * caption (ServiceCaption). It comes in after the heading, a beat behind the
- * card before it.
+ * A discipline's clip filling the frame, rising into it when `rise` is set:
+ * the mask opens from the foot while the picture slides up inside it.
  */
-function Card({
+function Clip({
   service,
-  index,
-  shown,
-  shift,
+  rise = false,
+  onRisen,
 }: {
   service: Service;
-  index: number;
-  shown: boolean;
-  /** A transform of its own on top of the row's, while it rises into its slot. */
-  shift?: string;
+  rise?: boolean;
+  onRisen?: () => void;
 }) {
+  if (!service.video) return null;
   return (
     <div
-      className="shrink-0"
-      style={{
-        width: CARD_W,
-        ...riseAfterHeading(shown, BLOCK_MS + BLOCK_STAGGER_MS + index * CARD_STAGGER_MS),
+      className={`absolute inset-0 overflow-hidden ${rise ? "frame-rise" : ""}`}
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget) onRisen?.();
       }}
     >
-      {/* Measured against the card from here in, so the caption keeps Figma's
-          proportions to the picture however wide the window lets the card be:
-          950 across is 100cqw. (The 16 under the picture is the caption's
-          own padding: a gap here would be measured against the page.) */}
-      <div
-        className="flex flex-col [container-type:inline-size]"
-        style={shift ? { transform: shift } : undefined}
-      >
-        <div className="relative aspect-[950/534.375] w-full overflow-hidden rounded-[12px] bg-white">
-          {service.video ? (
-            <LoopVideo
-              src={service.video}
-              small={service.videoSmall}
-              poster={service.poster}
-              className="pointer-events-none size-full object-cover"
-            />
-          ) : null}
-        </div>
-        <ServiceCaption service={service} index={index} />
-      </div>
+      <LoopVideo
+        src={service.video}
+        small={service.videoSmall}
+        poster={service.poster}
+        className={`pointer-events-none size-full object-cover ${rise ? "frame-rise-media" : ""}`}
+      />
     </div>
   );
 }
 
 /**
  * A discipline's caption (Figma 363:79015), 12 in: its number on the left in
- * JetBrains Mono 20, its name from 202 in Anton caps — 44 rather than Figma's
+ * Unica77 20 (Figma: JetBrains Mono), its name from 202 in Anton caps — 44 rather than Figma's
  * 32, on a line as tall as itself with the number centred on it — and what it
  * covers flush right down the other side in Mono 14, 4 apart — in `cqw` of
  * the card, 950 wide in Figma. `compact` sets it for a phone: the name on the

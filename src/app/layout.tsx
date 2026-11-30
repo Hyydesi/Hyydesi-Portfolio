@@ -1,23 +1,10 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Noto_Serif, Schoolbell } from "next/font/google";
+import { Noto_Serif, Schoolbell } from "next/font/google";
 import localFont from "next/font/local";
 import { INTRO_SEEN_SCRIPT } from "@/components/introSeen";
 import { SiteChrome } from "@/components/SiteChrome";
 import { site } from "@/data/site";
 import "./globals.css";
-
-// Small UI labels (nav, contact, Close) are set in Inter Semi Bold in Figma.
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
-  display: "swap",
-});
 
 const notoSerif = Noto_Serif({
   subsets: ["latin"],
@@ -42,11 +29,24 @@ const polestar = localFont({
   display: "swap",
 });
 
-// The text face on the About stage — set in Unica77 LL in Figma.
+// The site's text face, Unica77 — set in Unica77 LL in Figma, and standing in
+// for the Inter Figma sets its small UI labels in (nav, contact, Close). Only
+// its regular cut is to hand, so its bold is the Polestar cut of Unica77 the
+// headlines use: anything set semibold or heavier takes that, anything
+// lighter the regular, and nothing is ever thickened by the browser.
 const unica = localFont({
-  src: "../fonts/unica77-ll.woff2",
+  src: [
+    { path: "../fonts/unica77-ll.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/polestar-unica77-tt.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-unica",
   display: "swap",
+  // Unica77 LL's own line is exactly as tall as its em, so text left at a
+  // `normal` line height sat on rows packed tight together. A line gap the
+  // size of a third of the em (split above and below each line) gives it the
+  // room Inter's had and a little more; the bold cut is given the same, so
+  // the two set on the same rows. Explicit line heights are unaffected.
+  declarations: [{ prop: "line-gap-override", value: "32%" }],
 });
 
 export const metadata: Metadata = {
@@ -63,7 +63,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrains.variable} ${notoSerif.variable} ${schoolbell.variable} ${polestar.variable} ${unica.variable}`}
+      className={`${notoSerif.variable} ${schoolbell.variable} ${polestar.variable} ${unica.variable}`}
       // The <head> script may mark <html> before React gets to it.
       suppressHydrationWarning
     >

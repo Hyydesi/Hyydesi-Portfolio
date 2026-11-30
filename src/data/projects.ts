@@ -162,8 +162,8 @@ export type ProductFlow = {
   /** The plate's clip: for wider windows, for phones, and its first frame. */
   video?: { src: string; small: string; poster: string };
   /**
-   * A flow told from its first frame: it waits on its poster until half the
-   * plate is in view, and plays from the start each time it comes back.
+   * A flow told from its first frame: it waits on its poster until a third of
+   * the plate is in view, and plays from the start each time it comes back.
    */
   fromTheTop?: boolean;
   /** A blank plate's name, low on the left. */

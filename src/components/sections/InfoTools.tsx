@@ -69,7 +69,7 @@ export function InfoTools() {
         <p
           data-typing={shown && settled ? "" : undefined}
           style={{ "--enter": `${INTRO_AT}ms` } as CSSProperties}
-          className="font-sans text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-graphite lg:w-[89.216%] lg:indent-[7.083cqw] lg:text-[2.222cqw]"
+          className="font-sans text-[24px] leading-[1.35] font-medium tracking-[-0.02em] text-graphite lg:w-[89.216%] lg:indent-[7.083cqw] lg:text-[2.222cqw]"
         >
           <TypeOn text={tools.intro} step={INTRO_STEP} />
         </p>

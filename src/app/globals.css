@@ -22,12 +22,13 @@
   /* The highlighter behind marked phrases: React Bits' Blur Highlight pink. */
   --color-mark: #ff9ffc;
 
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
+  --font-sans: var(--font-unica), system-ui, sans-serif;
+  /* The site's mono slot, once JetBrains Mono, is set in Unica77 too. */
+  --font-mono: var(--font-unica), system-ui, sans-serif;
   --font-serif: var(--font-noto-serif), Georgia, "Times New Roman", serif;
   --font-hand: var(--font-schoolbell), "Comic Sans MS", cursive;
   --font-display: var(--font-polestar), system-ui, sans-serif;
-  --font-text: var(--font-unica), var(--font-inter), system-ui, sans-serif;
+  --font-text: var(--font-unica), system-ui, sans-serif;
 }
 
 :root {
@@ -38,6 +39,8 @@ html {
   scroll-behavior: smooth;
   /* The page's own scrollbar is ScrollRail; the browser's is hidden. */
   scrollbar-width: none;
+  /* Unica77's bold is a cut of its own (see layout.tsx); never a faked one. */
+  font-synthesis-weight: none;
 }
 html::-webkit-scrollbar {
   display: none;
@@ -156,6 +159,40 @@ body {
   animation-delay: calc(var(--enter, 0ms) + var(--mask-at, 0ms));
 }
 
+/* The hero's name rolling in letter by letter (HeroName): each letter's reel,
+   its copies 212 apart (the 200 line and a 6% gap), turned up from a line
+   below to its last copy on the line — GSAP's power3.inOut over 1.4s. */
+@keyframes name-reel {
+  from {
+    transform: translateY(212px);
+  }
+  to {
+    transform: translateY(-636px);
+  }
+}
+.name-reel {
+  animation: name-reel 1.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+/* Home holds the nav back while the intro hands over to it, and brings it in
+   as its own beat of the hero's entrance (LoadingScreen sets this; HomeHero
+   clears it). */
+[data-site-nav] {
+  transition:
+    opacity 700ms ease,
+    translate 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-hero-nav="hidden"] [data-site-nav] {
+  opacity: 0;
+  translate: 0 -16px;
+  pointer-events: none;
+}
+
+/* The lettering's ink, so it can turn white with the loading screen. */
+.lettering-ink {
+  transition: fill 1000ms ease-in-out;
+}
+
 /* A /work service tab filling from the left as it is pressed (WorkShell). */
 @keyframes tab-sweep {
   from {
@@ -224,15 +261,79 @@ body {
 .card-roll {
   animation: card-roll var(--roll-s, 40s) linear infinite;
 }
+/* Home About's row on a phone: two runs side by side, slid left by one run's
+   width and started over, so the seam never shows. */
+@keyframes row-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.row-drift {
+  animation: row-drift var(--drift-s, 60s) linear infinite;
+}
+
 .card-roll-window:hover .card-roll {
   animation-play-state: paused;
+}
+
+/* Home's services frame: a discipline's clip rises into it behind a mask
+   opening from the foot, the picture sliding up inside the mask. */
+@keyframes frame-rise {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes frame-rise-media {
+  from {
+    transform: translateY(30%);
+  }
+  to {
+    transform: none;
+  }
+}
+.frame-rise {
+  animation: frame-rise var(--rise-ms, 900ms) cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+.frame-rise-media {
+  animation: frame-rise-media var(--rise-ms, 900ms) cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+/* Home About's window: each piece opens over the last from the window's
+   bottom-right corner, its picture settling from a little larger. */
+@keyframes turn-in {
+  from {
+    clip-path: inset(100% 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes turn-in-media {
+  from {
+    transform: scale(1.18);
+  }
+  to {
+    transform: none;
+  }
+}
+.turn-in {
+  animation: turn-in var(--turn-ms, 640ms) cubic-bezier(0.65, 0, 0.35, 1) both;
+  will-change: clip-path;
+}
+.turn-in-media {
+  animation: turn-in-media var(--settle-ms, 830ms) cubic-bezier(0.33, 1, 0.68, 1) both;
+  will-change: transform;
 }
 
 /* Left alone these would cycle at 0.01ms and blur; stop them outright. */
 @media (prefers-reduced-motion: reduce) {
   .loader-ring > *,
   .info-ring,
-  .card-roll {
+  .card-roll,
+  .row-drift {
     animation-name: none;
   }
 }
@@ -370,9 +471,12 @@ html[data-intro-seen] [data-loading-screen] {
 }
 
 .loader-part {
+  /* The colour only holds its start until it plays, so that afterwards the
+     line can turn white with the screen (a held animation would pin it). */
   animation:
-    loader-part-left 900ms cubic-bezier(0.65, 0, 0.35, 1) var(--at) both,
-    loader-part-colour 900ms linear var(--at) both;
+    loader-part-left 1300ms cubic-bezier(0.65, 0, 0.35, 1) var(--at) both,
+    loader-part-colour 1300ms linear var(--at) backwards;
+  transition: color 1000ms ease-in-out;
 }
 
 @keyframes loader-ring-in {
@@ -492,6 +596,22 @@ html[data-intro-seen] [data-loading-screen] {
 }
 [data-nav-tone="light"] .nav-strip {
   opacity: 0;
+}
+
+/* The sound control rides in the compact bar, outside the nav, so it is
+   turned white over the footer here — except on the open menu's white card.
+   Its cursor's square and label, drawn at the pointer, go white with it. */
+[data-sound-control] {
+  transition: color 400ms ease;
+}
+[data-nav-tone="light"] [data-sound-control]:not([data-on-card]) {
+  color: #fff;
+}
+[data-nav-tone="light"] [data-square-cursor-mark] {
+  background-color: #fff;
+}
+[data-nav-tone="light"] [data-square-cursor-label] {
+  color: #fff;
 }
 
 /* The menu square is navy itself, so on the navy it would vanish. */

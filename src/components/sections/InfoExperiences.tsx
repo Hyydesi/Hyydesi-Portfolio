@@ -448,7 +448,7 @@ function Opened({ job }: { job: Experience }) {
             ))}
           </span>
         </span>
-        <span className="flex list-disc flex-col gap-1 pl-5 font-sans text-[13px] leading-[16px] text-strong lg:gap-[0.278cqw] lg:pl-[1.354cqw] lg:text-[0.903cqw] lg:leading-[1.111cqw]">
+        <span className="flex list-disc flex-col gap-1 pl-5 font-sans text-[13px] leading-[19px] text-strong lg:gap-[0.278cqw] lg:pl-[1.354cqw] lg:text-[0.903cqw] lg:leading-[1.319cqw]">
           {job.points.map((point) => (
             <span key={point} className="list-item">
               {unorphan(point)}

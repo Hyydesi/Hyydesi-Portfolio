@@ -22,8 +22,8 @@ const TIGHT = "font-text tracking-[-0.05em]";
 const EYEBROW = { fontSize: atLeast(u(24), 14), lineHeight: 1.2 };
 /** The section headings, 40/1.2. */
 const HEADING = { fontSize: atLeast(u(40), 24), lineHeight: 1.2 };
-/** The 24 reads under a picture, 24/1.2. */
-const READ = { fontSize: atLeast(u(24), 16), lineHeight: 1.2 };
+/** The 24 reads under a picture: 24, opened to 1.4 from Figma's 1.2. */
+const READ = { fontSize: atLeast(u(24), 16), lineHeight: 1.4 };
 
 /** Text that, below `lg`, drops its Figma width and runs the window's. */
 const WRAP = "max-lg:!w-auto max-lg:px-5";
@@ -146,7 +146,7 @@ export function EchoVerseCaseStudy() {
             width: fluid(700, 970),
             marginTop: u(60),
             fontSize: atLeast(fluid(24, 36), 16),
-            lineHeight: 1.2,
+            lineHeight: 1.3,
           }}
         >
           {
@@ -159,7 +159,7 @@ export function EchoVerseCaseStudy() {
       <section style={{ paddingBlock: u(180) }}>
         <p
           className={`${TIGHT} mx-auto text-strong ${WRAP}`}
-          style={{ width: u(583), fontSize: atLeast(fluid(40, 64), 26), lineHeight: 1.1 }}
+          style={{ width: u(583), fontSize: atLeast(fluid(40, 64), 26), lineHeight: 1.25 }}
         >
           And indeed, it turned out to be the right choice—everything became brighter and more
           engaging.
@@ -172,7 +172,7 @@ export function EchoVerseCaseStudy() {
             width: u(800),
             marginLeft: u(48),
             fontSize: atLeast(fluid(40, 64), 26),
-            lineHeight: 1.1,
+            lineHeight: 1.25,
           }}
         >
           From the first sketches and moodboard, we began developing the design system.
@@ -329,7 +329,7 @@ export function EchoVerseCaseStudy() {
         ))}
         <p
           className="absolute font-display normal-case text-faint"
-          style={{ left: u(55), top: u(4985), fontSize: u(36), lineHeight: 1.25 }}
+          style={{ left: u(55), top: u(4985), fontSize: u(36), lineHeight: 1.3 }}
         >
           and +200 more screens.
         </p>

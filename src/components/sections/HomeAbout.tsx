@@ -1,251 +1,678 @@
 "use client";
 
-import { Fragment } from "react";
-import { useInView } from "@/components/useInView";
+import Link from "next/link";
+import {
+  type CSSProperties,
+  Fragment,
+  memo,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { BLOCK_MS, BLOCK_STAGGER_MS, riseAfterHeading } from "@/components/BlockReveal";
+import { DotIcon } from "@/components/DotIcon";
 import { LoopVideo } from "@/components/LoopVideo";
-import { anton } from "@/components/anton";
-import { productFlows } from "@/data/projects";
+import { RollingLetters, useLetterRoll } from "@/components/RollingText";
+import { useEased } from "@/components/useEased";
+import { useInView } from "@/components/useInView";
+import { codeMark, figureMark } from "@/data/dotIcons";
+import { productFlows, workProjects } from "@/data/projects";
 import { aboutIntro } from "@/data/site";
 
 /**
- * Home's About act (Figma 692:60304 → 692:60398), laid on the 1440×750 stage
- * in `%` and `cqw` like the rest of HomeNarrative, which drives it from the
- * page's scroll:
+ * Home's About act (Figma 809:30334 → 793:22982 → 809:30370), on the 1440×750
+ * stage in `%` and `cqw` like the rest of HomeNarrative, which drives it from
+ * the page's scroll:
  *
- *   - `letters`: the name, set huge and all but invisible behind everything
- *     (#353535 at 3%), comes up a letter at a time from under its line and
- *     then stays where it is while the rest moves over it;
- *   - `rise`: the column of flows on the left comes up from below the
- *     window (Figma's layout, mirrored);
- *   - `copyIn`: a beat later the line and the body come up into their places
- *     on the right; once the body is home its figures are picked out, a
- *     highlighter swept in behind each;
- *   - `ink`: the line inks in a word at a time, from Figma's 22% grey.
+ *   - `revealed`: the line comes in, in the middle of the window, a row at a
+ *     time behind the navy block, as "Selected works" does, and from then on
+ *     its letters roll over one at a time; once it is in, its two dot marks
+ *     light up (DotIcon) and "Discover more" rises under it;
+ *   - `headUp`: the line goes up to the top; `open` once it is nearly there;
+ *   - then, on its own clock: a window opens under the line with the work
+ *     running up through it, fast, and coming to rest on one piece; the window
+ *     then deals the rest out either side into a row, each a little smaller,
+ *     and the row drifts slowly from right to left, on and on. Hovering a
+ *     piece holds the row and brings that piece up larger, with its name under
+ *     it and "View detail" at the pointer; it opens the case study, or for a
+ *     Product Design flow, that page.
  *
- * The column of flows, once in, runs up the window on its own, round and
- * round, its clips (the Product Design plates) looping as they pass.
+ * The pieces alternate between the Product Design flows and the case studies,
+ * those whose card moves on hover first, with their moving picture.
  */
 
-/** Each letter of the name sets off this much of the rise after the one before. */
-const LETTER_STEP = 0.1;
 /**
- * The column's flows, top to bottom, by their Product Design clips: the
- * payment flow, then desktop trading, the badges, the Surfcash site, and
- * trading on a phone.
+ * Where the line rests, and how far below that it waits in the middle. It is
+ * set a quarter larger than Figma's 40/44 — 50/54, its marks 80 — so its
+ * block (162 + 17 + 34) is centred from 268.5 down.
  */
-const REEL = ["payment-flow", "tophat-perp", "surfcash-badge", "surfcash-site", "tophat-perp-mobile"];
-/** How long one turn of the column takes: a brisk climb, about 48px a second at 1440. */
-const REEL_S = 20;
+const HEAD_TOP = 4.931; // cqw, y 71
+const HEAD_DROP = 13.715; // cqw, from y 268.5 up to 71
+/**
+ * The window (Figma 817:30794): 346.3 × 245, centred — 12 lower than Figma's
+ * 297, to clear the larger line. Its middle is the row's middle too.
+ */
+const WINDOW = { w: 24.051, h: 17.014, top: 21.458 };
+const ROW_MID = WINDOW.top + WINDOW.h / 2;
+/**
+ * The row (Figma 809:30460): every piece 164 tall, 8.65 apart — a flow
+ * 231.8 wide, a case study 243.9 — and the hovered one 220 tall (809:30856),
+ * its name 9 under it.
+ */
+const PIECE_H = 11.389;
+const HOVER_H = 15.278;
+const WIDTH = { flow: 16.099, case: 16.936 };
+const GAP = 0.601;
+/** How much bigger than a piece in the row the window is. */
+const DEALT_FROM = WINDOW.h / PIECE_H;
 
-const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
+/**
+ * The window's turns before the deal: five pieces, each opening over the
+ * last from the window's bottom-right corner, its picture settling from a
+ * little larger. Each sets off before the one under it has quite finished,
+ * so they run on without a stop. The first opens the window itself, the last
+ * is the piece the row is dealt out from.
+ */
+const TURNS = [1, 4, 3, 6, 0];
+const TURN_MS = 640;
+const TURN_EVERY = 470;
+/** The picture's settle runs on a little past its mask. */
+const SETTLE_MS = Math.round(TURN_MS * 1.3);
+/** The deal starts once the last picture has come to rest. */
+const TURNS_MS = (TURNS.length - 1) * TURN_EVERY + SETTLE_MS + 60;
+/** The deal: the window shrinks into the row's middle piece as the rest fan out. */
+const DEAL_MS = 1300;
+const DEAL_EASE = "cubic-bezier(0.7, 0, 0.2, 1)";
+/**
+ * The row's drift, in cqw a second (about 30px a second at 1440), and how
+ * quickly it gathers speed or comes to a stop: a share of the way to its
+ * target speed each frame at 60fps.
+ */
+const DRIFT = 2.1;
+const DRIFT_EASE = 0.04;
+
+/** The line's three rows have all come in by now. */
+const LINE_IN_MS = BLOCK_MS + 2 * BLOCK_STAGGER_MS;
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
-const plates = productFlows.flatMap((flow) => (flow.video ? [flow.video] : []));
-const reel = REEL.flatMap((name) => plates.filter((video) => video.src.endsWith(`/${name}.mp4`)));
+type Piece = {
+  kind: "case" | "flow";
+  name: string;
+  href: string;
+  poster: string;
+  src?: string;
+  small?: string;
+};
 
-export function AboutBackdrop({ letters }: { letters: number }) {
-  const chars = [...aboutIntro.backdrop];
-  const span = 1 - (chars.length - 1) * LETTER_STEP;
-  return (
-    // Figma 692:60305, stretched across the window: the letters run from 16
-    // in to 16 short of the far edge, their tops 25 down. Anton stands in for
-    // Tusker Grotesk, drawn out 14% across as the narrower face, and sized to
-    // fill that width (its capitals 0.859 of the size, so 364 tall). Set
-    // solid, the line's box is what the letters come up through.
-    <p
-      aria-hidden
-      className={`${anton.className} absolute top-[-0.2cqw] left-1/2 flex overflow-hidden text-[29.45cqw] leading-none whitespace-nowrap text-graphite uppercase opacity-[0.03]`}
-      style={{ transform: "translateX(-50%) scaleX(1.139)" }}
-    >
-      {chars.map((ch, i) => {
-        const t = easeOut(clamp01((letters - i * LETTER_STEP) / span));
-        return (
-          <span
-            key={i}
-            className="inline-block"
-            style={{ transform: `translateY(${(1 - t) * 105}%)` }}
-          >
-            {ch}
-          </span>
-        );
-      })}
-    </p>
-  );
-}
+const project = (slug: string): Piece => {
+  const p = workProjects.find((w) => w.slug === slug);
+  if (!p) throw new Error(`No project ${slug}`);
+  const base = { kind: "case" as const, name: p.listName, href: `/work/${slug}` };
+  // A hover clip framed like the tall picture comes with the tall picture.
+  if (p.hoverVideoTall) return { ...base, poster: p.thumbTall, src: p.hoverVideoTall };
+  if (p.hoverVideo) return { ...base, poster: p.thumb, src: p.hoverVideo };
+  return { ...base, poster: p.thumbTall };
+};
+/**
+ * A flow, named after its plate's label with its project in front where the
+ * label leaves it out ("Badge" → "Surfcash badge"), and its device after
+ * where two flows share a name. A flow told from its first frame opens on a
+ * near-empty plate, so for those a frame from mid-flow (`<name>-still.webp`)
+ * stands in as the picture.
+ */
+const flow = (file: string, still = false): Piece => {
+  const f = productFlows.find((x) => x.video?.src.endsWith(`/${file}.mp4`));
+  const v = f?.video;
+  if (!v || !f.label) throw new Error(`No flow ${file}`);
+  const [owner, device] = f.label.tags;
+  let name = f.label.name;
+  if (!name.toLowerCase().startsWith(owner.toLowerCase())) name = `${owner} ${name.toLowerCase()}`;
+  if (productFlows.filter((x) => x.label?.name === f.label?.name).length > 1) name += ` ${device.toLowerCase()}`;
+  return {
+    kind: "flow",
+    name,
+    href: "/work/product-design",
+    poster: still ? v.poster.replace(/\.webp$/, "-still.webp") : v.poster,
+    src: v.src,
+    small: v.small,
+  };
+};
 
-export function AboutCopy({ copyIn, ink }: { copyIn: number; ink: number }) {
-  // The figures are swept in once the body has come to rest.
-  const settled = copyIn >= 1;
-  const words = aboutIntro.heading.split(" ");
-  const inked = ink * words.length;
+/**
+ * Flow, case study, flow… The first is the one the window comes to rest on
+ * and the middle of the row: a flow, the window's own shape, so it hands over
+ * without a jump. The moving case studies come either side of it.
+ */
+const PIECES: Piece[] = [
+  flow("surfcash-badge"),
+  project("echo-verse"),
+  flow("payment-flow", true),
+  project("qash"),
+  flow("tophat-perp", true),
+  project("klever"),
+  flow("surfcash-site"),
+  project("newpay-finance"),
+  flow("tophat-perp-mobile", true),
+  project("surfcash"),
+];
+const N = PIECES.length;
+/** The row is three runs of the pieces, so the drift can wrap round unseen. */
+const RUNS = 3;
+
+/** The line, a row at a time, with a dot mark where Figma sets one. */
+const ROWS: { words: string; mark?: "figure" | "code"; after?: string }[] = [
+  { words: "Hyydesi Phan is a" },
+  { words: "product designer", mark: "figure", after: "who" },
+  { words: "gives", mark: "code", after: "tech a soul" },
+];
+
+export function AboutIntro({
+  revealed,
+  headUp,
+  open,
+  bodyIn,
+  running,
+  onSettled,
+}: {
+  revealed: boolean;
+  headUp: number;
+  open: boolean;
+  bodyIn: number;
+  running: boolean;
+  /** Told whether the row is out and drifting, the window's show over. */
+  onSettled?: (settled: boolean) => void;
+}) {
+  const lineRef = useRef<HTMLHeadingElement>(null);
+  // In once the last row's bar has drawn back; out again at once if taken back.
+  const [lineIn, setLineIn] = useState(false);
+  useEffect(() => {
+    if (!revealed) return setLineIn(false);
+    const id = window.setTimeout(() => setLineIn(true), LINE_IN_MS);
+    return () => window.clearTimeout(id);
+  }, [revealed]);
+  useLetterRoll(lineRef, lineIn && running);
+  const up = useEased(headUp);
+  const body = useEased(bodyIn);
+
   return (
-    <div
-      className="absolute inset-0"
-      style={{ transform: `translateY(${(1 - copyIn) * 100}vh)` }}
-    >
-      {/* Figma 692:60402: 666 wide, 223 down, set 66.94/68.33 — on the right
-          now, ending where it started (5 before the right-hand rail). */}
-      <h2
-        aria-label={aboutIntro.heading}
-        className="absolute top-[15.486cqw] left-[39.444%] w-[46.25cqw] font-display text-[4.649cqw] leading-[4.745cqw] normal-case text-strong"
+    <div className="absolute inset-0">
+      <div
+        className="absolute left-1/2 flex w-[48.438cqw] flex-col items-center gap-[1.181cqw]"
+        style={{ top: `${HEAD_TOP}cqw`, transform: `translate(-50%, ${(1 - smooth(up)) * HEAD_DROP}cqw)` }}
       >
-        {words.map((word, i) => (
-          <Fragment key={i}>
-            <span
-              aria-hidden
-              className="transition-opacity duration-300"
-              style={{ opacity: i < inked ? 1 : 0.22 }}
-            >
-              {word}
-            </span>
-            {i < words.length - 1 ? " " : null}
-          </Fragment>
-        ))}
-      </h2>
-      {/* Figma 692:60405: 590 wide, 479 down, Inter Medium 20/28, under the
-          line's left edge. */}
-      <p className="absolute top-[33.264cqw] left-[39.444%] w-[40.972cqw] font-sans text-[1.389cqw] leading-[1.944cqw] font-medium text-muted">
-        <Marked text={aboutIntro.body} marks={aboutIntro.marks} on={settled} />
+        <h2
+          ref={lineRef}
+          aria-label={aboutIntro.heading}
+          className="w-full text-center font-display text-[3.472cqw] leading-[3.75cqw] text-strong uppercase"
+        >
+          {ROWS.map((row, i) => (
+            <BlockRow key={i} row={row} index={i} play={revealed} lit={lineIn} />
+          ))}
+        </h2>
+        <span className="block" style={riseAfterHeading(revealed, LINE_IN_MS)}>
+          <Link
+            href="/info"
+            className="pointer-events-auto flex h-[2.361cqw] items-center border-t border-[#ffebd8] bg-gradient-to-b from-[#f5d6b9] to-[#d3b394] to-[72.392%] px-[1.111cqw] font-sans text-[0.972cqw] font-semibold text-strong transition-[filter] duration-300 hover:brightness-105"
+          >
+            Discover more
+          </Link>
+        </span>
+      </div>
+
+      <Gallery open={open} running={running} onSettled={onSettled} />
+
+      {/* Figma 793:23017: 542 wide, 593 down, Unica77 16/24 in grey, its
+          figures in black. */}
+      <p
+        className="absolute top-[41.181cqw] left-1/2 w-[37.639cqw] text-center font-text text-[1.111cqw] leading-[1.667cqw] text-[#7e7e7e]"
+        style={{ opacity: body, transform: `translate(-50%, ${(1 - easeOut(body)) * 2}cqw)` }}
+      >
+        <Picked text={aboutIntro.body} marks={aboutIntro.marks} />
       </p>
     </div>
   );
 }
 
-export function AboutReel({ rise }: { rise: number }) {
-  // Two turns of the column stacked, the pair sliding up by one and starting
-  // over (`card-roll`), so the seam never shows: each turn ends with the gap
-  // that comes before the next one's first card.
-  const turn = (hidden: boolean) => (
-    <div className="flex flex-col gap-[0.556cqw] pb-[0.556cqw]" aria-hidden={hidden || undefined}>
-      {reel.map((video) => (
-        <ReelCard key={video.src} video={video} />
-      ))}
-    </div>
-  );
-  return (
-    // Figma 692:60410: 259.68 wide, 8 apart — on the left now, 16 clear of
-    // the left-hand rail (which ends at 206), from 40 down to 40 short of the
-    // window's foot. It comes up from below as the act opens, ahead of the
-    // copy.
-    <div
-      aria-hidden
-      className="absolute top-[2.778cqw] left-[15.417%] h-[calc(100vh-5.556cqw)] w-[18.033cqw] overflow-hidden"
-      style={{ transform: `translateY(${(1 - rise) * 100}vh)` }}
-    >
-      <div className="card-roll" style={{ ["--roll-s" as string]: `${REEL_S}s` }}>
-        {turn(false)}
-        {turn(true)}
-      </div>
-      <GroundFade />
-    </div>
-  );
-}
-
 /**
- * The foot of the column going soft into the page: the cards blur more and
- * more towards the bottom edge, in layers each stronger than the last and
- * masked to a shorter stretch, while the page's own ground comes up over
- * them, so they melt away rather than stop at an edge.
+ * One row of the line behind the site's navy block (`block-bar` /
+ * `block-text`, as BlockReveal draws them), a beat after the row above. The
+ * bar covers the whole row, its dot mark too, which lights once the line is in.
  */
-const FADE_LAYERS = [
-  { blur: 2, from: 0 },
-  { blur: 6, from: 35 },
-  { blur: 14, from: 65 },
-];
-
-function GroundFade() {
+function BlockRow({
+  row,
+  index,
+  play,
+  lit,
+}: {
+  row: (typeof ROWS)[number];
+  index: number;
+  play: boolean;
+  lit: boolean;
+}) {
+  const start = index * BLOCK_STAGGER_MS;
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[32%]">
-      {FADE_LAYERS.map(({ blur, from }) => {
-        const mask = `linear-gradient(to bottom, transparent ${from}%, #000 ${Math.min(100, from + 35)}%)`;
-        return (
-          <div
-            key={blur}
-            className="absolute inset-0"
-            style={{
-              backdropFilter: `blur(${blur}px)`,
-              WebkitBackdropFilter: `blur(${blur}px)`,
-              maskImage: mask,
-              WebkitMaskImage: mask,
-            }}
-          />
-        );
-      })}
-      {/* Solid ground over the last stretch, so nothing shows at the very edge. */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(240_240_240/0)_0%,rgb(240_240_240/0.6)_45%,var(--color-canvas)_88%)]" />
-    </div>
-  );
-}
-
-/**
- * One flow in the column (Figma 692:60411): 259.68 × 183.7, corners 7.25, on
- * the plates' own #f8f8f8. Its clip is the whole Product Design plate, scaled
- * to the card's width and set 9.6 down, which puts its phone at Figma's size
- * and place.
- */
-function ReelCard({ video }: { video: { src: string; small: string; poster: string } }) {
-  return (
-    <div className="relative aspect-[259.68/183.7] w-full shrink-0 overflow-hidden rounded-[8px] bg-[#f8f8f8] lg:rounded-[0.503cqw]">
-      <LoopVideo
-        src={video.src}
-        small={video.small}
-        poster={video.poster}
-        className="pointer-events-none absolute top-[5.237%] left-0 aspect-[573.18/374] w-full object-cover"
+    <span aria-hidden className="relative mx-auto block w-fit whitespace-nowrap">
+      <span
+        style={play ? { animation: `block-text ${BLOCK_MS}ms linear ${start}ms both` } : { opacity: 0 }}
+      >
+        <RollingLetters text={row.words} />
+        {row.mark ? (
+          <>
+            {" "}
+            <span className="relative inline-block h-[3.75cqw] w-[4.5cqw] align-top">
+              <DotIcon
+                mark={row.mark === "figure" ? figureMark : codeMark}
+                play={lit}
+                className="absolute top-1/2 left-1/2 size-[5.556cqw] -translate-1/2"
+              />
+            </span>{" "}
+            <RollingLetters text={row.after ?? ""} />
+          </>
+        ) : null}
+      </span>
+      <span
+        className="absolute inset-x-0 top-1/2 h-[0.92em] -translate-y-1/2 bg-navy"
+        style={
+          play
+            ? { animation: `block-bar ${BLOCK_MS}ms ${start}ms both` }
+            : { clipPath: "inset(0 0 0 100%)" }
+        }
       />
-    </div>
+    </span>
   );
 }
 
+type Phase = "closed" | "turns" | "deal" | "row";
+
 /**
- * Text with some of its phrases picked out (Figma 692:60406): navy on a 15%
- * azure ground. The ground is swept in behind each, left to right, as the
- * pink highlighter used to be on the old About copy (`.reveal-mark`): once
- * `on`, a beat apart, and drawn back at once when it goes off again.
+ * The window and the row it becomes.
+ *
+ * `turns`: the window opens from its bottom-right corner on a first piece,
+ * and four more open over it the same way, one running on into the next, the
+ * last being the row's middle piece. `deal`: the row is laid out for real, and each
+ * piece is set back over the window, as big as it, the middle one on top;
+ * then they all go to their places together, so the window shrinks into the
+ * row's middle piece while the rest fan out from behind it. `row`: it
+ * drifts, gathering speed from a standstill, and eases to a stop while a
+ * piece is hovered. Taking the act back shuts it all again.
  */
-export function Marked({ text, marks, on = true }: { text: string; marks: string[]; on?: boolean }) {
-  const pattern = new RegExp(`(${marks.map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`);
-  let n = 0;
+const Gallery = memo(function Gallery({
+  open,
+  running,
+  onSettled,
+}: {
+  open: boolean;
+  running: boolean;
+  onSettled?: (settled: boolean) => void;
+}) {
+  const [phase, setPhase] = useState<Phase>("closed");
+  useEffect(() => onSettled?.(phase === "row"), [phase, onSettled]);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const items = useRef<(HTMLAnchorElement | null)[]>([]);
+  const offset = useRef(0);
+  const base = useRef(0);
+  const speed = useRef(0);
+  const held = useRef(false);
+
+  // The turns' pictures sit in the window, shut, from the moment the page is
+  // up, and are decoded there, so the run starts the instant it is asked for
+  // with nothing left to load or decode on the way (which would hitch it).
+  const turnImgs = useRef<(HTMLImageElement | null)[]>([]);
+  const turnsReady = useRef<Promise<unknown> | null>(null);
+  useEffect(() => {
+    turnsReady.current = Promise.all(
+      turnImgs.current.map((img) => img?.decode().catch(() => undefined)),
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!open) return setPhase("closed");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setPhase((now) => (now === "closed" ? "row" : now));
+      return;
+    }
+    let live = true;
+    void (turnsReady.current ?? Promise.resolve()).then(() => {
+      if (live) setPhase((now) => (now === "closed" ? "turns" : now));
+    });
+    return () => {
+      live = false;
+    };
+  }, [open]);
+
+  // The turns run on their own (each layer's own delay); then the deal.
+  useEffect(() => {
+    if (phase !== "turns") return;
+    const id = window.setTimeout(() => setPhase("deal"), TURNS_MS);
+    return () => window.clearTimeout(id);
+  }, [phase]);
+
+  // Centre the row's middle piece (the first of the middle run) in the window.
+  const centre = () => {
+    const row = rowRef.current;
+    const mid = items.current[N];
+    if (!row || !mid) return;
+    base.current = row.clientWidth / 2 - (mid.offsetLeft + mid.offsetWidth / 2);
+    offset.current = base.current;
+    if (stripRef.current) stripRef.current.style.transform = `translateX(${offset.current}px)`;
+  };
+
+  useLayoutEffect(() => {
+    if (phase !== "deal" && phase !== "row") return;
+    if (phase === "row" && speed.current > 0) return;
+    centre();
+    if (phase !== "deal") return;
+    const row = rowRef.current;
+    if (!row) return;
+    const box = row.getBoundingClientRect();
+    const mx = box.left + box.width / 2;
+    const moved: HTMLElement[] = [];
+    items.current.forEach((el) => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const dx = mx - (r.left + r.width / 2);
+      // Those that start and end off screen are simply left where they go.
+      if (Math.abs(dx) > box.width * 1.25) return;
+      el.style.transition = "none";
+      el.style.transform = `translate(${dx}px, 0) scale(${DEALT_FROM})`;
+      el.style.zIndex = String(1000 - Math.round(Math.abs(dx)));
+      moved.push(el);
+    });
+    void row.offsetWidth;
+    const frame = requestAnimationFrame(() => {
+      for (const el of moved) {
+        el.style.transition = `transform ${DEAL_MS}ms ${DEAL_EASE}`;
+        el.style.transform = "";
+      }
+    });
+    const done = window.setTimeout(() => {
+      for (const el of moved) {
+        el.style.transition = "";
+        el.style.zIndex = "";
+      }
+      setPhase("row");
+    }, DEAL_MS + 30);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(done);
+    };
+  }, [phase]);
+
+  // Re-centre on a resize, the row's pieces being sized in `cqw`.
+  useEffect(() => {
+    if (phase !== "row") return;
+    const onResize = () => centre();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [phase]);
+
+  // The drift: the strip goes left, put back a run's width each time it has
+  // gone that far, which shows nothing as the runs are the same. Its speed
+  // eases towards the drift, or towards nothing while a piece is held.
+  useEffect(() => {
+    if (phase !== "row" || !running) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const row = rowRef.current;
+      const strip = stripRef.current;
+      const first = items.current[0];
+      const next = items.current[N];
+      const dt = Math.min(64, now - last);
+      last = now;
+      if (row && strip && first && next) {
+        const target = held.current ? 0 : (DRIFT / 100) * row.clientWidth;
+        speed.current += (target - speed.current) * (1 - (1 - DRIFT_EASE) ** (dt / 16.7));
+        offset.current -= (dt / 1000) * speed.current;
+        const run = next.offsetLeft - first.offsetLeft;
+        if (offset.current <= base.current - run) offset.current += run;
+        strip.style.transform = `translateX(${offset.current}px)`;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [phase, running]);
+
+  useEffect(() => {
+    if (phase === "closed") speed.current = 0;
+  }, [phase]);
+
+  const dealt = phase === "deal" || phase === "row";
   return (
     <>
-      {text.split(pattern).map((part, i) => {
-        if (!marks.includes(part)) return <Fragment key={i}>{part}</Fragment>;
-        const k = n++;
-        return (
-          <span
-            key={i}
-            className="rounded-[4px] bg-no-repeat px-[0.14em] text-navy [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
-            style={{
-              backgroundImage: "linear-gradient(rgb(51 92 255 / 0.15), rgb(51 92 255 / 0.15))",
-              backgroundSize: on ? "100% 100%" : "0% 100%",
-              transition: `background-size 1s cubic-bezier(0.22, 1, 0.36, 1) ${on ? 400 + k * 350 : 0}ms`,
-            }}
-          >
+      {phase === "closed" || phase === "turns" ? (
+        <div
+          aria-hidden
+          className="absolute left-1/2"
+          style={{
+            top: `${WINDOW.top}cqw`,
+            width: `${WINDOW.w}cqw`,
+            height: `${WINDOW.h}cqw`,
+            translate: "-50% 0",
+            ["--turn-ms" as string]: `${TURN_MS}ms`,
+            ["--settle-ms" as string]: `${SETTLE_MS}ms`,
+          }}
+        >
+          {TURNS.map((index, k) => {
+            const run = phase === "turns";
+            return (
+              <div
+                key={k}
+                className={`absolute inset-0 overflow-hidden bg-[#f8f8f8] ${run ? "turn-in" : ""}`}
+                style={run ? { animationDelay: `${k * TURN_EVERY}ms` } : { clipPath: "inset(100% 0 0 100%)" }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  ref={(img) => {
+                    turnImgs.current[k] = img;
+                  }}
+                  src={PIECES[index].poster}
+                  alt=""
+                  fetchPriority="high"
+                  className={`size-full object-cover ${run ? "turn-in-media" : ""}`}
+                  style={run ? { animationDelay: `${k * TURN_EVERY}ms` } : undefined}
+                />
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {dealt ? (
+        <div
+          ref={rowRef}
+          className="absolute inset-x-0 h-0"
+          style={{ top: `${ROW_MID}cqw` }}
+          onPointerLeave={() => (held.current = false)}
+        >
+          <div ref={stripRef} className="absolute top-0 left-0 will-change-transform">
+            <div
+              className={`flex -translate-y-1/2 items-center [&:has(>a:hover)>a:not(:hover)]:opacity-60 ${phase === "row" ? "pointer-events-auto" : ""}`}
+              style={{ gap: `${GAP}cqw`, height: `${HOVER_H}cqw` }}
+            >
+              {Array.from({ length: RUNS * N }, (_, i) => {
+                const piece = PIECES[i % N];
+                return (
+                  <Card
+                    key={i}
+                    piece={piece}
+                    hidden={i < N || i >= 2 * N}
+                    ref={(el) => {
+                      items.current[i] = el;
+                    }}
+                    onHold={(on) => (held.current = on)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+});
+
+/**
+ * A piece in the row. Hovered, it grows from 164 to 220 tall (its neighbours
+ * making room and fading back a little), its name comes up under it, and
+ * "View detail" sits at the pointer inside it.
+ */
+function Card({
+  piece,
+  hidden,
+  ref,
+  onHold,
+}: {
+  piece: Piece;
+  /** One of the runs either side of the middle: kept from readers and the tab order. */
+  hidden: boolean;
+  ref: (el: HTMLAnchorElement | null) => void;
+  onHold: (on: boolean) => void;
+}) {
+  const follow = (e: ReactPointerEvent<HTMLAnchorElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--px", `${e.clientX - box.left}px`);
+    e.currentTarget.style.setProperty("--py", `${e.clientY - box.top}px`);
+  };
+  return (
+    <Link
+      ref={ref}
+      href={piece.href}
+      aria-label={`${piece.name} — view detail`}
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : undefined}
+      onPointerEnter={(e) => {
+        follow(e);
+        onHold(true);
+      }}
+      onPointerMove={follow}
+      onPointerLeave={() => onHold(false)}
+      onFocus={() => onHold(true)}
+      onBlur={() => onHold(false)}
+      className="group/piece relative block shrink-0 h-[var(--h)] w-[var(--w)] transition-[width,height,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:h-[var(--hh)] hover:w-[var(--hw)] focus-visible:h-[var(--hh)] focus-visible:w-[var(--hw)]"
+      style={
+        {
+          "--w": `${WIDTH[piece.kind]}cqw`,
+          "--hw": `${(WIDTH[piece.kind] * HOVER_H) / PIECE_H}cqw`,
+          "--h": `${PIECE_H}cqw`,
+          "--hh": `${HOVER_H}cqw`,
+        } as CSSProperties
+      }
+    >
+      <span className={`absolute inset-0 overflow-hidden ${piece.kind === "case" ? "bg-[#f8f7f2]" : "bg-[#f8f8f8]"}`}>
+        {piece.src ? (
+          <LoopVideo src={piece.src} small={piece.small} poster={piece.poster} className="size-full object-cover" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={piece.poster} alt="" decoding="async" className="size-full object-cover" />
+        )}
+      </span>
+      {/* Figma 817:30857: white, 33 tall, Inter Semibold 14, at the pointer. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute top-[var(--py)] left-[var(--px)] flex h-[2.292cqw] translate-x-[0.833cqw] -translate-y-1/2 items-center bg-white px-[1.111cqw] font-sans text-[0.972cqw] font-semibold whitespace-nowrap text-strong opacity-0 transition-opacity duration-300 group-hover/piece:opacity-100"
+      >
+        View detail
+      </span>
+      {/* Figma 817:30855: Inter Medium 14 in the muted grey, 9 under. */}
+      <span className="pointer-events-none absolute top-full left-0 mt-[0.625cqw] font-sans text-[0.972cqw] font-medium whitespace-nowrap text-muted opacity-0 transition-[opacity,translate] duration-500 group-hover/piece:opacity-100 group-focus-visible/piece:opacity-100 translate-y-[0.4cqw] group-hover/piece:translate-y-0">
+        {piece.name}
+      </span>
+    </Link>
+  );
+}
+
+/** The body with its figures set in black. */
+function Picked({ text, marks }: { text: string; marks: string[] }) {
+  const pattern = new RegExp(`(${marks.map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`);
+  return (
+    <>
+      {text.split(pattern).map((part, i) =>
+        marks.includes(part) ? (
+          <span key={i} className="text-black">
             {part}
           </span>
-        );
-      })}
+        ) : (
+          <Fragment key={i}>{part}</Fragment>
+        ),
+      )}
     </>
   );
 }
 
-/** Below `lg`: the line, the body, and the flows in a row to swipe along. */
+/**
+ * Below `lg`: the line with its marks and rolling letters, the button, the
+ * pieces drifting past on their own (each opening as on the row), and the
+ * body.
+ */
 export function AboutFlow() {
-  const [bodyRef, bodyIn] = useInView<HTMLParagraphElement>("0px 0px -30% 0px");
+  const [ref, inView] = useInView<HTMLHeadingElement>("0px 0px -20% 0px");
+  useLetterRoll(ref, inView);
   return (
-    <div>
-      <h2 className="font-display text-[32px] leading-[1.02] normal-case text-strong">
-        {aboutIntro.heading}
-      </h2>
-      <p ref={bodyRef} className="mt-6 font-sans text-[16px] leading-[1.45] font-medium text-muted">
-        <Marked text={aboutIntro.body} marks={aboutIntro.marks} on={bodyIn} />
-      </p>
-      <div className="no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4">
-        {reel.map((video) => (
-          <div key={video.src} className="w-[72%] max-w-[320px] shrink-0 snap-start">
-            <ReelCard video={video} />
-          </div>
+    <div className="flex flex-col items-center text-center">
+      <h2
+        ref={ref}
+        aria-label={aboutIntro.heading}
+        className="font-display text-[6.2vw] leading-[1.1] text-strong uppercase md:text-[36px]"
+      >
+        {ROWS.map((row, i) => (
+          <span key={i} aria-hidden className="block">
+            <RollingLetters text={row.words} />
+            {row.mark ? (
+              <>
+                {" "}
+                <span className="relative inline-block h-[1.1em] w-[1.3em] align-top">
+                  <DotIcon
+                    mark={row.mark === "figure" ? figureMark : codeMark}
+                    play={inView}
+                    className="absolute top-1/2 left-1/2 size-[1.6em] -translate-1/2"
+                  />
+                </span>{" "}
+                <RollingLetters text={row.after ?? ""} />
+              </>
+            ) : null}
+          </span>
         ))}
+      </h2>
+      <Link
+        href="/info"
+        className="mt-4 flex h-[34px] items-center border-t border-[#ffebd8] bg-gradient-to-b from-[#f5d6b9] to-[#d3b394] to-[72.392%] px-4 font-sans text-[14px] font-semibold text-strong"
+      >
+        Discover more
+      </Link>
+      {/* The pieces, two runs of them drifting left on their own, round and
+          round (`row-drift`), each a little over half the screen wide. */}
+      <div aria-hidden className="-mx-4 mt-8 self-stretch overflow-hidden">
+        <div className="row-drift flex w-max" style={{ ["--drift-s" as string]: "60s" }}>
+          {[0, 1].map((run) =>
+            PIECES.map((piece, j) => (
+              <Link
+                key={`${run}-${j}`}
+                href={piece.href}
+                tabIndex={-1}
+                className="mr-2 block aspect-[346/245] w-[60vw] max-w-[360px] shrink-0 overflow-hidden bg-[#f8f8f8]"
+              >
+                {piece.src ? (
+                  <LoopVideo src={piece.src} small={piece.small} poster={piece.poster} className="size-full object-cover" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={piece.poster} alt="" loading="lazy" className="size-full object-cover" />
+                )}
+              </Link>
+            )),
+          )}
+        </div>
       </div>
+      <p className="mt-8 max-w-[542px] font-text text-[16px] leading-[24px] text-[#7e7e7e]">
+        <Picked text={aboutIntro.body} marks={aboutIntro.marks} />
+      </p>
     </div>
   );
 }

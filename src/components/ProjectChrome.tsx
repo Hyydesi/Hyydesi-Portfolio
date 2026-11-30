@@ -78,7 +78,7 @@ export function ProjectFoot({ children }: { children: ReactNode }) {
 
 /** On a phone the paragraph takes the whole width, set smaller. */
 export const ABOUT_CLASS =
-  "max-w-[max(26.875cqw,280px)] text-[max(1.389cqw,16px)] leading-[max(1.389cqw,16px)] max-md:max-w-none max-md:text-[14px] max-md:leading-[1.4]";
+  "max-w-[max(26.875cqw,280px)] text-[max(1.389cqw,16px)] leading-[1.4] max-md:max-w-none max-md:text-[14px] max-md:leading-[1.4]";
 
 export function ScrollPrompt({ still }: { still?: Still }) {
   return (

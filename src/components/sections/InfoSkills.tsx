@@ -42,7 +42,7 @@ export function InfoSkills() {
       <p
         data-typing={play ? "" : undefined}
         style={{ "--enter": `${INTRO_AT}ms` } as CSSProperties}
-        className="font-sans text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-graphite lg:w-[89.216%] lg:indent-[5.417cqw] lg:text-[2.222cqw]"
+        className="font-sans text-[24px] leading-[1.35] font-medium tracking-[-0.02em] text-graphite lg:w-[89.216%] lg:indent-[5.417cqw] lg:text-[2.222cqw]"
       >
         <TypeOn text={skills.intro} step={INTRO_STEP} />
       </p>

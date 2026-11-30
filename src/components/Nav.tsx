@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { compactNavLinks, navRole, site } from "@/data/site";
-import { AudioLines } from "./AudioLines";
 import { LocalTimeBadge } from "./LocalTimeBadge";
 import { PANEL_WIDTH } from "./MenuOverlay";
 import { HackyLink } from "./ScrambleText";
+import { SoundWave } from "./SoundWave";
+import { SquareCursor } from "./SquareCursor";
 import { isSilent, onMuted } from "./soundStore";
 
 /**
@@ -123,27 +124,14 @@ export function Nav({
 
         {/* `justify-between` on the row splits the space after the first group
           into equal gaps, which is how the design spaces these. */}
-        <button
-          type="button"
-          data-sound-toggle
-          aria-label={silent ? "Turn sound on" : "Mute sound"}
-          aria-pressed={!silent}
-          data-nav-sound
-          className={`-mt-[2px] hidden shrink-0 text-strong hover:text-navy lg:block ${tuck} ${compact ? "pointer-events-none" : ""}`}
-          // Going compact, its mark is taken over at once by the one that
-          // travels to the circle (CompactBar); coming back, it shows again
-          // once that one has travelled home.
-          style={{
-            transition: compact
-              ? "color 400ms ease"
-              : tuckOnScroll
-                ? "opacity 300ms ease, color 400ms ease"
-                : `opacity 0s ${TRAVEL_MS}ms, color 400ms ease`,
-            opacity: compact || tucked ? 0 : 1,
-          }}
-        >
-          <AudioLines on={!silent} size={29} />
-        </button>
+        {/* The sound control, as the compact bar has it. Going compact it
+            gives way to the bar's own, and comes back as that goes. */}
+        <SoundControl
+          silent={silent}
+          active={!compact && !tucked}
+          className={`hidden shrink-0 lg:flex ${tuck} ${compact ? "pointer-events-none" : ""}`}
+          style={{ transition: "opacity 300ms ease, color 400ms ease", opacity: compact || tucked ? 0 : 1 }}
+        />
 
         {/* No padding on this group (Figma 150:10311): the square sits on the
           bar's own 16px edge like everything else, and the links share a
@@ -187,9 +175,10 @@ export function Nav({
           data-sound-toggle
           aria-label={silent ? "Turn sound on" : "Mute sound"}
           aria-pressed={!silent}
-          className="pointer-events-auto -mt-[5.5px] shrink-0 text-strong md:hidden"
+          data-sound
+          className="pointer-events-auto -mt-[1px] shrink-0 text-strong md:hidden"
         >
-          <AudioLines on={!silent} size={22} />
+          <SoundWave on={!silent} />
         </button>
       </header>
       <CompactBar
@@ -308,30 +297,30 @@ function useShownOnTheWayBack() {
 }
 
 /**
- * The compact nav's right-hand side (Figma 538:27958): the sound toggle in a
- * frosted circle, and the dark pill — the links, "Get in touch", and the
- * portrait that opens the menu.
+ * The compact nav's right-hand side (Figma 809:30411): "Sound:" with its wave
+ * (SoundWave), and 20 along a small white "Menu" box that opens the menu.
+ * Over the sound control the cursor turns to a sand square with the state
+ * beside it, "On" or "Off" (SquareCursor), and the word "Sound:" rolls its
+ * letters over.
  *
- * It comes in as the page starts to move: the sound toggle in the top row
- * travels over to where the circle goes, the frosted circle filling in around
- * it on the way, and the pill slides down from above the window. Back at the
- * top it all goes back the way it came, and the top row's toggle takes over
- * again once its mark has arrived. Where the top row has no toggle (below
- * `lg`) the circle just fades. With `slide` — a project page, which has no top
- * row — the whole bar slides down together.
+ * It comes down from above the window as the page starts to move and goes
+ * back up at the top; the top row's own sound mark gives way to it meanwhile.
+ * With `slide` — a project page or /info, which have no top row of their
+ * own — that is the whole of it.
  *
- * Kept outside `data-site-nav`, whose colours turn over the footer: the pill
+ * Kept outside `data-site-nav`, whose colours turn over the footer: the box
  * carries its own ground, so it reads the same on any page.
  *
- * While the menu is up the pill is gone — the card grew out of it and folds
- * back into it, the same dark at the same place, so it is simply swapped — and
- * the circle slides along to sit 16 off the card's left edge, raised over the
- * menu's layer so that it can still be pressed without closing it.
+ * While the menu is up the box is gone — the card grew out of it and folds
+ * back into it — and the sound control slides along to sit 20 off the card's
+ * left edge, raised over the menu's layer so that it can still be pressed
+ * without closing it.
  */
 
-/** How long the toggle takes to travel, and the pill to slide. */
+/** How long the bar takes to come down or go back up. */
 const TRAVEL_MS = 600;
 const TRAVEL = `${TRAVEL_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+const GAP = 20;
 
 function CompactBar({
   shown,
@@ -339,7 +328,6 @@ function CompactBar({
   menuShown,
   silent,
   onOpenMenu,
-  slide = false,
   right,
 }: {
   shown: boolean;
@@ -351,140 +339,138 @@ function CompactBar({
   /** Its distance from the window's right edge, where 16 won't do. */
   right?: string;
 }) {
-  const pillRef = useRef<HTMLDivElement>(null);
-  const slotRef = useRef<HTMLDivElement>(null);
-  const [pillWidth, setPillWidth] = useState(0);
-  // Where the top row's toggle sits, from the circle's own place.
-  const [home, setHome] = useState<{ x: number; y: number } | null>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
+  const [menuWidth, setMenuWidth] = useState(60);
 
   useEffect(() => {
-    const pill = pillRef.current;
-    if (!pill) return;
-    const observer = new ResizeObserver(() => setPillWidth(pill.offsetWidth));
-    observer.observe(pill);
+    const menu = menuRef.current;
+    if (!menu) return;
+    const observer = new ResizeObserver(() => setMenuWidth(menu.offsetWidth));
+    observer.observe(menu);
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (slide) return;
-    const measure = () => {
-      const top = document.querySelector<HTMLElement>("[data-nav-sound]");
-      const slot = slotRef.current;
-      if (!top || !slot || top.offsetWidth === 0) {
-        setHome(null);
-        return;
-      }
-      const a = top.getBoundingClientRect();
-      const b = slot.getBoundingClientRect();
-      setHome({
-        x: a.left + a.width / 2 - (b.left + b.width / 2),
-        y: a.top + a.height / 2 - (b.top + b.height / 2),
-      });
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [slide, pillWidth]);
-
-  const shift = menuShown ? Math.max(0, pillWidth - PANEL_WIDTH) : 0;
-  // Away, the circle waits on the top row's toggle — or, with none to wait
-  // on, simply isn't there.
-  const away = !shown && !slide;
-  const travels = away && home !== null;
+  // With the menu up, the sound control moves left to clear the card, which
+  // grows from the box's right edge.
+  const shift = menuShown ? -Math.max(0, PANEL_WIDTH - menuWidth) : 0;
 
   return (
     <div
-      className={`fixed top-4 right-4 hidden items-center gap-4 md:flex ${menuShown ? "z-[55]" : "z-40"} ${
+      className={`fixed top-4 right-4 hidden items-center md:flex ${menuShown ? "z-[55]" : "z-40"} ${
         shown ? "" : "pointer-events-none"
       }`}
       style={{
         right,
-        ...(slide ? { translate: shown ? "0 0" : "0 calc(-100% - 32px)", transition: `translate ${TRAVEL}` } : {}),
+        gap: GAP,
+        translate: shown ? "0 0" : "0 calc(-100% - 32px)",
+        transition: `translate ${TRAVEL}`,
       }}
       inert={!shown}
     >
-      <div ref={slotRef} className="relative size-[47px] shrink-0">
-        <button
-          type="button"
-          data-sound-toggle
-          aria-label={silent ? "Turn sound on" : "Mute sound"}
-          aria-pressed={!silent}
-          className="absolute inset-0 grid place-items-center text-[#1c1c1c]"
-          style={{
-            translate: travels ? `${home.x}px ${home.y}px` : `${shift}px 0`,
-            opacity: away && !travels ? 0 : 1,
-            transition: `translate ${TRAVEL}, opacity 300ms ease`,
-          }}
-        >
-          {/* The frosted circle, filling in around the mark as it travels. */}
-          <span
-            aria-hidden
-            className="absolute inset-0 rounded-full border border-white bg-white/60 shadow-[0_12px_18.1px_rgb(0_0_0/0.08)] backdrop-blur-sm"
-            style={{
-              opacity: away ? 0 : 1,
-              scale: away ? "0.6" : "1",
-              transition: `opacity 400ms ease, scale ${TRAVEL}`,
-            }}
-          />
-          {/* Back home, the mark hands over to the top row's own once it has
-              arrived, so the two never show at once. */}
-          <span
-            className="relative"
-            style={{
-              opacity: away ? 0 : 1,
-              transition: away ? `opacity 0s ${TRAVEL_MS}ms` : "none",
-            }}
-          >
-            <AudioLines on={!silent} size={29} />
-          </span>
-        </button>
-      </div>
+      <SoundControl
+        silent={silent}
+        active={shown}
+        onCard={menuShown}
+        style={{ translate: `${shift}px 0`, transition: `translate ${TRAVEL}, color 400ms ease` }}
+      />
 
-      <div
-        ref={pillRef}
+      <button
+        ref={menuRef}
+        type="button"
+        onClick={onOpenMenu}
+        aria-label="Open menu"
+        data-sound-quiet
         data-menu-origin={scrolled ? "" : undefined}
-        className="flex items-center gap-8 rounded-[61px] bg-[#353535] pr-2 pl-4 [filter:drop-shadow(0_8px_7.75px_rgb(0_0_0/0.2))]"
+        className="group/menu flex h-6 w-[60px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase"
         style={{
           // While the menu is up the card has taken its place; hidden, not
-          // just clear, so it doesn't catch presses meant for the card. Going
-          // away it stays visible until it has slid up out of sight — but a
-          // menu opened from the top of the page and closed again never
-          // shows it at all: it goes from hidden to hidden.
+          // just clear, so it doesn't catch presses meant for the card.
           visibility: shown && !menuShown ? "visible" : "hidden",
-          translate: slide || shown ? "0 0" : "0 calc(-100% - 32px)",
-          transition: `${slide ? "" : `translate ${TRAVEL}, `}visibility 0s linear ${
-            shown ? 0 : TRAVEL_MS
-          }ms`,
+          transition: `visibility 0s linear ${shown ? 0 : TRAVEL_MS}ms`,
         }}
       >
-        <nav className="flex items-center gap-8 font-sans text-[12px] leading-normal font-semibold tracking-[0.24px] whitespace-nowrap text-white uppercase">
-          {compactNavLinks.map((link) => (
-            <span key={link.label} className="py-4">
-              <NavItem label={link.label} href={link.href} ready={link.ready} hover="hover:text-[#d3b394]" />
-            </span>
-          ))}
-        </nav>
-        <div className="flex items-center gap-6">
-          {/* Writes straight to Hyydesi rather than going to the footer. */}
-          <a
-            href={`mailto:${site.email}`}
-            className="flex h-[34px] items-center rounded-[75px] border-t border-[#ffebd8] bg-gradient-to-b from-[#f5d6b9] to-[#d3b394] to-[72.392%] px-4 font-sans text-[14px] leading-normal font-semibold whitespace-nowrap text-[#1c1c1c] [filter:drop-shadow(0_4px_5.7px_rgb(0_0_0/0.12))] transition-transform duration-200 hover:-translate-y-0.5"
-          >
-            Get in touch
-          </a>
-          <button
-            type="button"
-            onClick={onOpenMenu}
-            aria-label="Open menu"
-            data-sound-quiet
-            data-menu-avatar
-            className="relative size-[30px] shrink-0 overflow-hidden rounded-full transition-transform duration-300 hover:scale-110"
-          >
-            <Image src="/assets/menu-avatar.webp" alt="" fill sizes="30px" className="object-cover" />
-          </button>
-        </div>
-      </div>
+        <RollingWord text="Menu" />
+      </button>
     </div>
+  );
+}
+
+/**
+ * The sound control (Figma 809:30431): "Sound:" in Inter Semibold 12 caps and
+ * its wave (SoundWave), 8 apart. Over it the cursor turns to a navy square
+ * with what a press will do beside it — "Off" while the sound plays, "On"
+ * while it is quiet (SquareCursor) — and the word rolls
+ * its letters over. Pressed, it turns the sound off, or on again (UiSounds
+ * does the toggling, for anything marked `data-sound-toggle`; `data-sound`
+ * tells it this counts as a control, which its hidden arrow would otherwise
+ * hide).
+ */
+function SoundControl({
+  silent,
+  active,
+  onCard = false,
+  className = "",
+  style,
+}: {
+  silent: boolean;
+  /** Whether it is the one on show, which the cursor answers to. */
+  active: boolean;
+  /** Sitting on the open menu's white card, where it keeps its ink over the footer too. */
+  onCard?: boolean;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const [over, setOver] = useState(false);
+  const [fine, setFine] = useState(false);
+  useEffect(() => setFine(window.matchMedia("(hover: hover) and (pointer: fine)").matches), []);
+  return (
+    <button
+      type="button"
+      data-sound-toggle
+      data-sound
+      data-sound-control
+      data-on-card={onCard || undefined}
+      aria-label={silent ? "Turn sound on" : "Mute sound"}
+      aria-pressed={!silent}
+      onPointerEnter={() => setOver(true)}
+      onPointerLeave={() => setOver(false)}
+      className={`group/sound flex h-6 items-center gap-2 text-[#171717] ${fine ? "cursor-none" : ""} ${className}`}
+      style={style}
+    >
+      <RollingWord text="Sound:" className="font-sans text-[12px] leading-none font-semibold tracking-[0.24px] uppercase" />
+      <SoundWave on={!silent} />
+      {/* What a press will do: "On" while it is quiet, "Off" while it plays. */}
+      <SquareCursor shown={fine && over && active} label={silent ? "On" : "Off"} />
+    </button>
+  );
+}
+
+/**
+ * A word whose letters roll over under the pointer, after quynh.moe's: each
+ * letter goes up out of its line and its twin comes up from below, a beat
+ * after the one before. It rolls on its nearest `group` hovering (the
+ * control it sits in).
+ */
+function RollingWord({ text, className = "" }: { text: string; className?: string }) {
+  return (
+    <span aria-hidden className={`flex ${className}`}>
+      {[...text].map((ch, i) => (
+        <span key={i} className="relative block overflow-hidden">
+          <span
+            className="block transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/sound:-translate-y-[110%] group-hover/menu:-translate-y-[110%]"
+            style={{ transitionDelay: `${i * 25}ms` }}
+          >
+            {ch}
+          </span>
+          <span
+            className="absolute inset-0 block translate-y-[110%] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/sound:translate-y-0 group-hover/menu:translate-y-0"
+            style={{ transitionDelay: `${i * 25}ms` }}
+          >
+            {ch}
+          </span>
+        </span>
+      ))}
+    </span>
   );
 }
 

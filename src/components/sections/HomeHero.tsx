@@ -1,143 +1,190 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { memo, useEffect, useState } from "react";
+import { type CSSProperties, memo, useEffect, useState } from "react";
 import { GhostType, ghostTypeMs } from "@/components/GhostType";
 import { GlyphLottery } from "@/components/GlyphLottery";
+import { HeroName, STAGGER_MS, TURN_MS } from "@/components/HeroName";
 import { TypeOn } from "@/components/TypeOn";
-import { WordmarkTech } from "@/components/WordmarkTech";
 import { useIntroSettled } from "@/components/useIntroSettled";
 import { WalkingFigure } from "@/components/WalkingFigure";
-import { home, site } from "@/data/site";
+import { heroName } from "@/data/heroName";
+import { home } from "@/data/site";
 
 /**
- * Home (Figma 597:27245): the services, tools and media down the left; the
- * featured projects and what Hyydesi is doing now down the right; the bio at
- * the top with a row of three figures under it and the founding line under
- * those; the figure of Hyydesi standing between the copy and the right-hand
- * column; and across the foot, the name in navy, as wide as everything right
- * of the left column.
+ * Home (Figma 809:22248 → 808:22131 → 809:22418).
  *
- * It enters once the page is clear: every line of copy types itself on, the
- * figures spin in like slot reels (GlyphLottery), the figure of Hyydesi comes
- * up under a mask, and the name switches on like a neon sign.
+ * It enters once the page is clear — straight on from the intro's ground, or
+ * on arriving from another page:
  *
- * Scrolled, it first shifts (Figma 543:36519): the left column goes up out of
- * the way and the name slides over to the left, drawing a film in after it at
- * its right end. Then the page goes up the way a page does and leaves the
- * screen to the About act (Figma 273:28925). `shift` and `lift` are those two,
- * each 0 → 1, driven by HomeNarrative from the pinned track. The shift reaches
- * the copy through a custom property rather than as a prop, so the copy isn't
- * rendered again on every frame of it.
+ *   1. the name rolls in, HYYDESI over PHAN in navy in the middle of the
+ *      window, letter by letter like slot reels (HeroName);
+ *   2. it turns white and the two words part, HYYDESI to the top left and
+ *      PHAN to the bottom right;
+ *   3. the figure of Hyydesi comes up square by square from his boots,
+ *      tipping his head as he idles;
+ *   4. the nav comes in, then the copy types itself on, the figures spinning
+ *      in like slot reels (GlyphLottery).
+ *
+ * Scrolled, it first shifts (`shift`, 0 → 1): the figure turns and walks off
+ * to the right (WalkingFigure), PHAN rises to stand level with HYYDESI, and
+ * the copy round them fades. Then the page goes up the way a page does and
+ * leaves the screen to the next act (`lift`). Both are driven by
+ * HomeNarrative from the pinned track; the shift reaches the copy through a
+ * custom property rather than as a prop, so the copy isn't rendered again on
+ * every frame of it.
  *
  * Across the width everything is a share of the 1440 frame and type is in
- * `cqw`, like the rest of the home stage. Down the height the top of the page
- * is placed from the top, and the rows at the foot from the bottom, but never
- * lower than Figma draws them: a tall window leaves room under the page
- * rather than stretching it apart, and a short one keeps the name whole.
+ * `cqw`, like the rest of the home stage; down the height everything is
+ * placed from the top, as Figma draws it.
  *
- * Below `lg` it stacks in flow and nothing moves, the name in navy leading
+ * Below `lg` it stacks in flow and nothing moves: the name in navy leading
  * the page, under the nav.
  */
 
+/** The entrance's beats, in ms after the page is clear. */
+const NAME_AT = 150;
+/** Both words rolled in (eleven letters a beat apart), and a breath. */
+const PLACE_AT = NAME_AT + TURN_MS + 10 * STAGGER_MS + 100;
+const PLACE_MS = 900;
+const FIGURE_AT = PLACE_AT + 400;
+const NAV_AT = PLACE_AT + 1000;
+/** The copy's own entrance counts from here (`--enter` and the like). */
+const COPY_AT = NAV_AT + 150;
 /**
- * Where the entrance starts counting from, in ms after the page is clear. Under
- * the intro that is the moment the page starts to rise; arriving from another
- * page there is nothing to wait for.
+ * Below `lg` the name doesn't part, so the figure and the copy follow it
+ * straight in, as it finishes rolling.
  */
-const AFTER_INTRO = 700;
-const AFTER_NAVIGATION = 150;
+const NARROW_FIGURE_AT = NAME_AT + 1000;
+const NARROW_COPY_AT = NAME_AT + 1300;
 
 /**
- * Figma's small caps: Inter Medium 10 down either side, Bold 14 for the
- * founding — on the font's own line height (Figma's "auto", about 1.2), not
- * the looser 1.5 `leading-normal` gives, so the lists run 13 a line as drawn.
+ * Figma's small caps: Inter Medium 10 — on the font's own line height
+ * (Figma's "auto", about 1.2), not the looser 1.5 `leading-normal` gives, so
+ * the lists run 13 a line as drawn.
  */
 const LIST = "font-sans text-[12px] leading-normal font-medium uppercase lg:text-[0.694cqw] lg:leading-[1.2]";
-const SMALL =
-  "font-sans text-[14px] leading-normal font-bold tracking-[0.02em] uppercase lg:text-[0.972cqw] lg:leading-[1.214]";
 
 /**
- * How wide each figure's line runs before it wraps, as Figma sets them: 180,
- * 156, 159. From `lg` only, where the hero is the container `cqw` measures.
+ * The words, where they rest (Figma 808:22131) and where they start, stacked
+ * and centred (809:22248), as offsets from their rest: HYYDESI 763 wide at
+ * 58,141 from 338,170; PHAN 493 wide at 901,521 from 473,382. Scrolled, PHAN
+ * rises the 380 to HYYDESI's line (809:22418).
  */
-const STAT_CAPTION = ["lg:max-w-[12.5cqw]", "lg:max-w-[10.833cqw]", "lg:max-w-[11.042cqw]"];
+const FIRST_FROM = "translate(19.448cqw, 2.014cqw)";
+const LAST_FROM = "translate(-29.708cqw, -9.653cqw)";
+const LAST_RISE_CQW = 26.389;
 
-/** Everything right of the left column starts here: 262 of 1440. */
-const MAIN_LEFT = "lg:left-[18.194%]";
+/** The copy fades as the hero shifts, gone a third of the way in. */
+const FADE: CSSProperties = { opacity: "calc(1 - min(1, var(--shift, 0) * 3))" };
 
-/**
- * The shift, at its end (Figma 543:36519): the left column 310 higher, the
- * name at 16 rather than 262. `--shift` runs 0 → 1.
- */
-const COLUMN_UP = { transform: "translateY(calc(var(--shift, 0) * -21.528cqw))" };
-const NAME_OVER = { transform: "translateX(calc(var(--shift, 0) * -17.083cqw))" };
-/**
- * The right-hand column fades as the figure sets off across it: `--walk` is
- * how far through his walk he is (WalkingFigure), and his first step is
- * about 0.15 of it.
- */
-const MAKE_WAY = { opacity: "calc(1 - clamp(0, (var(--walk, 0) - 0.12) * 4, 1))" };
+type Beat = "waiting" | "rolling" | "moving" | "placed";
 
 export function HomeHero({ shift = 0, lift = 0 }: { shift?: number; lift?: number }) {
-  const enter = useEnter();
+  const settled = useIntroSettled();
+  const [beat, setBeat] = useState<Beat>("waiting");
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => setNarrow(!window.matchMedia("(min-width: 64rem)").matches), []);
+  const copyAt = narrow ? NARROW_COPY_AT : COPY_AT;
   const climb = lift ? `translateY(${-lift * 100}vh)` : undefined;
+
+  useEffect(() => {
+    if (!settled) return;
+    const timers = [
+      window.setTimeout(() => setBeat("rolling"), NAME_AT),
+      window.setTimeout(() => setBeat("moving"), PLACE_AT),
+      window.setTimeout(() => setBeat("placed"), PLACE_AT + PLACE_MS + 50),
+      // The nav, held back by the intro, comes in as a beat of its own.
+      window.setTimeout(() => delete document.documentElement.dataset.heroNav, NAV_AT),
+    ];
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [settled]);
+  // Leaving Home before it got that far, don't leave the nav hidden.
+  useEffect(() => () => void delete document.documentElement.dataset.heroNav, []);
+
+  const rolled = beat !== "waiting";
+  const parted = beat === "moving" || beat === "placed";
+  // The parting eases across; after it, the words follow the scroll as is.
+  const move: CSSProperties = {
+    transition:
+      beat === "moving"
+        ? `transform ${PLACE_MS}ms cubic-bezier(0.65, 0, 0.35, 1), color ${PLACE_MS}ms ease`
+        : "color 600ms ease",
+  };
 
   return (
     <section
       id="home"
-      data-typing={enter === null ? undefined : ""}
+      data-typing={settled ? "" : undefined}
       className="relative flex w-full flex-col gap-12 px-4 pt-[150px] pb-16 max-md:pt-[64px] lg:block lg:h-screen lg:overflow-hidden lg:p-0 lg:[container-type:inline-size]"
-      style={{ ["--enter" as string]: `${enter ?? 0}ms` }}
+      style={{ ["--enter" as string]: `${copyAt}ms` }}
     >
       <div
         className="max-lg:contents lg:absolute lg:inset-0"
         style={{ transform: climb, ["--shift" as string]: shift }}
       >
-        <Copy enter={enter} />
-        <Figure shift={shift} />
+        {/* The name, on a phone: HYYDESI over PHAN in navy, centred, heading
+            the page. */}
+        <div className="flex flex-col items-center gap-[1.5vw] text-navy max-lg:order-0 lg:hidden">
+          <HeroName word={heroName.first} label="Hyydesi" play={rolled} className="w-full" />
+          <HeroName
+            word={heroName.last}
+            label="Phan"
+            play={rolled}
+            first={heroName.first.letters.length}
+            className="w-[64.53%]"
+          />
+        </div>
+
+        {/* The name, from `lg`: each word placed where it rests, and moved
+            from where it starts. */}
+        <div
+          className={`absolute top-[9.792cqw] left-[4.048%] hidden w-[53.008cqw] lg:block ${parted ? "text-white" : "text-navy"}`}
+          style={{ ...move, transform: parted ? "none" : FIRST_FROM }}
+        >
+          <HeroName word={heroName.first} label="Hyydesi" play={rolled} className="w-full" />
+        </div>
+        <div
+          className={`absolute top-[36.181cqw] left-[62.569%] hidden w-[34.208cqw] lg:block ${parted ? "text-white" : "text-navy"}`}
+          style={{ ...move, transform: parted ? `translateY(${-LAST_RISE_CQW * shift}cqw)` : LAST_FROM }}
+        >
+          <HeroName
+            word={heroName.last}
+            label="Phan"
+            play={rolled}
+            first={heroName.first.letters.length}
+            className="w-full"
+          />
+        </div>
+
+        <Copy enter={settled ? copyAt : null} />
+        <Figure shift={shift} revealAt={narrow ? NARROW_FIGURE_AT : FIGURE_AT} />
       </div>
     </section>
   );
 }
 
 /**
- * The figure of Hyydesi (Figma 609:35310: 289 × 432 at 896,89), a clip of him
- * idling — hands in pockets, tipping his head — cut out of its ground so he
- * stands on the page itself; as the hero shifts he turns and walks off to the
- * right (WalkingFigure). The clip is narrower than Figma's still, so the box
- * is 164 wide, as tall as the still's and on the same centre. On a phone it
- * comes under the name. Pressed, he dances.
+ * The figure of Hyydesi (Figma 808:22224: the still 341 × 508, centred at
+ * 166 down), a clip of him idling — hands in pockets, tipping his head — cut
+ * out of its ground so he stands on the page itself; as the hero shifts he
+ * turns and walks off to the right (WalkingFigure). The clip is narrower than
+ * Figma's still, so the box is 193 wide, as tall as the still and on the same
+ * centre. On a phone he stands in the middle under the name, a third of the
+ * screen wide, his hood just over the foot of PHAN. Pressed, he dances.
  *
  * Outside the memoised copy, since the walk follows the shift frame by frame.
  */
-function Figure({ shift }: { shift: number }) {
+function Figure({ shift, revealAt }: { shift: number; revealAt: number }) {
   return (
-    <div className="relative aspect-[380/1000] w-[85px] max-lg:order-1 lg:absolute lg:top-[6.181cqw] lg:left-[66.604%] lg:w-[11.389cqw]"
-    >
+    <div className="relative aspect-[380/1000] w-[min(30vw,160px)] max-lg:order-1 max-lg:mt-[calc(-48px-7.5vw)] max-lg:self-center lg:absolute lg:top-[11.528cqw] lg:left-[calc(50%-6.696cqw)] lg:w-[13.393cqw]">
       <span className="sr-only">
         Hyydesi Phan, illustrated head to toe, hands in his pockets and tipping his head: a beanie
         and glasses under a grey hood, a green bomber, wide black trousers and tan boots.
       </span>
-      <WalkingFigure shift={shift} maskAt={350} />
+      <WalkingFigure shift={shift} revealAt={revealAt} />
     </div>
   );
-}
-
-/**
- * The offset the entrance counts from, or `null` while the page is still
- * covered. Whether an intro was covering it is read once, on mount.
- */
-function useEnter() {
-  const settled = useIntroSettled();
-  const [covered, setCovered] = useState(false);
-
-  useEffect(() => {
-    setCovered(document.documentElement.dataset.intro === "playing");
-  }, []);
-
-  return settled ? (covered ? AFTER_INTRO : AFTER_NAVIGATION) : null;
 }
 
 /**
@@ -150,102 +197,29 @@ const BIO_AT = 200;
 const BIO_MS = 1500;
 const BIO_PACE = BIO_MS / ghostTypeMs(home.bio.slice(0, BIO_CUT), home.bio.slice(BIO_CUT));
 /**
- * The figures wait for the bio to be written out, then spin in one after
- * another; each caption is typed once the figure above it has landed.
+ * The figures spin in one after another, from the copy's start; each caption
+ * is typed once the figure above it has landed.
  */
-const FIGURES_AT = BIO_AT + BIO_MS + 150;
+const FIGURES_AT = 100;
 const FIGURE_STEP = 150;
 const CAPTION_AFTER = 650;
 
 /**
- * The page. Memoised: the lift re-renders the hero on every scroll frame, and
- * this is a thousand characters of spans that never change. `enter` changes
- * once, when the page is clear.
+ * The page's copy (Figma 808:22131). Memoised: the lift re-renders the hero
+ * on every scroll frame, and this is a thousand characters of spans that
+ * never change. `enter` changes once, when the page is clear.
  */
 const Copy = memo(function Copy({ enter }: { enter: number | null }) {
   return (
     <>
-      {/* Left (Figma 467:27663, at 16,154 and 166 wide): services and tools,
-          60 apart. Like the media, left off a phone. */}
-      <div
-        className="flex flex-col gap-10 max-lg:order-5 max-md:hidden lg:absolute lg:top-[10.694cqw] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[4.167cqw]"
-        style={COLUMN_UP}
-      >
-        <List label="Services" items={home.services} at={150} />
-        <List label="Main tools" items={home.tools} at={550} />
-      </div>
-
-      {/* Left, foot: the media links and the scroll cue under them, 32 apart.
-          Figma ends it at y 713. */}
-      <div
-        className="flex flex-col gap-8 max-lg:order-6 max-md:hidden lg:absolute lg:bottom-[max(2.569cqw,calc(100%-49.514cqw))] lg:left-[1.111%] lg:w-[11.528%] lg:gap-[2.222cqw]"
-        style={COLUMN_UP}
-      >
-        <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
-          <p className={`${LIST} tracking-[0.02em] text-faint`}>
-            <TypeOn text="Media" at={300} />
-          </p>
-          <ul className={`${LIST} flex flex-col gap-px text-strong`}>
-            {home.media.map((item, i) => (
-              <li key={item.label}>
-                <a
-                  href={item.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="transition-colors duration-300 hover:text-navy"
-                >
-                  <TypeOn text={item.label} at={400 + i * 60} step={24} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="hidden font-sans text-[11px] leading-[15px] font-semibold text-faint uppercase lg:block lg:text-[0.694cqw] lg:leading-[1.042cqw]">
-          <TypeOn text="(Scroll)" at={900} />
-        </p>
-      </div>
-
-      {/* Right (Figma 599:27349, at 1240,241 and 166 wide, set flush right):
-          the featured projects and what Hyydesi is doing now, 60 apart. */}
-      <div
-        className="flex flex-col gap-10 max-lg:order-7 max-md:hidden lg:absolute lg:top-[16.736cqw] lg:left-[86.111%] lg:w-[11.528%] lg:items-end lg:gap-[4.167cqw] lg:text-right"
-        style={MAKE_WAY}
-      >
-        <List label="Featured projects" items={home.featured} at={350} />
-        <List label="Currently" items={home.currently} at={750} />
-      </div>
-
-
-      {/* The bio (Figma 597:27288: 545 wide at 262,154). Unica77 Regular
-          24/35, the About tag in its first line, centred on the capitals of
-          "Telling" beside it; Figma leaves room for the
-          tag with a run of spaces, which an indent does without depending on
-          the width of a space. */}
-      <div className={`relative max-lg:order-2 lg:absolute lg:top-[10.694cqw] lg:w-[37.847cqw] ${MAIN_LEFT}`}>
-        <p className="absolute top-[3px] left-0 flex w-[66px] justify-center bg-tag py-px lg:top-[0.104cqw] lg:w-[5.729cqw] lg:py-[0.095cqw]">
-          <span className="font-sans text-[13px] leading-normal font-bold tracking-[0.02em] text-muted uppercase lg:text-[1.146cqw]">
-            <TypeOn text="About" at={150} />
-          </span>
-        </p>
-        <p className="font-text text-[24px] leading-[1.375] font-normal text-strong indent-[78px] lg:text-[1.667cqw] lg:leading-[2.431cqw] lg:indent-[6.389cqw]">
-          {/* Written like an editor taking an AI completion (GhostType). */}
-          <GhostType
-            text={home.bio.slice(0, BIO_CUT)}
-            completion={home.bio.slice(BIO_CUT)}
-            startAt={enter === null ? null : enter + BIO_AT}
-            pace={BIO_PACE}
-          />
-        </p>
-      </div>
-
-      {/* The figures (Figma 597:27338: at 262,300, three 180 wide, 32 apart):
-          each a figure in Inter Semibold 48/60 over a line of grey 15/22. The
-          figures spin in like slot reels once the bio is written. */}
+      {/* The figures (Figma 808:22214: 317 wide at 901,141, 32 apart): each a
+          figure in Inter Semibold 48/60 over a line of grey 16/22. */}
       <ul
-        className={`flex flex-wrap gap-x-8 gap-y-6 max-lg:order-3 lg:absolute lg:top-[20.833cqw] lg:flex-nowrap lg:gap-[2.222cqw] ${MAIN_LEFT}`}
+        className="flex flex-wrap gap-x-8 gap-y-6 max-lg:order-3 lg:absolute lg:top-[9.792cqw] lg:left-[62.569%] lg:w-[22.014cqw] lg:flex-col lg:flex-nowrap lg:gap-[2.222cqw]"
+        style={FADE}
       >
         {home.stats.map((stat, i) => (
-          <li key={stat.figure} className="flex w-[150px] flex-col gap-1 lg:w-[12.5cqw] lg:gap-[0.278cqw]">
+          <li key={stat.figure} className="flex w-[150px] flex-col gap-1 lg:w-full lg:gap-[0.278cqw]">
             <p className="font-sans text-[40px] leading-[1.25] font-semibold text-strong lg:text-[3.333cqw] lg:leading-[4.167cqw]">
               {enter === null ? (
                 <span className="invisible">{stat.figure}</span>
@@ -259,54 +233,76 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
                 />
               )}
             </p>
-            <p
-              className={`font-sans text-[14px] leading-[1.467] font-normal text-[#6b6b6b] lg:text-[1.042cqw] lg:leading-[1.528cqw] ${STAT_CAPTION[i]}`}
-            >
+            <p className="font-sans text-[14px] leading-[1.467] font-normal text-[#6b6b6b] lg:text-[1.111cqw] lg:leading-[1.528cqw]">
               <TypeOn text={stat.caption} at={FIGURES_AT + CAPTION_AFTER + i * FIGURE_STEP} step={14} />
             </p>
           </li>
         ))}
       </ul>
 
-      {/* The founding line (Figma 597:27293 at 262,472), 35 above the name. */}
+      {/* The bio (Figma 808:22209: 545 wide at 58,410). Unica77 Regular
+          20/29.4, 485 wide, the About tag in its first line; Figma leaves room
+          for the tag with a run of spaces, which an indent does without
+          depending on the width of a space. */}
+      <div className="relative max-lg:order-2 lg:absolute lg:top-[28.472cqw] lg:left-[4.028%] lg:w-[37.847cqw]" style={FADE}>
+        <p
+          className="enter-fade absolute top-[3px] left-0 flex w-[66px] justify-center bg-[rgb(211_179_148/0.3)] py-px lg:top-[0.104cqw] lg:w-[5.729cqw] lg:py-[0.095cqw]"
+          style={{ ["--mask-at" as string]: "100ms" }}
+        >
+          <span className="font-sans text-[13px] leading-normal font-bold tracking-[0.02em] text-[#a48160] uppercase lg:text-[1.146cqw]">
+            <TypeOn text="About" at={150} />
+          </span>
+        </p>
+        <p className="font-text text-[20px] leading-[1.47] font-normal text-strong indent-[78px] lg:w-[33.681cqw] lg:text-[1.389cqw] lg:leading-[2.039cqw] lg:indent-[6.389cqw]">
+          {/* Written like an editor taking an AI completion (GhostType). */}
+          <GhostType
+            text={home.bio.slice(0, BIO_CUT)}
+            completion={home.bio.slice(BIO_CUT)}
+            startAt={enter === null ? null : enter + BIO_AT}
+            pace={BIO_PACE}
+          />
+        </p>
+      </div>
+
+      {/* The lists at the foot (Figma 808:22166: at 58,601, 80 apart):
+          services, tools and media. Left off a phone. */}
       <div
-        className={`flex items-end max-lg:order-4 lg:absolute lg:bottom-[max(16.875cqw,calc(100%-35.208cqw))] ${MAIN_LEFT}`}
+        className="flex gap-10 max-lg:order-5 max-md:hidden lg:absolute lg:top-[41.736cqw] lg:left-[4.028%] lg:gap-[5.556cqw]"
+        style={FADE}
       >
-        <div className={`${SMALL} flex flex-col gap-px`}>
-          <p className="text-faint">
-            <TypeOn text="Founded" at={600} />
+        <div className="lg:w-[11.528cqw]">
+          <List label="Services" items={home.services} at={250} />
+        </div>
+        <List label="Main tools" items={home.tools} at={450} />
+        <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
+          <p className={`${LIST} tracking-[0.02em] text-faint`}>
+            <TypeOn text="Media" at={650} />
           </p>
-          <p className="text-strong">
-            <TypeOn text={home.founded} at={700} step={25} />
-          </p>
+          <ul className={`${LIST} flex flex-col gap-px text-strong`}>
+            {home.media.map((item, i) => (
+              <li key={item.label}>
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="transition-colors duration-300 hover:text-navy"
+                >
+                  <TypeOn text={item.label} at={750 + i * 60} step={24} />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
-      {/* The name (Figma 467:27666): 1160.6 × 180.2 at 262,542, its foot 28
-          above the frame's. On a phone it heads the page instead. It comes on
-          like a neon sign once the page is clear, and is live under the
-          cursor, letter by letter (WordmarkTech); the picture is what shows
-          until the canvas has drawn. The shift slides it left, and the film
-          hung off its right end comes in after it. */}
+      {/* Right (Figma 808:22193, at 1258,90 and 166 wide, set flush right):
+          the featured projects and what Hyydesi is doing now, 60 apart. */}
       <div
-        className={`relative aspect-[1160.6/180.152] w-full max-lg:order-0 lg:absolute lg:bottom-[max(1.934cqw,calc(100%-50.149cqw))] lg:w-[80.597%] ${MAIN_LEFT}`}
-        style={NAME_OVER}
+        className="flex flex-col gap-10 max-lg:order-7 max-md:hidden lg:absolute lg:top-[6.25cqw] lg:left-[87.361%] lg:w-[11.528%] lg:items-end lg:gap-[4.167cqw] lg:text-right"
+        style={FADE}
       >
-        <WordmarkTech igniteAt={enter === null ? null : enter + 300}>
-          <Image src="/assets/home-wordmark.svg" alt={site.name} fill priority className="max-w-none" />
-        </WordmarkTech>
-        {/* Figma 543:36642: 231 × 176 with 9 corners, 16 past the name's
-            right end and standing on its foot. At rest that is just off the
-            right edge of the window. In it now, with no box of its own, the
-            chibi in the beanie pulling faces (the same loop as the page
-            hand-over), its head as wide as the sparkle-eyed face it replaced
-            and centred on the box: the head's middle sits at 49.77% × 49.38%
-            of the frame. */}
-        <div className="absolute bottom-0 left-[101.413%] hidden h-[97.694%] w-[19.903%] lg:block">
-          <div className="absolute top-1/2 left-1/2 aspect-[430/406] w-[104.6%] -translate-x-[49.77%] -translate-y-[49.38%]">
-            <Image src="/assets/loading-face.webp" alt="" fill unoptimized className="object-contain" />
-          </div>
-        </div>
+        <List label="Featured projects" items={home.featured} at={300} />
+        <List label="Currently" items={home.currently} at={700} />
       </div>
     </>
   );

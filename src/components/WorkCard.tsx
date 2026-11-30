@@ -93,7 +93,7 @@ export function WorkCard({
         <h2 className="font-display text-[24px] leading-[30px] tracking-[0.48px] text-strong normal-case">
           <BlockReveal text={project.title} play={intro} delay={delay + TITLE_AFTER_MS} />
         </h2>
-        <p className="min-h-[48px] font-sans text-[20px] leading-[24px] text-muted">
+        <p className="min-h-[56px] font-sans text-[20px] leading-[28px] text-muted">
           {project.blurb}
         </p>
         <ul className="flex flex-wrap items-center gap-2">

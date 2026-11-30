@@ -20,6 +20,8 @@ import { type CSSProperties, useEffect, useRef } from "react";
  */
 /** Below this a phone is assumed, and a clip's `small` cut is enough. */
 const PHONE = "(max-width: 767px)";
+/** How much of a clip told from its first frame has to be in view before it starts. */
+const FROM_THE_TOP = 0.3;
 
 /**
  * Whether the reader has asked their browser to save data, or is on a 2G
@@ -50,7 +52,7 @@ export function LoopVideo({
   style?: CSSProperties;
   /**
    * For a clip that tells something from its first frame: it holds on the
-   * poster until half of it is on screen, and each time it comes back into
+   * poster until a third of it is on screen, and each time it comes back into
    * view it plays from the start again rather than picking up where it left.
    */
   fromTheTop?: boolean;
@@ -91,22 +93,42 @@ export function LoopVideo({
     });
     // Playing since it last came into view.
     let running = false;
+    // A play() refused (the browser saving power, say) or cut short isn't
+    // worth reporting, but it is worth trying again: once the clip has data
+    // to play, and failing that the next time it comes into view.
+    let retried = false;
+    const play = () => {
+      video.play().catch(() => {
+        if (!running || retried) {
+          running = false;
+          return;
+        }
+        retried = true;
+        video.addEventListener(
+          "canplay",
+          () => {
+            if (running) video.play().catch(() => (running = false));
+          },
+          { once: true },
+        );
+      });
+    };
     const seen = new IntersectionObserver(
       ([entry]) => {
         if (!entry) return;
         if (!entry.isIntersecting) {
           video.pause();
           running = false;
+          retried = false;
           return;
         }
-        if (running || (fromTheTop && entry.intersectionRatio < 0.5)) return;
+        if (running || (fromTheTop && entry.intersectionRatio < FROM_THE_TOP)) return;
         running = true;
         attach();
         if (fromTheTop) video.currentTime = 0;
-        // A play() cut short by a pause, or refused, isn't worth reporting.
-        video.play().catch(() => {});
+        play();
       },
-      { threshold: fromTheTop ? [0, 0.5] : 0 },
+      { threshold: fromTheTop ? [0, FROM_THE_TOP] : 0 },
     );
     near.observe(video);
     seen.observe(video);

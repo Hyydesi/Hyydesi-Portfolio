@@ -2,21 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal, riseAfterHeading } from "@/components/BlockReveal";
 import { OPENING_COLUMNS, OPENING_PALETTE, PixelWipe } from "@/components/PixelWipe";
 import { RollingText } from "@/components/RollingText";
-import { TypedLines } from "@/components/TypedLines";
-import { AboutBackdrop, AboutCopy, AboutFlow, AboutReel } from "@/components/sections/HomeAbout";
+import { AboutFlow, AboutIntro } from "@/components/sections/HomeAbout";
 import { HomeHero } from "@/components/sections/HomeHero";
 import { HomeServices, ServiceCaption } from "@/components/sections/HomeServices";
 import { HomeWorks } from "@/components/sections/HomeWorks";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
-import { ScrollTextCylinder, TextCylinder } from "@/components/TextCylinder";
-import { anton } from "@/components/anton";
 import { LoopVideo } from "@/components/LoopVideo";
 import { workStories } from "@/data/projects";
-import { aboutWords, experiencesIntro, services, servicesIntro } from "@/data/site";
+import { experiencesIntro, services, servicesIntro } from "@/data/site";
 
 /**
  * Home, as one pinned sequence (Figma 283:29567 → 273:28925 → 309:30319).
@@ -28,21 +25,21 @@ import { aboutWords, experiencesIntro, services, servicesIntro } from "@/data/si
  *      the name slides left, drawing a film in after it at its right end;
  *      then the whole page goes up the way a page does, at the reader's own
  *      pace
- *   2. "I was created to create" turns up on a drum in navy, a word at a
- *      time, and rolls away over the top (TextCylinder)
- *   3. the About act (HomeAbout): the name comes up huge and faint behind,
- *      a letter at a time, and stays; the rails type in either side; the line
- *      and its body come up from below and the line inks in word by word,
- *      while a column of the Product Design flows climbs past on the right
- *   4. the services come up over the end of it like the next page, and their
- *      row of cards runs sideways (or is dragged along)
- *   5. scrolling on past the last card pushes the whole of the services out
+ *   2. the About act (HomeAbout): the line comes up into the middle as the
+ *      page goes, its dot marks lighting up; it goes up to the top, a window
+ *      opens under it with the work sliding by inside, and the window deals
+ *      itself out into a row that drifts slowly to the left
+ *   3. the services come up over the end of it like the next page, a screen
+ *      of introduction ("Tech, with a little soul") and then a screen to each
+ *      discipline: their names and lists scroll up the left while
+ *      each one's clip slides up into the frame on the right
+ *   4. scrolling on past the last discipline pushes the whole of the services out
  *      to the left, the "Selected works" heading coming in from the right
  *      beside them, and once it is home its letters keep rolling over one at
  *      a time
- *   6. the heading goes up and the works come to rest under it, and the
+ *   5. the heading goes up and the works come to rest under it, and the
  *      column runs through the projects
- *   7. a band of pixels climbs the window over the last project and hands it
+ *   6. a band of pixels climbs the window over the last project and hands it
  *      over to the Experiences, whose cards run past the standing logo, as on
  *      /info
  *
@@ -66,30 +63,28 @@ const SHIFT_VH = 60;
  */
 const LIFT_VH = 100;
 /**
- * The line on its drum: it starts turning as the page sets off, so its first
- * word rises under the page's foot, and has turned its last word over the top
- * three screens of scroll later.
+ * The About act sets off as the page goes up, its line coming up into the
+ * middle of the window; then, after a beat, the line goes up to the top, the
+ * window opening under it as it nears; and after a beat on the window the row
+ * is dealt out. Everything after it counts from here.
  */
-const DRUM_FROM = SHIFT_VH + 30;
-const DRUM_VH = 300;
+const ABOUT_VH = SHIFT_VH + LIFT_VH - 30;
 /**
- * The About act sets off as the drum's last word rolls away. Everything after
- * it counts from here.
+ * The About act's resting place: its line at the top and its body in. From
+ * here one turn of the wheel carries the page on, the services coming up from
+ * the bottom edge over it a screen's height over a screen of scroll, and one
+ * turn back brings it back (see HANDOVER).
  */
-const ABOUT_VH = DRUM_FROM + DRUM_VH - 40;
-/**
- * The services come up from the bottom edge over the About act once its line
- * has inked in and been read, a screen's height over a screen of scroll.
- */
-const SVC_FROM = ABOUT_VH + 250;
+const ABOUT_REST = ABOUT_VH + 190;
+const SVC_FROM = ABOUT_REST;
 const SVC_VH = 100;
 /**
- * After a beat on the first card, the row runs sideways a slot at a time,
- * each card back from the second slot to the first as the next rises into
- * it, about three and a half screens' width of travel over as many of scroll.
+ * After a beat on their introduction, the services go on through the
+ * disciplines a screen of scroll to each, as their left-hand column is a
+ * screen to each.
  */
 const SVC_RUN_FROM = SVC_FROM + SVC_VH + 20;
-const SVC_RUN_VH = 360;
+const SVC_RUN_VH = 100 * services.length;
 /**
  * Straight on from the last card, the services go out to the left and the
  * works come in from the right, a screen's width over a screen of scroll,
@@ -138,28 +133,29 @@ const span = (from: number, to: number) => [from / SCROLL_VH, to / SCROLL_VH] as
 
 const SHIFT = span(0, SHIFT_VH);
 const LIFT = span(SHIFT_VH, SHIFT_VH + LIFT_VH);
-const DRUM = span(DRUM_FROM, DRUM_FROM + DRUM_VH);
 /**
- * The About act: the name's letters come up as the drum goes, the rails with
- * them; then the column of flows comes up a screen over a screen of scroll
- * (and, once in, runs on its own), and a beat behind it the line and body,
- * the line inking in once they are nearly home.
+ * The About act: the layer is there from ABOUT_VH, and its line comes in
+ * once the page has all but gone (REVEAL); a beat on it in the middle, then
+ * it goes up a screen's height over most of a screen of scroll, the window
+ * opening under it (on its own clock from there) as it nears the top, and
+ * the body coming up a beat behind.
  */
-const LETTERS = span(ABOUT_VH - 20, ABOUT_VH + 60);
-const RAILS_IN = span(ABOUT_VH + 10, ABOUT_VH + 40);
-const REEL_IN = span(ABOUT_VH + 40, ABOUT_VH + 140);
-const COPY_IN = span(ABOUT_VH + 85, ABOUT_VH + 185);
-const INK = span(ABOUT_VH + 145, ABOUT_VH + 235);
+const ABOUT_IN = span(ABOUT_VH, ABOUT_VH + 70);
+const REVEAL = 0.5;
+const HEAD_UP = span(ABOUT_VH + 90, ABOUT_VH + 170);
+const OPEN_AT = 0.8;
+const BODY_IN = span(ABOUT_VH + 150, ABOUT_VH + 190);
 /**
  * The band under the nav comes up as the page starts to climb under it — the bio sits
  * just below the nav at rest, and would otherwise be washed out the moment
- * the wheel moves — and goes once the wipe has taken the copy away.
+ * the wheel moves — and goes as the About line sets off for the top, where
+ * it rests just under the nav.
  *
  * It comes back while the heading goes up past the nav, and goes again before
  * the works' titles arrive just under it, where it would wash them out.
  */
 const VEIL_IN = span(SHIFT_VH, SHIFT_VH + 15);
-const VEIL_OUT = span(SVC_FROM + SVC_VH - 15, SVC_FROM + SVC_VH);
+const VEIL_OUT = span(ABOUT_VH + 90, ABOUT_VH + 110);
 const VEIL_BACK = span(ENTER_FROM + ENTER_VH * 0.15, ENTER_FROM + ENTER_VH * 0.25);
 const VEIL_GONE = span(ENTER_FROM + ENTER_VH * 0.8, ENTER_FROM + ENTER_VH * 0.95);
 const SVC_IN = span(SVC_FROM, SVC_FROM + SVC_VH);
@@ -171,21 +167,15 @@ const WIPE = span(WIPE_FROM, WIPE_END);
 const EXP_RUN = span(EXP_RUN_FROM, EXP_RUN_FROM + EXP_RUN_VH);
 
 /**
- * The rails, as percentages of the 1440×750 frame (Figma 273:28925): out at
- * the two edges, the copy between them.
+ * The hand-over between the About act and the services, played whole on one
+ * turn of the wheel: the page glides between the act at rest and the
+ * services fully in, and the rest of the gesture (a trackpad's coast too,
+ * until the wheel has been still GESTURE_GAP_MS) is swallowed.
  */
-const RAIL_TOP = 20.267; //  y 152
-const RAIL_LEFTS = [1.111, 86.042]; //  x 16 and 1239
-const RAIL_WIDTH = 13.194; // 190 wide
-/**
- * The first time the rails come up, each one starts low and rises into place
- * over this long while a mask cut to its resting box opens upward over it.
- * How far below it starts lives in the `rail-rise` keyframes in globals.css.
- */
-const RISE_MS = 900;
-const RISE_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-/** The line the drum carries, a phrase to a face. */
-const CREATED = ["I was", "created", "to", "create"];
+const HANDOVER: readonly [number, number] = [ABOUT_REST, SVC_FROM + SVC_VH];
+const HANDOVER_MS = 1200;
+const GESTURE_GAP_MS = 250;
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
 /** Progress through `[a, b]`, clamped flat outside it. */
@@ -230,25 +220,84 @@ export function HomeNarrative() {
     };
   }, []);
 
-  const copyIn = at(p, COPY_IN);
   const wipe = at(p, WIPE);
   const enter = at(p, ENTER);
   const svcIn = at(p, SVC_IN);
   const worksIn = at(p, WORKS_IN);
 
-  // A drag along the services' row, in shares of its run, handed back to the
-  // page as scroll — held to the run, so dragging past either end doesn't
-  // carry the page on into the acts either side.
-  const scrubServices = (share: number) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const range = el.getBoundingClientRect().height - window.innerHeight;
-    const now = at(clamp01(-el.getBoundingClientRect().top / range), SVC_RUN);
-    const by = clamp01(now + share) - now;
-    if (!by) return;
-    // The sequence is SCROLL_VH tall in scroll, so a vh of it is a vh of page.
-    window.scrollBy({ top: (by * SVC_RUN_VH * window.innerHeight) / 100, behavior: "instant" });
-  };
+  // Whether the About act's row is out yet. Until it is, the page is held at
+  // the act's resting place rather than carried on past its show.
+  const aboutSettled = useRef(false);
+  const onAboutSettled = useCallback((settled: boolean) => {
+    aboutSettled.current = settled;
+  }, []);
+
+  // One turn of the wheel across the hand-over plays it whole (HANDOVER).
+  useEffect(() => {
+    const stage = window.matchMedia("(min-width: 64rem)");
+    let gliding = 0;
+    let last = 0;
+    let swallow = false;
+    const glide = (to: number) => {
+      const from = window.scrollY;
+      const start = performance.now();
+      const step = (now: number) => {
+        const t = clamp01((now - start) / HANDOVER_MS);
+        window.scrollTo({ top: from + (to - from) * easeInOut(t), behavior: "instant" });
+        gliding = t < 1 ? requestAnimationFrame(step) : 0;
+      };
+      gliding = requestAnimationFrame(step);
+    };
+    const onWheel = (event: WheelEvent) => {
+      const el = trackRef.current;
+      if (!stage.matches || !el || event.deltaY === 0) return;
+      const now = performance.now();
+      if (now - last > GESTURE_GAP_MS) swallow = false;
+      last = now;
+      if (gliding || swallow) {
+        event.preventDefault();
+        return;
+      }
+      // Where the page is in the sequence, in vh of scrolling.
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const vh = window.innerHeight / 100;
+      const at = (window.scrollY - top) / vh;
+      const [rest, end] = HANDOVER;
+      const down = event.deltaY > 0;
+      // The row still coming in: held at rest, brought back to it if the
+      // wheel got past, and the rest of the gesture spent there.
+      if (down && !aboutSettled.current && at >= rest - 1 && at < end) {
+        event.preventDefault();
+        swallow = true;
+        if (at > rest + 0.5) glide(top + rest * vh);
+        return;
+      }
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (down ? at >= rest - 1 && at < end - 1 : at > rest + 1 && at <= end + 1) {
+        event.preventDefault();
+        swallow = true;
+        glide(top + (down ? end : rest) * vh);
+      }
+    };
+    // And the same hold for the keys and the scrollbar, which the wheel
+    // handler never sees: back to rest, at once, while the row comes in.
+    const onScroll = () => {
+      const el = trackRef.current;
+      if (!stage.matches || !el || gliding || aboutSettled.current) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const vh = window.innerHeight / 100;
+      const at = (window.scrollY - top) / vh;
+      const [rest, end] = HANDOVER;
+      if (at > rest + 1 && at < end) window.scrollTo({ top: top + rest * vh, behavior: "instant" });
+    };
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(gliding);
+    };
+  }, []);
 
   return (
     <>
@@ -263,26 +312,21 @@ export function HomeNarrative() {
             <HomeHero shift={at(p, SHIFT)} lift={at(p, LIFT)} />
           </div>
 
-          {/* The line on its drum, between the page and the About act, in the
-              middle of the frame. */}
-          <TextCylinder
-            words={CREATED}
-            progress={at(p, DRUM)}
-            className={`absolute inset-0 hidden ${anton.className} text-[7vw] leading-none text-navy uppercase lg:flex`}
-            style={{ visibility: at(p, DRUM) <= 0 || at(p, DRUM) >= 1 ? "hidden" : undefined }}
-          />
-
-          {/* The About act, there from when its name starts to come up until
-              the services have covered it. Nothing in it to press, so clicks
-              go through to Home underneath. */}
+          {/* The About act, there from when its line starts to come up until
+              the services have covered it. Only "Discover more" takes a
+              click; the rest goes through to Home underneath. */}
           <div
             className="pointer-events-none absolute inset-x-0 top-0 hidden aspect-[1440/750] w-full [container-type:inline-size] lg:block"
-            style={{ visibility: at(p, LETTERS) <= 0 || svcIn >= 1 ? "hidden" : undefined }}
+            style={{ visibility: at(p, ABOUT_IN) <= 0 || svcIn >= 1 ? "hidden" : undefined }}
           >
-            <AboutBackdrop letters={at(p, LETTERS)} />
-            <Rails show={at(p, RAILS_IN) > 0} />
-            <AboutReel rise={at(p, REEL_IN)} />
-            <AboutCopy copyIn={copyIn} ink={at(p, INK)} />
+            <AboutIntro
+              revealed={at(p, ABOUT_IN) >= REVEAL}
+              headUp={at(p, HEAD_UP)}
+              open={at(p, HEAD_UP) >= OPEN_AT}
+              bodyIn={at(p, BODY_IN)}
+              running={at(p, ABOUT_IN) > 0 && svcIn < 1}
+              onSettled={onAboutSettled}
+            />
           </div>
 
           {/* The services, the next page coming up over the About copy, then
@@ -298,7 +342,6 @@ export function HomeNarrative() {
               progress={at(p, SVC_RUN)}
               revealed={svcIn >= 1}
               rolling={svcIn >= 1 && worksIn < 1}
-              onScrub={scrubServices}
             />
           </div>
 
@@ -448,110 +491,6 @@ function NavVeil({ shown }: { shown: number }) {
 }
 
 /**
- * A stable per-word offset, so the rails read as twenty separate words finding
- * their own beat rather than one block flashing in unison. Derived from the
- * word itself rather than `Math.random`, which would differ between the server
- * and client renders and blow up hydration.
- */
-function stagger(word: string) {
-  let hash = 0;
-  for (const ch of word) hash = (hash * 31 + ch.charCodeAt(0)) % 4001;
-  return hash;
-}
-
-/**
- * The word rails either side of the copy. They hold still for the whole
- * sequence — the middle is the only thing that moves — and each word runs the
- * hero's type/erase cycle on its own clock: the offsets scatter the starts,
- * and because the cycle length follows the word's length they keep drifting
- * apart instead of resynchronising.
- */
-function Rails({ show }: { show: boolean }) {
-  // The first time the rails come up, the whole cluster starts low and rises
-  // into place while a mask cut to its resting box opens upward over it, so
-  // the words surface from the bottom edge as the column climbs. It plays
-  // once; after that the rails simply show, running their type/erase cycles.
-  const [phase, setPhase] = useState<RailPhase>("waiting");
-
-  useEffect(() => {
-    if (!show || phase !== "waiting") return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setPhase(reduced ? "settled" : "rising");
-  }, [show, phase]);
-
-  useEffect(() => {
-    if (phase !== "rising") return;
-    const timer = window.setTimeout(() => setPhase("settled"), RISE_MS);
-    return () => window.clearTimeout(timer);
-  }, [phase]);
-
-  return (
-    <div aria-hidden style={{ opacity: show ? 1 : 0 }}>
-      <Rail className="text-left" left={RAIL_LEFTS[0]} offset={0} phase={phase} />
-      <Rail className="text-right" left={RAIL_LEFTS[1]} offset={1500} phase={phase} />
-    </div>
-  );
-}
-
-type RailPhase = "waiting" | "rising" | "settled";
-
-function Rail({
-  className,
-  left,
-  offset,
-  phase,
-}: {
-  className: string;
-  left: number;
-  offset: number;
-  phase: RailPhase;
-}) {
-  return (
-    // The mask is the outer box, which stays put; the words rise inside it.
-    <div
-      className="absolute"
-      style={{
-        top: `${RAIL_TOP}%`,
-        left: `${left}%`,
-        width: `${RAIL_WIDTH}%`,
-        ...(phase === "waiting"
-          ? { clipPath: "inset(100% 0 0 0)" }
-          : phase === "rising"
-            ? { animation: `rail-mask ${RISE_MS}ms ${RISE_EASE} both` }
-            : null),
-      }}
-    >
-      <div
-        className={`font-mono text-[1.111cqw] leading-normal tracking-[0.02em] uppercase [&>p]:mt-[0.278cqw] [&>p:first-child]:mt-0 ${className}`}
-        style={
-          phase === "rising"
-            ? { animation: `rail-rise ${RISE_MS}ms ${RISE_EASE} both` }
-            : undefined
-        }
-      >
-        {aboutWords.map((word) =>
-          phase === "settled" ? (
-            // Once in place, each word picks up the type/erase cycle from
-            // full, so the handover shows nothing.
-            <TypedLines
-              key={word}
-              lines={[word]}
-              delay={offset + stagger(word)}
-              startFull
-              lineClassName="text-grey"
-            />
-          ) : (
-            <p key={word} className="text-grey">
-              {word}
-            </p>
-          ),
-        )}
-      </div>
-    </div>
-  );
-}
-
-/**
  * Below `lg` there is no stage to pin, so the same content simply stacks, and
  * the wipe and the works' column, which only exist as scrubbed movement, are
  * left out.
@@ -559,25 +498,7 @@ function Rail({
 function FlowFallback() {
   return (
     <div className="px-4 py-20 lg:hidden">
-      {/* The line on its drum, turned by the scroll through its own stretch. */}
-      <div className="-mx-4 -mt-20 mb-10">
-        <ScrollTextCylinder
-          words={CREATED}
-          className={`${anton.className} text-[13vw] leading-none text-navy uppercase`}
-        />
-      </div>
-
       <AboutFlow />
-
-      {/* The column of words; left off a phone. */}
-      <ul
-        aria-hidden
-        className="mt-10 font-mono text-[13px] tracking-[0.02em] text-grey uppercase max-md:hidden"
-      >
-        {aboutWords.map((word) => (
-          <li key={word}>{word}</li>
-        ))}
-      </ul>
 
       {/* The services, one under another, read down the page with the rest. */}
       <div className="mt-24">

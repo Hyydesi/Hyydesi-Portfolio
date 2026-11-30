@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TypeOn } from "./TypeOn";
 import { TypedLines } from "./TypedLines";
 
@@ -31,8 +31,11 @@ function offsetFor(text: string, salt: number) {
  * drifts further apart the longer it runs instead of falling back into step.
  *
  * It hands over when its own last character has landed: the type-on is all
- * CSS, so that moment is its last animation ending. Like TypeOn, it waits for
- * `data-typing` on an ancestor.
+ * CSS, so that moment is its last animation ending. The type-on starts from
+ * the first paint, before the page is hydrated, so a word quick enough can
+ * finish before anything is listening; on hydrating it checks whether that
+ * has already happened, and listens for it otherwise. Like TypeOn, it waits
+ * for `data-typing` on an ancestor.
  */
 export function CyclingWord({
   text,
@@ -51,6 +54,26 @@ export function CyclingWord({
   salt?: number;
 }) {
   const [cycling, setCycling] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (cycling) return;
+    const chars = ref.current?.querySelectorAll<HTMLElement>(".type-char");
+    const last = chars?.[chars.length - 1];
+    if (!last) return;
+    // Already landed, its animation run out before we got here.
+    const runs = last.getAnimations();
+    if (runs.length && runs.every((run) => run.playState === "finished")) {
+      setCycling(true);
+      return;
+    }
+    const done = (event: AnimationEvent) => {
+      if (event.animationName === "type-char") setCycling(true);
+    };
+    last.addEventListener("animationend", done);
+    return () => last.removeEventListener("animationend", done);
+  }, [cycling]);
+
   if (cycling) {
     return (
       <span className="block">
@@ -59,12 +82,7 @@ export function CyclingWord({
     );
   }
   return (
-    <span
-      onAnimationEnd={(e) => {
-        const char = e.target as HTMLElement;
-        if (char.classList.contains("type-char") && !char.nextElementSibling) setCycling(true);
-      }}
-    >
+    <span ref={ref}>
       <TypeOn text={text} at={at} step={step} />
     </span>
   );

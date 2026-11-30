@@ -129,7 +129,7 @@ export function QashCaseStudy() {
           marginRight: px(80, 20),
           marginTop: px(40, 32),
           fontSize: px(40, 26),
-          lineHeight: 1.2,
+          lineHeight: 1.3,
         }}
         text="A business account built for teams that already live on-chain but still bank like it's 2015. A company signs up with an email, adds its people and clients once, and from then on pays salaries, sends invoices and holds treasury from a single dashboard. Money arrives from any chain or any bank, lands as USD stablecoin, and goes back out as crypto or local fiat on the date the company sets. Funds never leave the company's custody, and payroll amounts stay private on-chain."
       />

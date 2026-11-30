@@ -299,7 +299,7 @@ export function HomeWorks({
 
         {/* The notes of whichever project the column has brought to the top. */}
         <div
-          className="absolute flex flex-col gap-[1.389cqw] font-sans text-[0.972cqw] leading-[1.181cqw] font-medium"
+          className="absolute flex flex-col gap-[1.389cqw] font-sans text-[0.972cqw] leading-[1.389cqw] font-medium"
           style={{
             left: `${NOTES.x}%`,
             top: `${NOTES.y}%`,
@@ -405,7 +405,7 @@ function Note({
 }) {
   return (
     <div className="flex items-start gap-[0.556cqw]">
-      <span className="w-[8.333cqw] shrink-0 text-faint">{label}</span>
+      <span className="w-[8.333cqw] shrink-0 text-grey">{label}</span>
       <span className="flex-1 text-strong">{children}</span>
     </div>
   );
