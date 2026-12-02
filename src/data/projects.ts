@@ -38,6 +38,8 @@ export type WorkProject = {
    * picture, moving — so it rides the parallax with it and lands on it exactly.
    */
   hoverVideoTall?: string;
+  /** A lighter cut of whichever hover clip it has, for phones (LoopVideo's `small`). */
+  hoverVideoSmall?: string;
 };
 
 /**
@@ -66,6 +68,7 @@ export const workProjects: WorkProject[] = [
     craft: ["Branding", "Product Design", "Social Media"],
     tags: ["Product Design", "Mobile App", "Finance", "Blockchain"],
     hoverVideo: "/assets/works/echo/main-feature.mp4",
+    hoverVideoSmall: "/assets/works/echo/main-feature-small.mp4",
   },
   {
     slug: "surfcash",
@@ -96,6 +99,7 @@ export const workProjects: WorkProject[] = [
     // The dashboard filling the laptop's screen, set into the still at its
     // scale so only the screen changes.
     hoverVideoTall: "/assets/works/qash/hover.mp4",
+    hoverVideoSmall: "/assets/works/qash/hover-sm.mp4",
   },
   {
     slug: "klever",
@@ -115,6 +119,7 @@ export const workProjects: WorkProject[] = [
     // its pages, set into this still's screen at its full width, so the
     // display stays put and only the page on it moves.
     hoverVideoTall: "/assets/works/klever/hover.mp4",
+    hoverVideoSmall: "/assets/works/klever/hover-sm.mp4",
   },
   {
     slug: "newpay-finance",

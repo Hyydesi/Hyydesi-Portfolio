@@ -113,8 +113,8 @@ const project = (slug: string): Piece => {
   if (!p) throw new Error(`No project ${slug}`);
   const base = { kind: "case" as const, name: p.listName, href: `/work/${slug}` };
   // A hover clip framed like the tall picture comes with the tall picture.
-  if (p.hoverVideoTall) return { ...base, poster: p.thumbTall, src: p.hoverVideoTall };
-  if (p.hoverVideo) return { ...base, poster: p.thumb, src: p.hoverVideo };
+  if (p.hoverVideoTall) return { ...base, poster: p.thumbTall, src: p.hoverVideoTall, small: p.hoverVideoSmall };
+  if (p.hoverVideo) return { ...base, poster: p.thumb, src: p.hoverVideo, small: p.hoverVideoSmall };
   return { ...base, poster: p.thumbTall };
 };
 /**

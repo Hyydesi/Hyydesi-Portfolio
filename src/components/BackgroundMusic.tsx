@@ -55,7 +55,6 @@ export function BackgroundMusic() {
       gain = ctx.createGain();
       gain.gain.value = 0;
       ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination);
-      audio.src = SRC;
     };
 
     const fadeTo = (level: number, seconds: number) => {
@@ -66,10 +65,9 @@ export function BackgroundMusic() {
       gain.gain.linearRampToValueAtTime(level, now + seconds);
     };
 
-    const start = () => {
-      if (!ctx) return;
-      window.clearTimeout(pauseTimer);
-      ctx.resume().catch(() => {});
+    /** Asks for the track and plays it: sound is allowed by now. */
+    const play = () => {
+      if (!audio.src) audio.src = SRC;
       audio
         .play()
         .then(() => {
@@ -78,6 +76,29 @@ export function BackgroundMusic() {
         })
         .catch(() => {});
       fadeTo(LEVEL, FADE_IN_S);
+    };
+
+    /**
+     * On a press, sound is allowed, so it plays there and then (iOS wants
+     * play() inside the press itself). Otherwise — the page opening, the tab
+     * coming back, the switch turned on — it plays only if the browser lets
+     * the context run: the track (2.7MB) is never fetched for a page that
+     * can't sound yet, where a phone would pull it all for nothing.
+     */
+    const start = (pressed = false) => {
+      if (!ctx) return;
+      window.clearTimeout(pauseTimer);
+      if (pressed) {
+        ctx.resume().catch(() => {});
+        play();
+        return;
+      }
+      ctx
+        .resume()
+        .then(() => {
+          if (ctx?.state === "running" && !isMuted() && !document.hidden) play();
+        })
+        .catch(() => {});
     };
 
     const stop = () => {
@@ -101,7 +122,7 @@ export function BackgroundMusic() {
     // not have been enough (a tap's start, a press the browser didn't count).
     function onPress(e: Event) {
       if (!e.isTrusted || isMuted() || document.hidden) return;
-      start();
+      start(true);
     }
 
     wire();
