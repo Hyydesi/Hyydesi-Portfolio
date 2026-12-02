@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { type DotName, InlineDot } from "@/components/InlineDot";
 import { InlineIcon } from "@/components/InlineIcon";
 import { InlineTool } from "@/components/InlineTool";
 
@@ -58,6 +59,7 @@ let following = 0;
 function place(block: HTMLElement) {
   const view = window.innerHeight;
   if (block.dataset.reveal === "ink") return ink(block, view);
+  if (block.dataset.reveal === "sweep") return sweep(block, view);
   for (const word of block.children as HTMLCollectionOf<HTMLElement>) {
     const rise = (view - word.getBoundingClientRect().top) / view;
     const t = clamp01((rise - FADE_FROM) / (FADE_TO - FADE_FROM));
@@ -78,6 +80,43 @@ function ink(block: HTMLElement, view: number) {
     // Toggled rather than set every frame, so a word mid-transition is left
     // to finish it.
     word.toggleAttribute("data-inked", rise >= INK_AT);
+  }
+}
+
+/**
+ * The `sweep` variant, after the "Great B2B founders…" heading on
+ * bymonolog.com, measured off the running site: every letter waits at a fifth
+ * of its strength and comes up to full as a soft front runs along its line,
+ * the lines all going at once, each a little behind the one above, so the
+ * front runs diagonally down the paragraph. Nothing is timed; it follows the
+ * scroll both ways.
+ *
+ * A letter's place along its line holds it back by SWEEP_ALONG of a screen's
+ * rise, so a line takes that long to cross; the front is SWEEP_SPAN deep.
+ */
+const SWEEP_FROM = 0.04;
+const SWEEP_ALONG = 0.4;
+const SWEEP_SPAN = 0.1;
+const SWEEP_FLOOR = 0.2;
+
+function sweep(block: HTMLElement, view: number) {
+  const column = (block.parentElement ?? block).getBoundingClientRect();
+  const glyphs = block.querySelectorAll<HTMLElement>("[data-ch]");
+  // Every rect read before any style is written.
+  const shares = Array.from(glyphs, (letter) => {
+    const box = letter.getBoundingClientRect();
+    const along = (box.left - column.left) / column.width;
+    const rise = (view - box.top) / view - along * SWEEP_ALONG;
+    return clamp01((rise - SWEEP_FROM) / SWEEP_SPAN);
+  });
+  glyphs.forEach((letter, i) => {
+    letter.style.opacity = (SWEEP_FLOOR + (1 - SWEEP_FLOOR) * shares[i]).toFixed(3);
+  });
+  // A piece counts as in once its first letter is most of the way up, which
+  // is what lights a mark set before it (InlineDot).
+  for (const piece of block.children as HTMLCollectionOf<HTMLElement>) {
+    const first = piece.querySelector<HTMLElement>("[data-ch]");
+    piece.toggleAttribute("data-inked", !!first && parseFloat(first.style.opacity) >= 0.6);
   }
 }
 
@@ -131,7 +170,8 @@ function track(block: HTMLElement) {
  * then sweeps in behind it left to right (`.reveal-mark` in globals.css) —
  * pink, or red for `tone: "red"`. A mark with a `tool` isn't highlighted:
  * the tool's voxel mark comes up before it instead (InlineTool), and one with
- * an `icon` is led by that picture (InlineIcon). Punctuation
+ * an `icon` is led by that picture (InlineIcon), and one with a `dot` by
+ * one of Home's dot-matrix marks, lit as it inks in (InlineDot). Punctuation
  * after a phrase stays outside its highlight.
  */
 export function ScrollRevealText({
@@ -140,7 +180,7 @@ export function ScrollRevealText({
   marks = [],
 }: {
   text: string;
-  variant?: "fade" | "ink";
+  variant?: "fade" | "ink" | "sweep";
   marks?: Mark[];
 }) {
   const block = useRef<HTMLSpanElement>(null);
@@ -154,30 +194,39 @@ export function ScrollRevealText({
   }, []);
 
   const words = text.split(" ");
+  // The sweep goes letter by letter, so its letters are set one a span.
+  const t = (copy: string | undefined) => (variant === "sweep" && copy ? letters(copy) : copy);
   return (
     <span ref={block} data-reveal={variant}>
       {group(words, marks).map(({ from, to, mark, after, spec }) => (
         <span key={from}>
-          {mark && spec?.tool ? (
+          {mark && spec?.dot ? (
+            // Kept on one line with its mark.
+            <span className="whitespace-nowrap">
+              <InlineDot name={spec.dot} />
+              {t(mark)}
+              {t(after)}
+            </span>
+          ) : mark && spec?.tool ? (
             <>
               <InlineTool slug={spec.tool} name={mark} />
-              {mark}
-              {after}
+              {t(mark)}
+              {t(after)}
             </>
           ) : mark && spec?.icon ? (
             // Kept on one line with its picture, as the design sets them.
             <span className="whitespace-nowrap">
               <InlineIcon src={spec.icon} />
-              {mark}
-              {after}
+              {t(mark)}
+              {t(after)}
             </span>
           ) : mark ? (
             <>
-              <span className={`reveal-mark ${spec?.tone === "red" ? "reveal-mark-red" : ""}`}>{mark}</span>
-              {after}
+              <span className={`reveal-mark ${spec?.tone === "red" ? "reveal-mark-red" : ""}`}>{t(mark)}</span>
+              {t(after)}
             </>
           ) : (
-            words.slice(from, to).join(" ")
+            t(words.slice(from, to).join(" "))
           )}
           {to < words.length ? " " : null}
         </span>
@@ -186,8 +235,13 @@ export function ScrollRevealText({
   );
 }
 
+/** A run of copy as one span a letter, the spaces left bare so lines still break at them. */
+function letters(copy: string) {
+  return [...copy].map((c, i) => (c === " " ? " " : <span key={i} data-ch>{c}</span>));
+}
+
 /** A phrase to pick out: highlighted, red, or led by a tool's mark or a picture. */
-export type Mark = string | { text: string; tone?: "red"; tool?: string; icon?: string };
+export type Mark = string | { text: string; tone?: "red"; tool?: string; icon?: string; dot?: DotName };
 type Spec = Exclude<Mark, string>;
 type Piece = { from: number; to: number; mark?: string; after?: string; spec?: Spec };
 

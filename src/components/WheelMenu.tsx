@@ -93,7 +93,7 @@ const CARD_STEP = 90;
 /** The list's rows. */
 const ROW = 58;
 
-/** The two product-design flows on Work: the first and the sixth (productFlows). */
+/** The two product-design flows on Work: the first and the last of the clips (productFlows). */
 const FLOWS = ["payment-flow", "tophat-perp-mobile"].map((name) => ({
   src: `/assets/works/product/${name}.mp4`,
   small: `/assets/works/product/${name}-sm.mp4`,

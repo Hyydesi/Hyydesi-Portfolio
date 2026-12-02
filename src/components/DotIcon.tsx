@@ -29,8 +29,18 @@ const BLINK = 0.6;
 
 const GROUND = "#e5e3e1";
 const LOCK = "var(--color-ink)";
-const ACCENT = "var(--color-navy)";
-const RAMP = ["#dcd7fb", "#b6acf6", "#8a7bef", "#5d48e7", "var(--color-navy)", "#2410b0"];
+/** The colour each figure rests in, and the shades its crackle flashes in. */
+const TONES = {
+  navy: {
+    accent: "var(--color-navy)",
+    ramp: ["#dcd7fb", "#b6acf6", "#8a7bef", "#5d48e7", "var(--color-navy)", "#2410b0"],
+  },
+  // 957's red, as its highlight elsewhere in the copy.
+  red: {
+    accent: "#ff3b30",
+    ramp: ["#ffd9d6", "#ffaba5", "#ff7a71", "#ff3b30", "#d92a20", "#a81d15"],
+  },
+};
 
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 const between = (a: number, b: number) => a + Math.random() * (b - a);
@@ -38,12 +48,16 @@ const between = (a: number, b: number) => a + Math.random() * (b - a);
 export function DotIcon({
   mark,
   play,
+  tone = "navy",
   className = "",
 }: {
   mark: DotMark;
   play: boolean;
+  /** The colour it lights up in. */
+  tone?: keyof typeof TONES;
   className?: string;
 }) {
+  const { accent: ACCENT, ramp: RAMP } = TONES[tone];
   const ref = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -118,7 +132,7 @@ export function DotIcon({
     });
 
     return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [play, mark]);
+  }, [play, mark, ACCENT, RAMP]);
 
   return (
     <svg ref={ref} viewBox="0 0 1254 1254" aria-hidden className={className}>

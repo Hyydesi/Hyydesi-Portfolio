@@ -153,14 +153,17 @@ export const workServices: WorkService[] = [
 ];
 
 /**
- * /work/product-design (Figma 646:45803): a plate per flow, two across. Each
- * plate's picture is one H.264 clip of the whole plate, its #f8f8f8 ground
- * painted in, made from the recording by scripts/product-clip.py (which
- * prints the entry to add here) — so it plays on every browser and phone.
+ * /work/product-design (Figma 646:45803): a plate per flow, two across. A
+ * moving plate's picture is one H.264 clip of the whole plate, its #f8f8f8
+ * ground painted in, made from the recording by scripts/product-clip.py (which
+ * prints the entry to add here) — so it plays on every browser and phone. A
+ * still one is a WebP of the whole plate, exported from Figma at 2×.
  */
 export type ProductFlow = {
   /** The plate's clip: for wider windows, for phones, and its first frame. */
   video?: { src: string; small: string; poster: string };
+  /** Or a still of the whole plate, ground and all, at twice its size. */
+  image?: string;
   /**
    * A flow told from its first frame: it waits on its poster until a third of
    * the plate is in view, and plays from the start each time it comes back.
@@ -179,6 +182,9 @@ const plate = (name: string) => ({
 });
 
 export const productFlows: ProductFlow[] = [
+  // The clips and the stills (Figma 843:32661 and on) mixed through, mostly
+  // a moving plate beside a still one; Surfcash's site and Foxie were
+  // swapped by hand.
   // The USDT payment flow (Figma 667:47180 → 667:47309): amount in, swipe, the
   // orange light, a shockwave into Sending, a green one into Sent. Rendered on
   // the plate by scripts/payment-flow (render.py --plate, then cut-plate.sh).
@@ -186,6 +192,14 @@ export const productFlows: ProductFlow[] = [
     video: plate("payment-flow"),
     fromTheTop: true,
     label: { name: "Payment flow", tags: ["NewPay", "Mobile app"] },
+  },
+  {
+    image: "/assets/works/product/unifun-token-plate.webp",
+    label: { name: "Token detail", tags: ["Unifun", "Web app"] },
+  },
+  {
+    image: "/assets/works/product/esportify-compete-plate.webp",
+    label: { name: "Compete page", tags: ["Esportify", "Web app"] },
   },
   // Surfcash's badges (its Motion folder, Badge.mov), at 1.7×; Figma 650:46080.
   {
@@ -198,11 +212,17 @@ export const productFlows: ProductFlow[] = [
     video: plate("surfcash-usd-protected"),
     label: { name: "Earning flow", tags: ["Surfcash", "Mobile app"] },
   },
-  // Surfcash's site (Scene-1.mp4, Figma 650:46071), Jitter's badge painted
-  // out of its corner; Figma 650:46088.
   {
-    video: plate("surfcash-site"),
-    label: { name: "Surfcash website", tags: ["Surfcash", "Website"] },
+    image: "/assets/works/product/gaian-screens-plate.webp",
+    label: { name: "GAIAN screens", tags: ["GAIAN", "Mobile app"] },
+  },
+  {
+    image: "/assets/works/product/xetra-agent-plate.webp",
+    label: { name: "Create AI agent", tags: ["Xetra AI", "Web app"] },
+  },
+  {
+    image: "/assets/works/product/foxie-miniapp-plate.webp",
+    label: { name: "Telegram miniapp", tags: ["Foxie", "Mobile app"] },
   },
   // Top Hat's perp exchange (localhost build), recorded by
   // scripts/exchange-flow/record.mjs on a white plate (Figma 667:59765):
@@ -213,6 +233,16 @@ export const productFlows: ProductFlow[] = [
     fromTheTop: true,
     label: { name: "Top hat perp", tags: ["Top hat", "Desktop"] },
   },
+  {
+    image: "/assets/works/product/token-finder-coins-plate.webp",
+    label: { name: "All coins page", tags: ["Token finder", "Web app"] },
+  },
+  // Surfcash's site (Scene-1.mp4, Figma 650:46071), Jitter's badge painted
+  // out of its corner; Figma 650:46088.
+  {
+    video: plate("surfcash-site"),
+    label: { name: "Surfcash website", tags: ["Surfcash", "Website"] },
+  },
   // The same exchange at phone size, in a phone on the plate's ground
   // (scripts/exchange-flow/record-mobile.mjs --plate): Trade pushes in the
   // trade screen, the size and leverage sliders drag as liquid glass.
@@ -220,6 +250,10 @@ export const productFlows: ProductFlow[] = [
     video: plate("tophat-perp-mobile"),
     fromTheTop: true,
     label: { name: "Top hat perp", tags: ["Top hat", "Mobile app"] },
+  },
+  {
+    image: "/assets/works/product/mecha-loading-plate.webp",
+    label: { name: "Loading page", tags: ["Mecha", "Web app"] },
   },
 ];
 

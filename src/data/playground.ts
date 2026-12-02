@@ -40,9 +40,6 @@ const projects: { name: string; pieces: Piece[] }[] = [
     name: "Qash",
     pieces: [
       ["detail/qash-bg.jpg", "cover", 2732, 2049],
-      ["qash/def-1.webp", "definition", 1364, 1352],
-      ["qash/def-2.webp", "definition", 1370, 1354],
-      ["qash/def-3.webp", "definition", 1368, 1336],
       ["qash/ui-hero.webp", "app", 2880, 1620],
       ["qash/ui-overview.webp", "overview", 1400, 1076],
       ["qash/ui-contact-book.webp", "contact book", 1400, 1076],
@@ -70,6 +67,33 @@ const projects: { name: string; pieces: Piece[] }[] = [
     name: "NewPay",
     pieces: [["detail/newpay-iphone.jpg", "cover", 2200, 2502]],
   },
+  // Shots from other work (Figma 843:32479 and on), each its own pile so
+  // they spread through the field rather than gathering in one place.
+  ...(
+    [
+      ["Deck", "deck", "presentation", 908, 600],
+      ["Wallet", "wallet-app", "app", 908, 600],
+      ["Trippo", "trippo", "NFT marketplace", 908, 600],
+      ["Veritree", "veritree", "landing page", 908, 600],
+      ["Ginu", "ginu", "trading", 908, 600],
+      ["Crypto dashboard", "crypto-dashboard", "markets", 908, 600],
+      ["Game marketplace", "game-marketplace", "marketplace", 908, 600],
+      ["OTC", "otc-trading", "landing page", 908, 600],
+      ["Shard AI", "shard-ai", "landing page", 908, 600],
+      ["Foxie", "foxie", "app", 908, 600],
+      ["Sign up", "sign-up", "create account", 908, 600],
+      ["Penguin", "penguin", "choose character", 908, 600],
+      ["Search bar", "search-bar", "landing page", 908, 600],
+      ["Retro AI", "retro-ai", "app", 1368, 700],
+      ["Incubator", "incubator", "landing page", 1368, 700],
+      ["Tournament", "tournament", "esports", 1368, 700],
+      ["Mecha", "mecha", "landing page", 1368, 700],
+      ["Golden Apple", "golden-apple", "marketplace", 1368, 700],
+    ] as const
+  ).map(([name, file, label, width, height]) => ({
+    name,
+    pieces: [[`universe/${file}.webp`, label, width, height] as Piece],
+  })),
 ];
 
 const piles: PlaygroundItem[][] = projects.map(({ name, pieces }) =>
@@ -96,3 +120,13 @@ function deal(...piles: PlaygroundItem[][]) {
 }
 
 export const playgroundItems: PlaygroundItem[] = deal(...piles);
+
+/**
+ * What the field opens on: these six, three across and two down, the camera
+ * set on the middle of them (PlaygroundUniverse). The rest are dealt round
+ * them as usual.
+ */
+export const playgroundOpening: string[][] = [
+  ["game-marketplace", "otc-trading", "shard-ai"],
+  ["search-bar", "retro-ai", "incubator"],
+].map((row) => row.map((file) => `/assets/works/universe/${file}.webp`));

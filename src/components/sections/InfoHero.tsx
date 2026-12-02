@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { aboutIntro, experiencesIntro, infoAbout, site } from "@/data/site";
+import { experiencesIntro, infoAbout, site } from "@/data/site";
 import { CutoutVideo } from "@/components/CutoutVideo";
 import { NameMorph } from "@/components/NameMorph";
 import { RollingWord, SoundControl } from "@/components/Nav";
@@ -80,14 +80,14 @@ const mix = (a: string, b: string, k: number) => `calc(${a} * ${1 - k} + ${b} * 
 
 /** The intro with its first mark in ink, as Figma sets it. */
 function Intro() {
-  const mark = aboutIntro.marks[0];
-  const at = aboutIntro.body.indexOf(mark);
-  if (at < 0) return <>{aboutIntro.body}</>;
+  const { intro: body, introMark: mark } = infoAbout;
+  const at = body.indexOf(mark);
+  if (at < 0) return <>{body}</>;
   return (
     <>
-      {aboutIntro.body.slice(0, at)}
+      {body.slice(0, at)}
       <span className="text-black">{mark}</span>
-      {aboutIntro.body.slice(at + mark.length)}
+      {body.slice(at + mark.length)}
     </>
   );
 }
@@ -275,7 +275,7 @@ export function InfoHero() {
           <Wordmark className="order-1 lg:hidden" centred={0} />
 
           <p
-            className="font-text text-[18px] leading-[1.4] text-[#626262] max-lg:order-2 lg:absolute lg:top-[1.111cqw] lg:left-[45.625cqw] lg:w-[33.542cqw] lg:text-[1.389cqw] lg:leading-[1.944cqw]"
+            className="font-text text-[18px] leading-[1.4] text-[#626262] max-lg:order-3 lg:absolute lg:top-[1.111cqw] lg:left-[45.625cqw] lg:w-[33.542cqw] lg:text-[1.389cqw] lg:leading-[1.944cqw]"
             style={leave("-2cqw")}
           >
             <Intro />
@@ -328,12 +328,13 @@ export function InfoHero() {
             </div>
           </div>
 
-          {/* The foot: the title is in the rail on the stage. */}
-          <h1 className="order-3 font-display text-[44px] leading-[0.9] tracking-[-0.04em] text-strong uppercase lg:sr-only">
+          {/* The title, for screen readers: on the stage it is in the rail, and
+              a phone goes straight from the wordmark to the name. */}
+          <h1 className="sr-only">
             About Hyydesi
           </h1>
 
-          <div className="flex flex-col max-lg:order-4 lg:absolute lg:bottom-[-0.099cqw] lg:left-[20.139cqw] lg:w-[59.732cqw]" style={leave("4cqw")}>
+          <div className="flex flex-col max-lg:order-2 lg:absolute lg:bottom-[-0.099cqw] lg:left-[20.139cqw] lg:w-[59.732cqw]" style={leave("4cqw")}>
             {/* Drawn down close over the name's capitals: the name's line keeps
                 room above them for the marks on Ế, which sit at its other end. */}
             <p className="-mb-2 font-sans text-[18px] leading-normal text-[#969696] lg:-mb-[1.111cqw] lg:text-[1.667cqw]">
@@ -344,7 +345,7 @@ export function InfoHero() {
           </div>
 
           <div
-            className="relative aspect-[397/475] w-[160px] max-lg:order-5 lg:absolute lg:right-[1.076cqw] lg:bottom-[1.84cqw] lg:w-[13.785cqw]"
+            className="relative aspect-[397/475] w-[160px] max-lg:hidden lg:absolute lg:right-[1.076cqw] lg:bottom-[1.84cqw] lg:w-[13.785cqw]"
             style={leave("6cqw")}
           >
             <Image
@@ -369,11 +370,13 @@ export function InfoHero() {
         ref={(el) => {
           sectionRefs.current[0] = el;
         }}
-        className="relative px-3 pb-24 font-text text-[24px] leading-[1.3] text-strong lg:mt-[calc(57.569vw-100vh)] lg:pr-0 lg:pb-[24vh] lg:pl-[35.417vw] lg:text-[2.222vw] lg:leading-[2.917vw]"
+        className="relative px-3 pb-24 font-text text-[24px] leading-[1.3] font-bold tracking-[-0.02em] text-strong lg:mt-[calc(57.569vw-100vh)] lg:pr-0 lg:pb-[24vh] lg:pl-[35.417vw] lg:text-[2.222vw] lg:leading-[2.917vw]"
       >
-        <p className="lg:w-[49.444vw]">
-          <ScrollRevealText text={infoAbout.story} variant="ink" />
-        </p>
+        {infoAbout.story.map((paragraph, i) => (
+          <p key={i} className={`[text-wrap:pretty] lg:w-[49.444vw] ${i ? "mt-[1.2em]" : ""}`}>
+            <ScrollRevealText text={paragraph} variant="sweep" marks={infoAbout.storyMarks} />
+          </p>
+        ))}
       </section>
 
       {/* The work history: its screen held while the cards run past the

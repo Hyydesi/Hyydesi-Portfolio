@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CreatedToCreate } from "@/components/CreatedToCreate";
 import { ScrambleText } from "@/components/ScrambleText";
-import { type PlaygroundItem, playgroundItems } from "@/data/playground";
+import { type PlaygroundItem, playgroundItems, playgroundOpening } from "@/data/playground";
 
 /**
  * /universe, after the Universe page on pensatori-irrazionali.com: every
@@ -163,6 +163,17 @@ function buildGrid(vw: number, vh: number): Grid {
  */
 function assign(rows: number, cols: number, count: number) {
   const picks = new Array<number>(rows * cols).fill(-1);
+  // The opening block first, in the top-left corner of the pattern, where
+  // the camera starts.
+  const seeded = new Set<number>();
+  playgroundOpening.forEach((row, r) =>
+    row.forEach((src, c) => {
+      const pick = playgroundItems.findIndex((item) => item.src === src);
+      if (pick < 0 || r >= rows || c >= cols) return;
+      picks[r * cols + c] = pick;
+      seeded.add(r * cols + c);
+    }),
+  );
   const near = (r: number, c: number, pick: number) => {
     for (let dr = -2; dr <= 2; dr++) {
       for (let dc = -2; dc <= 2; dc++) {
@@ -174,6 +185,7 @@ function assign(rows: number, cols: number, count: number) {
   let next = 0;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
+      if (seeded.has(r * cols + c)) continue;
       let pick = next % count;
       for (let k = 0; k < count; k++) {
         const candidate = (next + k) % count;
@@ -289,7 +301,13 @@ export function PlaygroundUniverse() {
   useEffect(() => {
     let stars: Star[] = [];
     const build = () => {
-      setGrid(buildGrid(window.innerWidth, window.innerHeight));
+      const g = buildGrid(window.innerWidth, window.innerHeight);
+      setGrid(g);
+      // Opened on the middle of the opening block: its centre column, between
+      // its two rows.
+      const start = { x: -g.cellW * (playgroundOpening[0].length / 2), y: -g.cellH * (playgroundOpening.length / 2) };
+      motion.current.at = { ...start };
+      motion.current.target = { ...start };
       stars = makeStars(window.innerWidth, window.innerHeight);
       setView(null);
       motion.current.dirty = true;

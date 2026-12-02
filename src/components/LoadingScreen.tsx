@@ -41,7 +41,8 @@ import { loadingRole, loadingWords, site } from "@/data/site";
  * Across the width the 1440 frame is laid out as the home stage is — shares
  * of it, and type in `cqw` — on a 1440/750 stage centred in the window. Below
  * `lg` there is no room for the columns or the parting, so the name and role
- * sit above the lettering and the counter below it.
+ * open in the middle of the window and rise to sit above the lettering as the
+ * ring opens, the counter below it.
  *
  * It plays on the first full page load of a session (see introSeen) — a
  * refresh or a later full load in the same tab goes straight to the page — and
@@ -297,11 +298,16 @@ const Byline = memo(function Byline({ navy }: { navy: boolean }) {
         <span>
           {site.name}
         </span>
-        <span className={faint}>
-          <TypeOn text="/" at={SLASH_AT} step={LINE_STEP} />
-        </span>
-        <span className={faint}>
-          <TypeOn text="dế" at={NICK_AT} step={LINE_STEP} />
+        {/* On a phone the name alone is centred, over the role, and "/ dế"
+            types on hanging off its end, so the space it waits in doesn't
+            push the name off the middle. */}
+        <span className="flex items-center gap-3 max-lg:absolute max-lg:left-full max-lg:ml-3 lg:contents">
+          <span className={faint}>
+            <TypeOn text="/" at={SLASH_AT} step={LINE_STEP} />
+          </span>
+          <span className={faint}>
+            <TypeOn text="dế" at={NICK_AT} step={LINE_STEP} />
+          </span>
         </span>
       </p>
       <p

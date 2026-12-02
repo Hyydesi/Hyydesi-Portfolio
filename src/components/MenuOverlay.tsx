@@ -583,7 +583,7 @@ export function MenuOverlay({
                       caretAt={motion.open + 150}
                     />
                   </p>
-                  <p className="font-sans text-[14px] leading-normal font-semibold tracking-[0.28px]">
+                  <p className="font-sans text-[14px] leading-normal font-semibold tracking-[0.28px] text-pretty">
                     {reveal === null ? (
                       <>
                         {menuGreeting.lead}

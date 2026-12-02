@@ -62,3 +62,36 @@ export const codeMark: DotMark = {
   ],
   bars: [],
 };
+
+/**
+ * A mark drawn on the code mark's grid, seven dots across and seven down, so
+ * it reads as one family with it: X a lit dot, . the pale ground.
+ */
+const at = (i: number) => 239 + 129 * i;
+const fromRows = (rows: string[]): DotMark => {
+  const dots = (want: string) =>
+    rows.flatMap((row, y) => [...row].flatMap((c, x) => (c === want ? [[at(x), at(y)] as [number, number]] : [])));
+  return { r: 52, rLit: 52, ground: dots("."), lit: dots("X"), bars: [] };
+};
+
+/** A 9, for 957 (/info's About). It rests in red, the studio's colour (DotIcon's `tone`). */
+export const nineMark = fromRows([
+  "..XXX..",
+  ".X...X.",
+  ".X...X.",
+  "..XXXX.",
+  ".....X.",
+  ".X...X.",
+  "..XXX..",
+]);
+
+/** A dollar sign, for fintech and Web3 (/info's About). */
+export const dollarMark = fromRows([
+  "...X...",
+  ".XXXXX.",
+  ".X.X...",
+  ".XXXXX.",
+  "...X.X.",
+  ".XXXXX.",
+  "...X...",
+]);

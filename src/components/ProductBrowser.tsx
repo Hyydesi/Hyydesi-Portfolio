@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { LoopVideo } from "@/components/LoopVideo";
 import { productFlows, workDeviceFilters } from "@/data/projects";
 import { FilterGroup, WorkShell } from "./WorkShell";
@@ -37,16 +38,28 @@ export function ProductBrowser() {
           so it simply fills it; a blank plate has its name in Unica 24 caps,
           170 wide, low on the left. */}
       <ul className="grid grid-cols-1 gap-2 pt-5 md:grid-cols-2 [@media(hover:none)]:gap-y-6">
-        {productFlows.map(({ title, video, fromTheTop, label }, i) => (
-          <li key={video?.src ?? `${title}-${i}`} className="group">
-            <div className="relative aspect-[573.18/374] overflow-hidden rounded-[16px] bg-[#f8f8f8]">
+        {productFlows.map(({ title, video, image, fromTheTop, label }, i) => (
+          <li key={video?.src ?? image ?? `${title}-${i}`} className="group">
+            {/* Clipped by a mask as well as by the rounding: Chrome's plain
+                overflow clip lets a dark hairline show round the corners of a
+                playing video or a scaled picture inside it. */}
+            <div className="relative isolate aspect-[573.18/374] overflow-hidden rounded-[16px] bg-[#f8f8f8] [mask-image:radial-gradient(white,white)]">
               {video ? (
                 <LoopVideo
                   src={video.src}
                   small={video.small}
                   poster={video.poster}
                   fromTheTop={fromTheTop}
-                  className="pointer-events-none absolute inset-0 size-full object-cover"
+                  className="pointer-events-none absolute inset-0 size-full rounded-[16px] object-cover"
+                />
+              ) : null}
+              {image ? (
+                <Image
+                  src={image}
+                  alt={label ? `${label.name}, ${label.tags.join(", ")}` : ""}
+                  fill
+                  sizes="(min-width: 768px) 40vw, 100vw"
+                  className="pointer-events-none rounded-[16px] object-cover"
                 />
               ) : null}
               {title ? (
@@ -85,7 +98,9 @@ function Label({ label, className }: { label: { name: string; tags: string[] }; 
     <div
       className={`items-center justify-between gap-3 font-text text-[13px] leading-[13px] text-strong uppercase ${className}`}
     >
-      <p className="whitespace-nowrap">{label.name}</p>
+      {/* On a white pill, as the tags are on theirs, so it reads over any
+          picture. */}
+      <p className="rounded-full bg-white px-4 py-1.5 whitespace-nowrap">{label.name}</p>
       <ul className="flex items-center gap-1">
         {label.tags.map((tag) => (
           <li key={tag} className="rounded-full bg-[#e8e8e8] px-4 py-1.5 whitespace-nowrap">

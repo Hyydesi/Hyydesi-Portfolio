@@ -226,8 +226,15 @@ export const home = {
  */
 export const aboutIntro = {
   heading: "Hyydesi Phan is a product designer who gives tech a soul.",
-  body: "With 4+ years in Web3 and digital finance, he designs products, brands, motion and 3D, then builds them into live sites with no-code and AI. After 60+ projects, he founded 957, a studio helping startups worldwide. To him, art is what makes tech feel friendly.",
-  marks: ["4+ years", "60+ projects"],
+  body: "Art is what makes tech feel friendly. That's the whole idea. 4+ years of putting it into Web3 and digital finance, across 60+ projects, from the first sketch to the final deploy. Along the way, the products have raised $1M+ and found users in 7 countries.",
+  marks: [
+    "Art is what makes tech feel friendly.",
+    "4+ years",
+    "Web3 and digital finance",
+    "60+ projects",
+    "$1M+",
+    "7 countries",
+  ],
 };
 
 /**
@@ -237,8 +244,22 @@ export const aboutIntro = {
  * a 328 track).
  */
 export const infoAbout = {
-  story:
-    "Telling stories with visuals. Mixing art and technology to build brands, shape interfaces and make machines feel a little more human. With 4+ years in Web3 and digital finance, he designs products, brands, motion and 3D, then builds them into live sites with no-code and AI. After 60+ projects, he founded 957, a studio helping startups worldwide. To him, art is what makes tech feel friendly.",
+  /** The intro in /info's hero, grey with its `introMark` in ink. */
+  intro:
+    "Product & brand designer with 4+ years in Web3 and digital finance. 60+ projects shipped, with products that have raised $1M+ and reached users in 7 countries. One belief runs through all of it: art is what makes tech feel friendly.",
+  introMark: "4+ years",
+  /** The About's copy (809:30315), a paragraph each, read word by word. */
+  story: [
+    "Hyy mainly designs products in fintech and Web3. Beyond that, he also works across brand identity, web design, motion, basic 3D and digital illustration, and likes to stay with an idea the whole way through, from the first rough sketch to the finished product. The work doesn't stop at the design file either. With Framer and AI, he turns those designs into real, live websites, so what gets imagined is exactly what gets shipped.",
+    "Along the way, he founded 957, a design studio started with close friends to help startups around the world with design and development. The thinking behind it is simple and hasn't changed since day one: technology should feel easy and friendly, and a little art is often what makes it feel human.",
+  ],
+  /** Each led by a dot mark: a dollar, Home's figure and code, and a red 9. */
+  storyMarks: [
+    { text: "fintech", dot: "dollar" },
+    { text: "brand identity", dot: "figure" },
+    { text: "Framer", dot: "code" },
+    { text: "957", dot: "nine" },
+  ] satisfies Mark[] as Mark[],
   expertise: [
     ["Product Design", "Logo Design", "Motion Design"],
     ["Visual Identity", "Graphic Design"],
