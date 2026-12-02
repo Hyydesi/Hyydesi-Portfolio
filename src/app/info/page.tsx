@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { InfoAbout } from "@/components/sections/InfoAbout";
+import { InfoHero } from "@/components/sections/InfoHero";
 
 export const metadata: Metadata = {
   title: "Info — Hyydesi Phan",
@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 export default function InfoPage() {
   return (
     <main>
-      <InfoAbout />
+      <InfoHero />
     </main>
   );
 }

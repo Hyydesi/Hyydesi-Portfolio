@@ -29,6 +29,16 @@ const polestar = localFont({
   display: "swap",
 });
 
+// Dinh Tuong (OFL, github.com/alexduonguiux-hub/DinhTuong-Typeface), a
+// variable 400–800 face drawn for Vietnamese: the name on /info's opening
+// screen (NameMorph), its marks sitting right on the capitals.
+const dinhTuong = localFont({
+  src: "../fonts/dinh-tuong.woff2",
+  weight: "400 800",
+  variable: "--font-dinh-tuong",
+  display: "swap",
+});
+
 // The site's text face, Unica77 — set in Unica77 LL in Figma, and standing in
 // for the Inter Figma sets its small UI labels in (nav, contact, Close). Only
 // its regular cut is to hand, so its bold is the Polestar cut of Unica77 the
@@ -63,7 +73,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${notoSerif.variable} ${schoolbell.variable} ${polestar.variable} ${unica.variable}`}
+      className={`${notoSerif.variable} ${schoolbell.variable} ${polestar.variable} ${unica.variable} ${dinhTuong.variable}`}
       // The <head> script may mark <html> before React gets to it.
       suppressHydrationWarning
     >

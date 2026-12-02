@@ -54,6 +54,15 @@ const PITCH = 1.875;
  */
 const FRAME_LOW = SCREEN;
 const LIST_LOW = 27.222;
+/**
+ * The lists sit on a line this far above the foot of the window, in `cqw`
+ * (48 at 1440). The stage is cut short when the window is wider than
+ * 1440×750, so the line is measured from whichever ends first — the stage
+ * or the window — and they never run into the bottom edge.
+ */
+const FOOT = `calc(max(0px, ${SCREEN}cqw - 100vh) + 3.333cqw)`;
+/** The same line for the corner list, which hangs from the window, not a screen. */
+const FOOT_WINDOW = `calc(max(0px, 100vh - ${SCREEN}cqw) + 3.333cqw)`;
 
 const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -138,7 +147,10 @@ export function HomeServices({
               <h3 className="absolute top-[7.569cqw] left-[1.111cqw] w-[31.458cqw] font-display text-[4.444cqw] leading-[4.306cqw] text-strong uppercase">
                 <RollingText text={service.title} active={rolling && Math.abs(d) < 0.5} />
               </h3>
-              <ul className="absolute top-[42.292cqw] left-[1.111cqw] flex w-[19.097cqw] flex-col gap-[0.556cqw] font-text text-[1.389cqw] leading-[normal] text-muted">
+              <ul
+                className="absolute left-[1.111cqw] flex w-[19.097cqw] flex-col gap-[0.556cqw] font-text text-[1.389cqw] leading-[normal] text-muted"
+                style={{ bottom: FOOT }}
+              >
                 {service.items.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
@@ -152,13 +164,16 @@ export function HomeServices({
           clip rises into the frame over the last behind a mask opening from
           the foot. */}
       <div
-        className="absolute top-[7.569cqw] left-[42.083cqw] aspect-[817.778/460] w-[56.79cqw] overflow-hidden rounded-[12px] bg-white"
+        className="absolute top-[7.569cqw] left-[42.083cqw] aspect-[817.778/460] w-[56.79cqw] overflow-hidden bg-white"
         style={{ ["--rise-ms" as string]: `${RISE_MS}ms`, transform: low ? `translateY(${low * FRAME_LOW}cqw)` : undefined }}
       >
-        {frame.under ? <Clip key={frame.under.key} service={services[frame.under.index]} /> : null}
+        {frame.under ? (
+          <Clip key={frame.under.key} service={services[frame.under.index]} playing={rolling} />
+        ) : null}
         <Clip
           key={frame.shown.key}
           service={services[frame.shown.index]}
+          playing={rolling}
           rise={frame.shown.key > 0}
           onRisen={() => setFrame((now) => ({ ...now, under: null }))}
         />
@@ -171,8 +186,9 @@ export function HomeServices({
           filled. */}
       <div
         aria-hidden
-        className="absolute top-[45.069cqw] right-[1.111cqw] w-[15.556cqw] overflow-hidden"
+        className="absolute right-[1.111cqw] w-[15.556cqw] overflow-hidden"
         style={{
+          bottom: FOOT_WINDOW,
           height: `${PITCH * 3}cqw`,
           transform: low ? `translateY(${low * LIST_LOW}cqw)` : undefined,
         }}
@@ -204,10 +220,13 @@ export function HomeServices({
  */
 function Clip({
   service,
+  playing,
   rise = false,
   onRisen,
 }: {
   service: Service;
+  /** Whether the services are on screen; the clip plays only then. */
+  playing: boolean;
   rise?: boolean;
   onRisen?: () => void;
 }) {
@@ -223,6 +242,7 @@ function Clip({
         src={service.video}
         small={service.videoSmall}
         poster={service.poster}
+        active={playing}
         className={`pointer-events-none size-full object-cover ${rise ? "frame-rise-media" : ""}`}
       />
     </div>

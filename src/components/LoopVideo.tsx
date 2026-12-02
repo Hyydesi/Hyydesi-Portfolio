@@ -42,6 +42,7 @@ export function LoopVideo({
   className,
   style,
   fromTheTop = false,
+  active,
 }: {
   src: string;
   /** A smaller cut for phones, where the frame is a third the width. */
@@ -56,6 +57,13 @@ export function LoopVideo({
    * view it plays from the start again rather than picking up where it left.
    */
   fromTheTop?: boolean;
+  /**
+   * Plays while true and pauses while false, in place of watching the window.
+   * For a clip whose box is opened by an animated mask (Home's services
+   * frame): the browser can miss a mask drawn off its main thread, so a clip
+   * that rose into view could go on waiting to be seen.
+   */
+  active?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
 
@@ -64,6 +72,25 @@ export function LoopVideo({
     if (!video) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (savingData()) return;
+
+    if (active !== undefined) {
+      if (!active) {
+        video.pause();
+        return;
+      }
+      if (!video.getAttribute("src")) {
+        video.src = small && window.matchMedia(PHONE).matches ? small : src;
+        video.preload = "auto";
+      }
+      let live = true;
+      video.play().catch(() => {
+        // Refused before it had data, say: try again once it can play.
+        video.addEventListener("canplay", () => live && video.play().catch(() => {}), { once: true });
+      });
+      return () => {
+        live = false;
+      };
+    }
 
     // Where it was when its file was taken off, to carry on from.
     let resumeAt = 0;
@@ -136,7 +163,7 @@ export function LoopVideo({
       near.disconnect();
       seen.disconnect();
     };
-  }, [src, small, fromTheTop]);
+  }, [src, small, fromTheTop, active]);
 
   return (
     <video

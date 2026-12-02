@@ -405,7 +405,7 @@ function CompactBar({
  * tells it this counts as a control, which its hidden arrow would otherwise
  * hide).
  */
-function SoundControl({
+export function SoundControl({
   silent,
   active,
   onCard = false,
@@ -451,7 +451,7 @@ function SoundControl({
  * after the one before. It rolls on its nearest `group` hovering (the
  * control it sits in).
  */
-function RollingWord({ text, className = "" }: { text: string; className?: string }) {
+export function RollingWord({ text, className = "" }: { text: string; className?: string }) {
   return (
     <span aria-hidden className={`flex ${className}`}>
       {[...text].map((ch, i) => (

@@ -42,14 +42,26 @@ const BLUES: Palette = [
   ["#c7ccff", 0.15],
 ];
 
-export function InfoTools() {
+/** Where the grid sits on the old /info stage: its own scrolling box beside the profile. */
+const STAGE_BOX =
+  "max-lg:order-5 lg:absolute lg:top-[5.139cqw] lg:bottom-0 lg:left-[24.236%] lg:w-[73.125%] lg:overflow-y-auto lg:overscroll-contain";
+
+export function InfoTools({
+  className = STAGE_BOX,
+  wheel = true,
+}: {
+  /** The grid's place; in the page's own flow, nothing but its width. */
+  className?: string;
+  /** Whether the wheel anywhere on the page scrolls the grid's box. */
+  wheel?: boolean;
+} = {}) {
   const shown = useSectionShown();
   const settled = useIntroSettled();
   const boxRef = useRef<HTMLDivElement>(null);
   // The wheel anywhere on the page scrolls the grid while this section is open.
   useEffect(() => {
     const box = boxRef.current;
-    if (!box) return;
+    if (!box || !wheel) return;
     const stage = window.matchMedia("(min-width: 64rem)");
     const onWheel = (event: WheelEvent) => {
       if (!stage.matches || box.contains(event.target as Node) || box.closest("[inert]")) return;
@@ -57,13 +69,13 @@ export function InfoTools() {
     };
     window.addEventListener("wheel", onWheel, { passive: true });
     return () => window.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [wheel]);
 
   return (
     <div
       ref={boxRef}
       data-section-scroll=""
-      className="no-scrollbar max-lg:order-5 lg:absolute lg:top-[5.139cqw] lg:bottom-0 lg:left-[24.236%] lg:w-[73.125%] lg:overflow-y-auto lg:overscroll-contain"
+      className={`no-scrollbar ${className}`}
     >
       <div className="flex flex-col gap-10 lg:gap-[4.167cqw] lg:pt-[1.458cqw] lg:pb-[8.333cqw]">
         <p

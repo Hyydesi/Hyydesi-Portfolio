@@ -79,6 +79,18 @@ export const menuSocials: Social[] = [
   { label: "X", href: links.x, card: "/assets/menu-x.svg" },
 ];
 
+/**
+ * The wheel menu's row (Figma 830:32047): each on a #353535 tile, three
+ * exported with the tile, two as the bare glyph.
+ */
+export const wheelMenuSocials: Social[] = [
+  { label: "Behance", href: links.behance, glyph: "/assets/menu/behance.svg", glyphWidth: 23.657, glyphHeight: 15.573 },
+  { label: "Instagram", href: links.instagram, card: "/assets/menu/instagram.svg" },
+  { label: "Telegram", href: links.telegram, card: "/assets/menu/telegram.svg" },
+  { label: "LinkedIn", href: links.linkedin, glyph: "/assets/menu/linkedin.svg", glyphWidth: 19.238, glyphHeight: 18.576 },
+  { label: "X", href: links.x, card: "/assets/menu/x.svg" },
+];
+
 /** The menu's greeting (Figma 538:28102), beside the portrait. */
 export const menuGreeting = { hello: "Xin chào", lead: "I’m ", name: "Hyy", rest: ", Let’s create a remarkable journey" };
 
@@ -216,6 +228,29 @@ export const aboutIntro = {
   heading: "Hyydesi Phan is a product designer who gives tech a soul.",
   body: "With 4+ years in Web3 and digital finance, he designs products, brands, motion and 3D, then builds them into live sites with no-code and AI. After 60+ projects, he founded 957, a studio helping startups worldwide. To him, art is what makes tech feel friendly.",
   marks: ["4+ years", "60+ projects"],
+};
+
+/**
+ * /info's About (Figma 809:30246): the line it opens on, read word by word
+ * as it climbs, and the panel on the right — what he works in, two to a row,
+ * and how strong each capability is, as a share of its bar (Figma's fills on
+ * a 328 track).
+ */
+export const infoAbout = {
+  story:
+    "Telling stories with visuals. Mixing art and technology to build brands, shape interfaces and make machines feel a little more human. With 4+ years in Web3 and digital finance, he designs products, brands, motion and 3D, then builds them into live sites with no-code and AI. After 60+ projects, he founded 957, a studio helping startups worldwide. To him, art is what makes tech feel friendly.",
+  expertise: [
+    ["Product Design", "Logo Design", "Motion Design"],
+    ["Visual Identity", "Graphic Design"],
+  ],
+  capabilities: [
+    { label: "Storytelling", level: 225 / 328 },
+    { label: "Mobile App Design / Web App Design", level: 138 / 328 },
+    { label: "Design system", level: 201 / 328 },
+    { label: "Animation", level: 154 / 328 },
+    { label: "Website Design", level: 221 / 328 },
+    { label: "Vibecode", level: 201 / 328 },
+  ],
 };
 
 /** Figma 273:29055 — the centre column of the About stage, one entry a paragraph. */

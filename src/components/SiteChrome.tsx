@@ -8,6 +8,7 @@ import { GrowLayer } from "./GrowLayer";
 import { IdleScreen } from "./IdleScreen";
 import { LoadingScreen } from "./LoadingScreen";
 import { MenuOverlay } from "./MenuOverlay";
+import { WheelMenu } from "./WheelMenu";
 import { notePageShown } from "./BackLink";
 import { InfoNav, MobileBar, Nav, ProjectNav } from "./Nav";
 import { PageTransition } from "./PageTransition";
@@ -25,6 +26,17 @@ export function SiteChrome() {
   // Opening and closing included: the nav stays compact for as long as the
   // menu is on screen at all.
   const [menuShown, setMenuShown] = useState(false);
+  // On a wide window the menu is the wheel (WheelMenu), full-window over the
+  // blurred page, which leaves the nav where it is under it; on a narrower
+  // one, the card that grows out of the nav (MenuOverlay).
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1024px)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   // A project page (Figma 209:20780) is drawn without the nav: its hero runs
   // edge to edge with the project's name and thumbnails where the nav would be.
   // The service pages live under /work/ too — they are the work list under
@@ -43,6 +55,13 @@ export function SiteChrome() {
   const [embedded, setEmbedded] = useState(false);
   useEffect(() => {
     setEmbedded(window.self !== window.top);
+  }, []);
+
+  // A page that draws its own header can still open the menu (InfoHero).
+  useEffect(() => {
+    const open = () => setMenuOpen(true);
+    window.addEventListener("site:open-menu", open);
+    return () => window.removeEventListener("site:open-menu", open);
   }, []);
 
   // The dashboard is a tool, not a page of the portfolio.
@@ -71,7 +90,8 @@ export function SiteChrome() {
           <InfoNav onOpenMenu={() => setMenuOpen(true)} menuShown={menuShown} />
         </div>
       ) : null}
-      <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} onShownChange={setMenuShown} />
+      <MenuOverlay open={menuOpen && !wide} onClose={() => setMenuOpen(false)} onShownChange={setMenuShown} />
+      <WheelMenu open={menuOpen && wide} onClose={() => setMenuOpen(false)} />
       <PageTransition />
       <GrowLayer />
       <SlideLayer />

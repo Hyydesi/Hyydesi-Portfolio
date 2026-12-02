@@ -301,6 +301,171 @@ html[data-hero-nav="hidden"] [data-site-nav] {
   animation: frame-rise-media var(--rise-ms, 900ms) cubic-bezier(0.76, 0, 0.24, 1) both;
 }
 
+/* /info's rail: a new section's number drops in from above, its title rises. */
+@keyframes rail-number {
+  from {
+    translate: 0 -100%;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+.rail-number {
+  animation: rail-number 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes rail-title {
+  from {
+    opacity: 0;
+    translate: 0 40%;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.rail-title {
+  animation: rail-title 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* NameMorph: SI flickering on like a faulty sign. */
+@keyframes name-flicker {
+  0%,
+  12%,
+  28%,
+  46% {
+    opacity: 0;
+  }
+  6%,
+  20%,
+  36%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+  52% {
+    opacity: 0.3;
+  }
+}
+.name-flicker {
+  animation: name-flicker 700ms steps(1, end) both;
+}
+
+/* The wheel menu (WheelMenu): the hub's name comes up as the pick changes,
+   and the ring round the figure turns. */
+@keyframes menu-swap {
+  from {
+    opacity: 0;
+    translate: 0 40%;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.menu-swap {
+  animation: menu-swap 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes menu-pulse {
+  from {
+    scale: 1;
+    opacity: 0.7;
+  }
+  to {
+    scale: 4.6;
+    opacity: 0;
+  }
+}
+.menu-pulse {
+  animation: menu-pulse 900ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both;
+}
+/* A stroke in the wheel menu's hub that draws itself in (the atom, for Case
+   study), each at its own delay. */
+.menu-draw {
+  stroke-dasharray: 1 1;
+  animation: menu-earth-land 400ms ease-in-out both;
+}
+/* The fan in the wheel menu's hub, for About: three quarters of a turn about
+   its own middle, overshooting a little and springing back to rest. */
+.menu-fan {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: menu-fan 900ms cubic-bezier(0.3, 1.35, 0.55, 1) 100ms both;
+}
+@keyframes menu-fan {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 270deg;
+  }
+}
+/* The grid in the wheel menu's hub, for Blog: each tile slides into the next
+   one's place, holds, and slides back. */
+.menu-tile {
+  animation: menu-tile 800ms ease-in-out both;
+}
+@keyframes menu-tile {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  40%,
+  60% {
+    translate: var(--dx) var(--dy);
+  }
+}
+/* The sun in the wheel menu's hub, for Work: each ray fades on in turn. */
+.menu-ray {
+  animation: menu-ray 300ms ease-out both;
+}
+@keyframes menu-ray {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* The globe in the wheel menu's hub (after an animated Lucide "earth"): its
+   outline draws round first, then the land draws in from its far ends. */
+.menu-earth > * {
+  stroke-dasharray: 1 1;
+}
+.menu-earth > circle {
+  animation: menu-earth-ring 300ms ease-out 100ms both;
+}
+.menu-earth > path {
+  animation: menu-earth-land 700ms ease-out 400ms both;
+}
+@keyframes menu-earth-ring {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes menu-earth-land {
+  from {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes menu-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.menu-spin {
+  animation: menu-spin 40s linear infinite;
+}
+
 /* Home About's window: each piece opens over the last from the window's
    bottom-right corner, its picture settling from a little larger. */
 @keyframes turn-in {

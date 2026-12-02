@@ -67,6 +67,7 @@ const STRIP_REPEAT = 12;
 export function InfoAbout() {
   return (
     <section
+      data-info-stage
       aria-labelledby="info-name"
       className="relative flex flex-col gap-10 px-3 pt-4 pb-16 lg:block lg:h-screen lg:overflow-hidden lg:p-0 lg:[container-type:inline-size]"
     >

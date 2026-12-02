@@ -511,7 +511,7 @@ function FlowFallback() {
         <ul className="flex flex-col gap-12">
           {services.map((service, i) => (
             <li key={service.title}>
-              <div className="aspect-video overflow-hidden rounded-[12px] bg-white">
+              <div className="aspect-video overflow-hidden bg-white">
                 {service.video ? (
                   <LoopVideo
                     src={service.video}

@@ -234,6 +234,10 @@ export function InfoSections({
 
     const onWheel = (event: WheelEvent) => {
       if (!stage.matches) return;
+      // Only once the stage fills the window: above it, on /info's opening
+      // screen (InfoHero), the wheel is the page's.
+      const host = document.querySelector("[data-info-stage]");
+      if (host && Math.abs(host.getBoundingClientRect().top) > 1) return;
       const now = performance.now();
       if (now - last > GESTURE_GAP_MS) {
         travelled = 0;
@@ -290,6 +294,19 @@ export function InfoSections({
     });
     return () =>
       window.removeEventListener("wheel", onWheel, { capture: true });
+  }, [go]);
+
+  // The opening screen's list of sections opens one here, bringing the stage
+  // up to fill the window first (InfoHero).
+  useEffect(() => {
+    const open = (event: Event) => {
+      const id = (event as CustomEvent<SectionId>).detail;
+      const host = document.querySelector<HTMLElement>("[data-info-stage]");
+      if (host) window.scrollTo({ top: host.offsetTop, behavior: "smooth" });
+      go(id);
+    };
+    window.addEventListener("info:open-section", open);
+    return () => window.removeEventListener("info:open-section", open);
   }, [go]);
 
   const settled = useIntroSettled();

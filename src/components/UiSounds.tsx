@@ -7,7 +7,7 @@ import { isMuted, isWaiting, setMuted } from "./soundStore";
 const TAPS = ["tap_01", "tap_02", "tap_03", "tap_04", "tap_05"];
 const VOLUME = 0.1;
 /** The menu's own set (scripts/menu-sounds.py), after kprverse.com's menu, as AAC: a tenth of the WAVs' weight. */
-const MENU = ["menu_hover", "menu_open", "menu_close"];
+const MENU = ["menu_hover", "menu_open", "menu_close", "menu_select"];
 const fileOf = (name: string) => `/sounds/${name}.${MENU.includes(name) ? "m4a" : "wav"}`;
 
 /** The running UiSounds' player, for sounds that answer a state rather than a press. */
@@ -95,7 +95,8 @@ export function UiSounds() {
       // The toggle showed the sound off while it waited, so a press on it
       // then turns it on — which the press has just done — rather than off.
       if (el.matches("[data-sound-toggle]") && !(waitedAtPress && !isMuted())) setMuted(!isMuted());
-      if (!el.closest("[data-sound-quiet]")) play("select");
+      // A control can ask for its own press sound with `data-sound-click`.
+      if (!el.closest("[data-sound-quiet]")) play(el.closest("[data-sound-click]")?.getAttribute("data-sound-click") || "select");
     };
 
     const onOver = (e: PointerEvent) => {

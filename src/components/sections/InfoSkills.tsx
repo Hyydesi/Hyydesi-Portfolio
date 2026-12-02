@@ -32,13 +32,16 @@ const COLUMN_STAGGER = 150;
 
 const TAGS_AT = typedBy(skills.intro, INTRO_AT, INTRO_STEP) - TAGS_OVERLAP;
 
-export function InfoSkills() {
+/** Where the skills sit on the old /info stage, beside the profile. */
+const STAGE_BOX = "max-lg:order-5 lg:absolute lg:top-[7.292cqw] lg:left-[24.236%] lg:w-[73.125%]";
+
+export function InfoSkills({ className = STAGE_BOX }: { className?: string } = {}) {
   const shown = useSectionShown();
   const settled = useIntroSettled();
   const play = shown && settled;
 
   return (
-    <div className="flex flex-col gap-10 max-lg:order-5 lg:absolute lg:top-[7.292cqw] lg:left-[24.236%] lg:w-[73.125%] lg:gap-[4.167cqw]">
+    <div className={`flex flex-col gap-10 lg:gap-[4.167cqw] ${className}`}>
       <p
         data-typing={play ? "" : undefined}
         style={{ "--enter": `${INTRO_AT}ms` } as CSSProperties}
