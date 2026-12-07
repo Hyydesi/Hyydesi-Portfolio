@@ -1,35 +1,44 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
+import { EmptyState } from "@/components/EmptyState";
 import { LoopVideo } from "@/components/LoopVideo";
-import { productFlows, workDeviceFilters } from "@/data/projects";
+import { type ProductFlow, productFlows, workDeviceFilters } from "@/data/projects";
 import { FilterGroup, WorkShell } from "./WorkShell";
 import { useIntroSettled } from "./useIntroSettled";
 
 /**
  * /work/product-design (Figma 646:45803): the frame the case studies are in,
  * its rail down to the device alone, over a plate per flow, two across. The
- * rail is drawn but held at "all" — there is nothing yet for it to sort.
+ * device is read off the flow's tags: a mobile app on a phone, a web app, a
+ * website or a desktop build on a desktop.
  *
  * However many plates there are, only the clips near the window are fetched
  * and only those in it play (LoopVideo): a long page costs what is on screen.
  */
+/** The device a flow is for, from its tags. */
+function deviceOf(flow: ProductFlow) {
+  const tags = flow.label?.tags.map((tag) => tag.toLowerCase()) ?? [];
+  return tags.some((tag) => tag.includes("mobile")) ? "mobile" : "desktop";
+}
+
 export function ProductBrowser() {
   const settled = useIntroSettled();
-  const held = (options: readonly string[]) => options.filter((option) => option !== "all");
+  const [device, setDevice] = useState("all");
+  const visible = device === "all" ? productFlows : productFlows.filter((flow) => deviceOf(flow) === device);
 
   return (
     <WorkShell
       service="Product design"
-      count={productFlows.length}
+      count={visible.length}
       intro={settled}
       rail={
         <FilterGroup
           label="device"
           options={workDeviceFilters}
-          value="all"
-          onChange={() => {}}
-          disabled={held(workDeviceFilters)}
+          value={device}
+          onChange={setDevice}
         />
       }
     >
@@ -37,8 +46,9 @@ export function ProductBrowser() {
           clip is the whole plate, ground and all (scripts/product-clip.py),
           so it simply fills it; a blank plate has its name in Unica 24 caps,
           170 wide, low on the left. */}
+      {visible.length === 0 ? <EmptyState /> : null}
       <ul className="grid grid-cols-1 gap-2 pt-5 md:grid-cols-2 [@media(hover:none)]:gap-y-6">
-        {productFlows.map(({ title, video, image, fromTheTop, label }, i) => (
+        {visible.map(({ title, video, image, fromTheTop, label }, i) => (
           <li key={video?.src ?? image ?? `${title}-${i}`} className="group">
             {/* Clipped by a mask as well as by the rounding: Chrome's plain
                 overflow clip lets a dark hairline show round the corners of a

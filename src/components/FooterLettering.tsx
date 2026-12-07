@@ -20,8 +20,7 @@ import {
  *
  * It waits, blank, until it is well into view, and wipes itself again once it
  * is right out of it, so coming back down to the footer writes it afresh.
- * Once it is written, every letter quivers a little on a beat of its own, as
- * if the ink were still wet (`.footer-wobble`).
+ * Once written it holds still.
  */
 
 /** Seconds, except `speed`, which is viewBox units per second. */
@@ -49,12 +48,6 @@ const STROKES = (() => {
     t = start + duration * WRITE.overlap + WRITE.gap;
     return { ...s, start, duration };
   });
-})();
-
-/** When the last stroke has settled, in seconds from the pen starting. */
-const WRITTEN = (() => {
-  const last = STROKES[STROKES.length - 1];
-  return last.start + last.duration + WRITE.settle;
 })();
 
 /** How much of it has to be on screen before the pen starts. */
@@ -133,19 +126,9 @@ export function FooterLettering({ label, className }: { label: string; className
         ))}
       </defs>
 
-      {/* Each letter in a group of its own, so once written it can quiver
-          with its strokes' masks, never sliding out from under them — and
-          its strokes together, so the joins between them stay closed. */}
-      {footerLetters.map((ids, i) => (
-        <g
-          key={ids[0]}
-          className="footer-wobble"
-          style={{
-            animationDelay: `${(WRITTEN + i * 0.06).toFixed(3)}s`,
-            animationDuration: `${(1.6 + ((i * 7) % 5) * 0.2).toFixed(2)}s`,
-            animationDirection: i % 2 ? "alternate-reverse" : "alternate",
-          }}
-        >
+      {/* Each letter's strokes together, so the joins between them stay closed. */}
+      {footerLetters.map((ids) => (
+        <g key={ids[0]}>
           {ids.map((strokeId) => (
             <use
               key={strokeId}

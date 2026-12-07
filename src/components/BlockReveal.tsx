@@ -106,10 +106,16 @@ export function BlockReveal({
 
   if (play === null || done) return <>{after ?? text}</>;
 
+  // What it becomes is set a letter to a box (RollingText), which drops the
+  // face's kerning and so runs a little wider. Measured and played kerned,
+  // a line that only just fitted would break again the moment it handed over
+  // and the heading would jump a line; set the same way, the two agree.
+  const unkerned = after ? "[font-kerning:none] [font-variant-ligatures:none]" : "";
+
   if (!lines) {
     const words = text.split(" ");
     return (
-      <span ref={measureRef} className="opacity-0">
+      <span ref={measureRef} className={`opacity-0 ${unkerned}`}>
         {words.map((word, i) => (
           <span key={i}>
             {word}
@@ -126,7 +132,7 @@ export function BlockReveal({
         const start = delay + i * BLOCK_STAGGER_MS * (duration / BLOCK_MS);
         const last = i === lines.length - 1;
         return (
-          <span key={i} className={`relative block w-fit whitespace-nowrap ${lineClassName}`}>
+          <span key={i} className={`relative block w-fit whitespace-nowrap ${unkerned} ${lineClassName}`}>
             <span
               style={
                 play

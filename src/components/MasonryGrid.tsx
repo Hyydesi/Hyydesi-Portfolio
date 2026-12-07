@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { RevealBlock } from "./Reveal";
+import { EmptyState } from "@/components/EmptyState";
 
 /**
  * The wall the logo and illustration pages share, laid like a Pinterest
@@ -80,9 +81,7 @@ export function MasonryGrid({ plates }: { plates: MasonryPlate[] }) {
 
   if (plates.length === 0) {
     return (
-      <p className="py-24 font-mono text-[14px] tracking-[0.28px] text-grey uppercase">
-        Nothing under those filters yet.
-      </p>
+      <EmptyState />
     );
   }
 

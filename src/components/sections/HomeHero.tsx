@@ -36,7 +36,9 @@ import { home } from "@/data/site";
  *
  * Across the width everything is a share of the 1440 frame and type is in
  * `cqw`, like the rest of the home stage; down the height everything is
- * placed from the top, as Figma draws it.
+ * placed from the top, as Figma draws it — except PHAN and the lists at the
+ * foot, which keep Figma's 29 off the bottom of a window taller than the
+ * frame (`--tall`, how much taller it is), rather than floating up the page.
  *
  * Below `lg` it stacks in flow and nothing moves: the name in navy leading
  * the page, under the nav.
@@ -64,16 +66,29 @@ const NARROW_COPY_AT = NAME_AT + 1300;
  * the lists run 13 a line as drawn.
  */
 const LIST = "font-sans text-[12px] leading-normal font-medium uppercase lg:text-[0.694cqw] lg:leading-[1.2]";
+/**
+ * The lists at the foot, set larger than Figma's 10 — 12 at 1440 — so they
+ * read from across the room as the rest of the opening does.
+ */
+const FOOT_LIST = "font-sans text-[12px] leading-normal font-medium uppercase lg:text-[0.833cqw] lg:leading-[1.2]";
+
+/**
+ * How much taller the window is than the 1440×750 frame, at its width: what
+ * PHAN and the lists at the foot drop by, so they keep to the bottom.
+ */
+const TALL = "max(0px, 100vh - 52.083cqw)";
 
 /**
  * The words, where they rest (Figma 808:22131) and where they start, stacked
  * and centred (809:22248), as offsets from their rest: HYYDESI 763 wide at
- * 58,141 from 338,170; PHAN 493 wide at 901,521 from 473,382. Scrolled, PHAN
- * rises the 380 to HYYDESI's line (809:22418).
+ * 58,110 from 338,170; PHAN 493 wide at 901,521 (29 off the bottom) from
+ * 473,382. In a taller window the pair still starts in its middle, half the
+ * extra height down. Scrolled, PHAN rises the 411 — and whatever it dropped —
+ * to HYYDESI's line (809:22418).
  */
-const FIRST_FROM = "translate(19.448cqw, 2.014cqw)";
-const LAST_FROM = "translate(-29.708cqw, -9.653cqw)";
-const LAST_RISE_CQW = 26.389;
+const FIRST_FROM = "translate(19.448cqw, calc(4.167cqw + var(--tall) / 2))";
+const LAST_FROM = "translate(-29.708cqw, calc(-9.653cqw - var(--tall) / 2))";
+const LAST_RISE = "(28.542cqw + var(--tall))";
 
 /** The copy fades as the hero shifts, gone a third of the way in. */
 const FADE: CSSProperties = { opacity: "calc(1 - min(1, var(--shift, 0) * 3))" };
@@ -121,7 +136,7 @@ export function HomeHero({ shift = 0, lift = 0 }: { shift?: number; lift?: numbe
     >
       <div
         className="max-lg:contents lg:absolute lg:inset-0"
-        style={{ transform: climb, ["--shift" as string]: shift }}
+        style={{ transform: climb, ["--shift" as string]: shift, ["--tall" as string]: TALL }}
       >
         {/* The name, on a phone: HYYDESI over PHAN in navy, centred, heading
             the page. */}
@@ -139,14 +154,14 @@ export function HomeHero({ shift = 0, lift = 0 }: { shift?: number; lift?: numbe
         {/* The name, from `lg`: each word placed where it rests, and moved
             from where it starts. */}
         <div
-          className={`absolute top-[9.792cqw] left-[4.048%] hidden w-[53.008cqw] lg:block ${parted ? "text-white" : "text-navy"}`}
+          className={`absolute top-[7.639cqw] left-[4.048%] hidden w-[53.008cqw] lg:block ${parted ? "text-white" : "text-navy"}`}
           style={{ ...move, transform: parted ? "none" : FIRST_FROM }}
         >
           <HeroName word={heroName.first} label="Hyydesi" play={rolled} className="w-full" />
         </div>
         <div
-          className={`absolute top-[36.181cqw] left-[62.569%] hidden w-[34.208cqw] lg:block ${parted ? "text-white" : "text-navy"}`}
-          style={{ ...move, transform: parted ? `translateY(${-LAST_RISE_CQW * shift}cqw)` : LAST_FROM }}
+          className={`absolute top-[calc(36.181cqw+var(--tall))] left-[62.569%] hidden w-[34.208cqw] lg:block ${parted ? "text-white" : "text-navy"}`}
+          style={{ ...move, transform: parted ? `translateY(calc(${LAST_RISE} * ${-shift}))` : LAST_FROM }}
         >
           <HeroName
             word={heroName.last}
@@ -212,10 +227,10 @@ const CAPTION_AFTER = 650;
 const Copy = memo(function Copy({ enter }: { enter: number | null }) {
   return (
     <>
-      {/* The figures (Figma 808:22214: 317 wide at 901,141, 32 apart): each a
+      {/* The figures (Figma 808:22214: 317 wide at 901,110, 32 apart): each a
           figure in Inter Semibold 48/60 over a line of grey 16/22. */}
       <ul
-        className="flex flex-wrap gap-x-8 gap-y-6 max-lg:order-3 lg:absolute lg:top-[9.792cqw] lg:left-[62.569%] lg:w-[22.014cqw] lg:flex-col lg:flex-nowrap lg:gap-[2.222cqw]"
+        className="flex flex-wrap gap-x-8 gap-y-6 max-lg:order-3 lg:absolute lg:top-[7.639cqw] lg:left-[62.569%] lg:w-[22.014cqw] lg:flex-col lg:flex-nowrap lg:gap-[2.222cqw]"
         style={FADE}
       >
         {home.stats.map((stat, i) => (
@@ -240,11 +255,11 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
         ))}
       </ul>
 
-      {/* The bio (Figma 808:22209: 545 wide at 58,410). Unica77 Regular
+      {/* The bio (Figma 808:22209: 545 wide at 58,353). Unica77 Regular
           20/29.4, 485 wide, the About tag in its first line; Figma leaves room
           for the tag with a run of spaces, which an indent does without
           depending on the width of a space. */}
-      <div className="relative max-lg:order-2 lg:absolute lg:top-[28.472cqw] lg:left-[4.028%] lg:w-[37.847cqw]" style={FADE}>
+      <div className="relative max-lg:order-2 lg:absolute lg:top-[24.514cqw] lg:left-[4.028%] lg:w-[37.847cqw]" style={FADE}>
         <p
           className="enter-fade absolute top-[3px] left-0 flex w-[66px] justify-center bg-[rgb(211_179_148/0.3)] py-px lg:top-[0.104cqw] lg:w-[5.729cqw] lg:py-[0.095cqw]"
           style={{ ["--mask-at" as string]: "100ms" }}
@@ -264,21 +279,22 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
         </p>
       </div>
 
-      {/* The lists at the foot (Figma 808:22166: at 58,601, 80 apart):
-          services, tools and media. Left off a phone. */}
+      {/* The lists at the foot (Figma 808:22166): services, tools and media,
+          each column as wide as its longest line, the longest one's last line
+          sitting on the foot of PHAN — set from the same place PHAN is (its
+          foot, 50.069 down, less the room under that line's baseline), so a
+          taller window takes them down with it. Left off a phone. */}
       <div
-        className="flex gap-10 max-lg:order-5 max-md:hidden lg:absolute lg:top-[41.736cqw] lg:left-[4.028%] lg:gap-[5.556cqw]"
+        className="flex gap-10 max-lg:order-5 max-md:hidden lg:absolute lg:bottom-[calc(100%-50.277cqw-var(--tall))] lg:left-[4.028%] lg:gap-[5.556cqw]"
         style={FADE}
       >
-        <div className="lg:w-[11.528cqw]">
-          <List label="Services" items={home.services} at={250} />
-        </div>
-        <List label="Main tools" items={home.tools} at={450} />
-        <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
-          <p className={`${LIST} tracking-[0.02em] text-faint`}>
+        <List label="Services" items={home.services} at={250} type={FOOT_LIST} />
+        <List label="Main tools" items={home.tools} at={450} type={FOOT_LIST} />
+        <div className="flex flex-col gap-2 lg:gap-[0.764cqw]">
+          <p className={`${FOOT_LIST} tracking-[0.02em] text-faint`}>
             <TypeOn text="Media" at={650} />
           </p>
-          <ul className={`${LIST} flex flex-col gap-px text-strong`}>
+          <ul className={`${FOOT_LIST} flex flex-col gap-px text-strong`}>
             {home.media.map((item, i) => (
               <li key={item.label}>
                 <a
@@ -295,10 +311,10 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
         </div>
       </div>
 
-      {/* Right (Figma 808:22193, at 1258,90 and 166 wide, set flush right):
+      {/* Right (Figma 808:22193, at 1258,110 and 166 wide, set flush right):
           the featured projects and what Hyydesi is doing now, 60 apart. */}
       <div
-        className="flex flex-col gap-10 max-lg:order-7 max-md:hidden lg:absolute lg:top-[6.25cqw] lg:left-[87.361%] lg:w-[11.528%] lg:items-end lg:gap-[4.167cqw] lg:text-right"
+        className="flex flex-col gap-10 max-lg:order-7 max-md:hidden lg:absolute lg:top-[7.639cqw] lg:left-[87.361%] lg:w-[11.528%] lg:items-end lg:gap-[4.167cqw] lg:text-right"
         style={FADE}
       >
         <List label="Featured projects" items={home.featured} at={300} />
@@ -313,17 +329,20 @@ function List({
   label,
   items,
   at,
+  type = LIST,
 }: {
   label: string;
   items: (string | { label: string; href?: string })[];
   at: number;
+  /** The face and size, where it isn't Figma's small caps. */
+  type?: string;
 }) {
   return (
-    <div className="flex flex-col gap-2 lg:gap-[0.556cqw]">
-      <p className={`${LIST} tracking-[0.02em] text-faint`}>
+    <div className={`flex flex-col gap-2 ${type === LIST ? "lg:gap-[0.556cqw]" : "lg:gap-[0.764cqw]"}`}>
+      <p className={`${type} tracking-[0.02em] text-faint`}>
         <TypeOn text={label} at={at} />
       </p>
-      <ul className={`${LIST} flex flex-col gap-px whitespace-nowrap text-strong`}>
+      <ul className={`${type} flex flex-col gap-px whitespace-nowrap text-strong`}>
         {items.map((item, i) => {
           const { label: text, href } = typeof item === "string" ? { label: item, href: undefined } : item;
           const typed = <TypeOn text={text} at={at + 100 + i * 70} step={22} />;

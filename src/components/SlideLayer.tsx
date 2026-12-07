@@ -138,11 +138,16 @@ export function SlideLayer() {
       </div>
 
       {/* Still over the moving picture, laid out exactly as the page lays them
-          out — the name is there, unseen, only to hold the bar's height. */}
+          out — the line over the name and the name are there, unseen, only to
+          hold the bar's height. */}
       <ProjectTopBar>
-        <p className={`invisible ${TITLE_CLASS}`}>{slide.story.title}</p>
-        <div>
+        <div aria-hidden className="invisible flex flex-col">
+          <p className="-mb-[max(0.694cqw,7px)] font-text text-[max(0.972cqw,12px)] leading-normal uppercase">Back to Home</p>
+          <p className={TITLE_CLASS}>{slide.story.title}</p>
+        </div>
+        <div className="flex items-center gap-4">
           <ProjectStrip story={slide.story} still />
+          <ScrollPrompt compact still />
         </div>
       </ProjectTopBar>
       <ProjectFoot>

@@ -93,14 +93,15 @@ export function WorkCard({
         <h2 className="font-display text-[24px] leading-[30px] tracking-[0.48px] text-strong normal-case">
           <BlockReveal text={project.title} play={intro} delay={delay + TITLE_AFTER_MS} />
         </h2>
-        <p className="min-h-[56px] font-sans text-[20px] leading-[28px] text-muted">
-          {project.blurb}
-        </p>
-        <ul className="flex flex-wrap items-center gap-2">
-          {[...project.tags, project.year].map((label) => (
-            <Chip key={label} label={label} />
-          ))}
-        </ul>
+        {/* The blurb with its tags close under it. */}
+        <div className="flex flex-col gap-3">
+          <p className="font-sans text-[20px] leading-[28px] text-muted">{project.blurb}</p>
+          <ul className="flex flex-wrap items-center gap-2">
+            {[...project.tags, project.year].map((label) => (
+              <Chip key={label} label={label} />
+            ))}
+          </ul>
+        </div>
       </div>
     </Link>
   );

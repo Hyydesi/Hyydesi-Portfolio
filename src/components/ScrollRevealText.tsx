@@ -286,3 +286,49 @@ function group(words: string[], marks: Mark[]): Piece[] {
   }
   return pieces;
 }
+
+/**
+ * Calls `onIn` once, when a sweep's last letter has come all the way up while
+ * its line is on screen. The sweep is moved on its own frames after each
+ * scroll, so this keeps looking for a few frames past the last scroll event
+ * rather than only at it — a scroll that stops just as the line fills still
+ * counts. Copy that isn't swept (less movement asked for) counts as in once
+ * it is on screen.
+ */
+export function useSweptIn(lineRef: React.RefObject<HTMLElement | null>, onIn: () => void) {
+  const callback = useRef(onIn);
+  callback.current = onIn;
+  useEffect(() => {
+    const line = lineRef.current;
+    if (!line) return;
+    let frame = 0;
+    let left = 0;
+    const done = () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+      callback.current();
+    };
+    const check = () => {
+      frame = 0;
+      const box = line.getBoundingClientRect();
+      const onScreen = box.top < window.innerHeight && box.bottom > 0;
+      const glyphs = line.querySelectorAll<HTMLElement>("[data-ch]");
+      const last = glyphs[glyphs.length - 1];
+      if (onScreen && last && parseFloat(last.style.opacity || "1") >= 0.99) return done();
+      if (left-- > 0) frame = requestAnimationFrame(check);
+    };
+    const onScroll = () => {
+      left = 12;
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    onScroll();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [lineRef]);
+}

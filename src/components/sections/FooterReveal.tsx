@@ -268,7 +268,7 @@ export function FooterReveal() {
 }
 
 /**
- * "Book a call" under the heading: the nav's "Get in touch" pill — sand,
+ * "Book a call" under the heading: square-cornered, sand,
  * lit from the top — opening Hyydesi's calendar in a new tab, an arrow after
  * the words that nudges along on hover.
  */
@@ -279,7 +279,7 @@ function BookCall({ className, style }: { className: string; style?: CSSProperti
       target="_blank"
       rel="noopener noreferrer"
       style={style}
-      className={`group flex w-fit items-center rounded-full border-t border-[#ffebd8] bg-gradient-to-b from-[#f5d6b9] to-[#d3b394] to-[72.392%] font-sans leading-none font-semibold whitespace-nowrap text-[#1c1c1c] [filter:drop-shadow(0_4px_5.7px_rgb(0_0_0/0.12))] transition-transform duration-200 hover:-translate-y-0.5 ${className}`}
+      className={`group flex w-fit items-center border-t border-[#ffebd8] bg-gradient-to-b from-[#f5d6b9] to-[#d3b394] to-[72.392%] font-sans leading-none font-semibold whitespace-nowrap text-[#1c1c1c] [filter:drop-shadow(0_4px_5.7px_rgb(0_0_0/0.12))] transition-transform duration-200 hover:-translate-y-0.5 ${className}`}
     >
       Book a call
       <svg

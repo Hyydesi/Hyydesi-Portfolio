@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CreatedToCreate } from "@/components/CreatedToCreate";
 import { ScrambleText } from "@/components/ScrambleText";
+import { UniverseHint } from "@/components/UniverseHint";
 import { type PlaygroundItem, playgroundItems, playgroundOpening } from "@/data/playground";
 
 /**
@@ -711,13 +712,8 @@ export function PlaygroundUniverse() {
         style={{ opacity: 0 }}
       />
 
-      <p
-        aria-hidden
-        className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 font-mono text-[12px] tracking-[0.02em] whitespace-nowrap text-white/50 uppercase transition-opacity duration-700"
-        style={{ opacity: touched || view ? 0 : 1 }}
-      >
-        (Drag to explore)
-      </p>
+      {/* How to get about, over the field dimmed, until the reader moves. */}
+      <UniverseHint shown={!touched && !view} onDismiss={() => setTouched(true)} />
 
       {view ? (
         <div role="dialog" aria-modal aria-label={view.item.title} className="absolute inset-0 cursor-default">

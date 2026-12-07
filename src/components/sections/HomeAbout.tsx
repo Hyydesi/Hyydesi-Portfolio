@@ -1,22 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import {
   type CSSProperties,
   Fragment,
   memo,
-  type PointerEvent as ReactPointerEvent,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { BLOCK_MS, BLOCK_STAGGER_MS, riseAfterHeading } from "@/components/BlockReveal";
+import { BLOCK_MS, BLOCK_STAGGER_MS } from "@/components/BlockReveal";
 import { DotIcon } from "@/components/DotIcon";
 import { LoopVideo } from "@/components/LoopVideo";
 import { RollingLetters, useLetterRoll } from "@/components/RollingText";
 import { useEased } from "@/components/useEased";
 import { useInView } from "@/components/useInView";
+import { useStripDrag } from "@/components/useStripDrag";
 import { codeMark, figureMark } from "@/data/dotIcons";
 import { productFlows, workProjects } from "@/data/projects";
 import { aboutIntro } from "@/data/site";
@@ -29,15 +28,15 @@ import { aboutIntro } from "@/data/site";
  *   - `revealed`: the line comes in, in the middle of the window, a row at a
  *     time behind the navy block, as "Selected works" does, and from then on
  *     its letters roll over one at a time; once it is in, its two dot marks
- *     light up (DotIcon) and "Discover more" rises under it;
+ *     light up (DotIcon);
  *   - `headUp`: the line goes up to the top; `open` once it is nearly there;
  *   - then, on its own clock: a window opens under the line with the work
  *     running up through it, fast, and coming to rest on one piece; the window
  *     then deals the rest out either side into a row, each a little smaller,
  *     and the row drifts slowly from right to left, on and on. Hovering a
  *     piece holds the row and brings that piece up larger, with its name under
- *     it and "View detail" at the pointer; it opens the case study, or for a
- *     Product Design flow, that page.
+ *     it. The pieces are only to look at, not links: the row can be dragged
+ *     either way (useStripDrag), thrown, or pushed with a trackpad's swipe.
  *
  * The pieces alternate between the Product Design flows and the case studies,
  * those whose card moves on hover first, with their moving picture.
@@ -102,7 +101,6 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
 type Piece = {
   kind: "case" | "flow";
   name: string;
-  href: string;
   poster: string;
   src?: string;
   small?: string;
@@ -111,7 +109,7 @@ type Piece = {
 const project = (slug: string): Piece => {
   const p = workProjects.find((w) => w.slug === slug);
   if (!p) throw new Error(`No project ${slug}`);
-  const base = { kind: "case" as const, name: p.listName, href: `/work/${slug}` };
+  const base = { kind: "case" as const, name: p.listName };
   // A hover clip framed like the tall picture comes with the tall picture.
   if (p.hoverVideoTall) return { ...base, poster: p.thumbTall, src: p.hoverVideoTall, small: p.hoverVideoSmall };
   if (p.hoverVideo) return { ...base, poster: p.thumb, src: p.hoverVideo, small: p.hoverVideoSmall };
@@ -135,7 +133,6 @@ const flow = (file: string, still = false): Piece => {
   return {
     kind: "flow",
     name,
-    href: "/work/product-design",
     poster: still ? v.poster.replace(/\.webp$/, "-still.webp") : v.poster,
     src: v.src,
     small: v.small,
@@ -213,14 +210,6 @@ export function AboutIntro({
             <BlockRow key={i} row={row} index={i} play={revealed} lit={lineIn} />
           ))}
         </h2>
-        <span className="block" style={riseAfterHeading(revealed, LINE_IN_MS)}>
-          <Link
-            href="/info"
-            className="pointer-events-auto flex h-[2.361cqw] items-center border-t border-[#ffebd8] bg-gradient-to-b from-[#f5d6b9] to-[#d3b394] to-[72.392%] px-[1.111cqw] font-sans text-[0.972cqw] font-semibold text-strong transition-[filter] duration-300 hover:brightness-105"
-          >
-            Discover more
-          </Link>
-        </span>
       </div>
 
       <Gallery open={open} running={running} onSettled={onSettled} />
@@ -228,7 +217,7 @@ export function AboutIntro({
       {/* Figma 793:23017: 542 wide, 593 down, Unica77 16/24 in grey, its
           figures in black. */}
       <p
-        className="absolute top-[41.181cqw] left-1/2 w-[37.639cqw] text-center font-text text-[1.111cqw] leading-[1.667cqw] text-[#7e7e7e]"
+        className="absolute top-[41.181cqw] left-1/2 w-[37.639cqw] text-center font-text text-[1.111cqw] leading-[1.667cqw] text-balance text-[#7e7e7e]"
         style={{ opacity: body, transform: `translate(-50%, ${(1 - easeOut(body)) * 2}cqw)` }}
       >
         <Picked text={aboutIntro.body} marks={aboutIntro.marks} />
@@ -298,7 +287,8 @@ type Phase = "closed" | "turns" | "deal" | "row";
  * then they all go to their places together, so the window shrinks into the
  * row's middle piece while the rest fan out from behind it. `row`: it
  * drifts, gathering speed from a standstill, and eases to a stop while a
- * piece is hovered. Taking the act back shuts it all again.
+ * piece is hovered; it can be dragged either way and thrown, and goes back
+ * to its drift once let go. Taking the act back shuts it all again.
  */
 const Gallery = memo(function Gallery({
   open,
@@ -313,11 +303,30 @@ const Gallery = memo(function Gallery({
   useEffect(() => onSettled?.(phase === "row"), [phase, onSettled]);
   const rowRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
-  const items = useRef<(HTMLAnchorElement | null)[]>([]);
+  const handRef = useRef<HTMLDivElement>(null);
+  const items = useRef<(HTMLDivElement | null)[]>([]);
   const offset = useRef(0);
   const base = useRef(0);
   const speed = useRef(0);
   const held = useRef(false);
+  const dragging = useRef(false);
+
+  // Keep the middle run across the window, put back a run's width whichever
+  // way the strip has gone past it (the runs are the same, so nothing shows),
+  // and paint.
+  const settle = () => {
+    const strip = stripRef.current;
+    const first = items.current[0];
+    const next = items.current[N];
+    if (!strip || !first || !next) return;
+    const run = next.offsetLeft - first.offsetLeft;
+    if (run > 0) {
+      while (offset.current <= base.current - run) offset.current += run;
+      while (offset.current > base.current) offset.current -= run;
+    }
+    strip.style.transform = `translateX(${offset.current}px)`;
+  };
+  const hand = useStripDrag({ offset, speed, dragging }, settle, handRef, phase === "row");
 
   // The turns' pictures sit in the window, shut, from the moment the page is
   // up, and are decoded there, so the run starts the instant it is asked for
@@ -411,28 +420,24 @@ const Gallery = memo(function Gallery({
     return () => window.removeEventListener("resize", onResize);
   }, [phase]);
 
-  // The drift: the strip goes left, put back a run's width each time it has
-  // gone that far, which shows nothing as the runs are the same. Its speed
-  // eases towards the drift, or towards nothing while a piece is held.
+  // The drift: the strip goes left, wrapped round by `settle`. Its speed
+  // eases towards the drift, or towards nothing while a piece is held — and
+  // from whatever a throw left it with. While the strip is in hand, the hand
+  // moves it and the clock leaves it be.
   useEffect(() => {
     if (phase !== "row" || !running) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
     let last = performance.now();
     const tick = (now: number) => {
       const row = rowRef.current;
-      const strip = stripRef.current;
-      const first = items.current[0];
-      const next = items.current[N];
       const dt = Math.min(64, now - last);
       last = now;
-      if (row && strip && first && next) {
-        const target = held.current ? 0 : (DRIFT / 100) * row.clientWidth;
+      if (row && !dragging.current) {
+        const target = held.current || still ? 0 : (DRIFT / 100) * row.clientWidth;
         speed.current += (target - speed.current) * (1 - (1 - DRIFT_EASE) ** (dt / 16.7));
         offset.current -= (dt / 1000) * speed.current;
-        const run = next.offsetLeft - first.offsetLeft;
-        if (offset.current <= base.current - run) offset.current += run;
-        strip.style.transform = `translateX(${offset.current}px)`;
+        settle();
       }
       frame = requestAnimationFrame(tick);
     };
@@ -494,7 +499,9 @@ const Gallery = memo(function Gallery({
         >
           <div ref={stripRef} className="absolute top-0 left-0 will-change-transform">
             <div
-              className={`flex -translate-y-1/2 items-center [&:has(>a:hover)>a:not(:hover)]:opacity-60 ${phase === "row" ? "pointer-events-auto" : ""}`}
+              ref={handRef}
+              {...hand}
+              className={`flex -translate-y-1/2 touch-pan-y items-center select-none [&:has(>div:hover)>div:not(:hover)]:opacity-60 ${phase === "row" ? "pointer-events-auto cursor-grab data-[dragging]:cursor-grabbing" : ""}`}
               style={{ gap: `${GAP}cqw`, height: `${HOVER_H}cqw` }}
             >
               {Array.from({ length: RUNS * N }, (_, i) => {
@@ -520,9 +527,9 @@ const Gallery = memo(function Gallery({
 });
 
 /**
- * A piece in the row. Hovered, it grows from 164 to 220 tall (its neighbours
- * making room and fading back a little), its name comes up under it, and
- * "View detail" sits at the pointer inside it.
+ * A piece in the row: only to look at, not a link. Hovered, it grows from 164
+ * to 220 tall (its neighbours making room and fading back a little) and its
+ * name comes up under it.
  */
 function Card({
   piece,
@@ -531,32 +538,18 @@ function Card({
   onHold,
 }: {
   piece: Piece;
-  /** One of the runs either side of the middle: kept from readers and the tab order. */
+  /** One of the runs either side of the middle: kept from readers. */
   hidden: boolean;
-  ref: (el: HTMLAnchorElement | null) => void;
+  ref: (el: HTMLDivElement | null) => void;
   onHold: (on: boolean) => void;
 }) {
-  const follow = (e: ReactPointerEvent<HTMLAnchorElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--px", `${e.clientX - box.left}px`);
-    e.currentTarget.style.setProperty("--py", `${e.clientY - box.top}px`);
-  };
   return (
-    <Link
+    <div
       ref={ref}
-      href={piece.href}
-      aria-label={`${piece.name} — view detail`}
       aria-hidden={hidden || undefined}
-      tabIndex={hidden ? -1 : undefined}
-      onPointerEnter={(e) => {
-        follow(e);
-        onHold(true);
-      }}
-      onPointerMove={follow}
+      onPointerEnter={() => onHold(true)}
       onPointerLeave={() => onHold(false)}
-      onFocus={() => onHold(true)}
-      onBlur={() => onHold(false)}
-      className="group/piece relative block shrink-0 h-[var(--h)] w-[var(--w)] transition-[width,height,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:h-[var(--hh)] hover:w-[var(--hw)] focus-visible:h-[var(--hh)] focus-visible:w-[var(--hw)]"
+      className="group/piece relative block shrink-0 h-[var(--h)] w-[var(--w)] transition-[width,height,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:h-[var(--hh)] hover:w-[var(--hw)]"
       style={
         {
           "--w": `${WIDTH[piece.kind]}cqw`,
@@ -571,21 +564,14 @@ function Card({
           <LoopVideo src={piece.src} small={piece.small} poster={piece.poster} className="size-full object-cover" />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={piece.poster} alt="" decoding="async" className="size-full object-cover" />
+          <img src={piece.poster} alt="" decoding="async" draggable={false} className="size-full object-cover" />
         )}
       </span>
-      {/* Figma 817:30857: white, 33 tall, Inter Semibold 14, at the pointer. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute top-[var(--py)] left-[var(--px)] flex h-[2.292cqw] translate-x-[0.833cqw] -translate-y-1/2 items-center bg-white px-[1.111cqw] font-sans text-[0.972cqw] font-semibold whitespace-nowrap text-strong opacity-0 transition-opacity duration-300 group-hover/piece:opacity-100"
-      >
-        View detail
-      </span>
       {/* Figma 817:30855: Inter Medium 14 in the muted grey, 9 under. */}
-      <span className="pointer-events-none absolute top-full left-0 mt-[0.625cqw] font-sans text-[0.972cqw] font-medium whitespace-nowrap text-muted opacity-0 transition-[opacity,translate] duration-500 group-hover/piece:opacity-100 group-focus-visible/piece:opacity-100 translate-y-[0.4cqw] group-hover/piece:translate-y-0">
+      <span className="pointer-events-none absolute top-full left-0 mt-[0.625cqw] font-sans text-[0.972cqw] font-medium whitespace-nowrap text-muted opacity-0 transition-[opacity,translate] duration-500 group-hover/piece:opacity-100 translate-y-[0.4cqw] group-hover/piece:translate-y-0">
         {piece.name}
       </span>
-    </Link>
+    </div>
   );
 }
 
@@ -596,7 +582,9 @@ function Picked({ text, marks }: { text: string; marks: string[] }) {
     <>
       {text.split(pattern).map((part, i) =>
         marks.includes(part) ? (
-          <span key={i} className="text-black">
+          // A short figure ("7 countries", "$1M+") is kept whole, never split
+          // across two lines; the long sentence mark still wraps.
+          <span key={i} className={part.split(" ").length <= 3 ? "whitespace-nowrap text-black" : "text-black"}>
             {part}
           </span>
         ) : (
@@ -608,9 +596,102 @@ function Picked({ text, marks }: { text: string; marks: string[] }) {
 }
 
 /**
- * Below `lg`: the line with its marks and rolling letters, the button, the
- * pieces drifting past on their own (each opening as on the row), and the
- * body.
+ * Below `lg`, the pieces: two runs of them drifting left on their own, round
+ * and round, each a little over half the screen wide — only to look at, and
+ * dragged either way with a finger (useStripDrag). The drift runs only while
+ * the row is on screen, and not at all under reduced motion.
+ */
+function DriftRow() {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const items = useRef<(HTMLDivElement | null)[]>([]);
+  const offset = useRef(0);
+  const speed = useRef(0);
+  const dragging = useRef(false);
+  const [visible, setVisible] = useState(false);
+
+  const run = () => {
+    const first = items.current[0];
+    const next = items.current[N];
+    return first && next ? next.offsetLeft - first.offsetLeft : 0;
+  };
+  // Keep the strip within one run of its start, either way, and paint.
+  const settle = () => {
+    const strip = stripRef.current;
+    const width = run();
+    if (!strip) return;
+    if (width > 0) {
+      while (offset.current <= -width) offset.current += width;
+      while (offset.current > 0) offset.current -= width;
+    }
+    strip.style.transform = `translateX(${offset.current}px)`;
+  };
+  const hand = useStripDrag({ offset, speed, dragging }, settle, boxRef, true);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(!!entry?.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // A run a minute, as the CSS drift it replaces went.
+  useEffect(() => {
+    if (!visible) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      if (!dragging.current) {
+        const target = still ? 0 : run() / 60;
+        speed.current += (target - speed.current) * (1 - (1 - DRIFT_EASE) ** (dt / 16.7));
+        offset.current -= (dt / 1000) * speed.current;
+        settle();
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
+  return (
+    <div
+      ref={boxRef}
+      aria-hidden
+      {...hand}
+      className="-mx-4 mt-8 cursor-grab touch-pan-y self-stretch overflow-hidden select-none data-[dragging]:cursor-grabbing"
+    >
+      <div ref={stripRef} className="flex w-max will-change-transform">
+        {[0, 1].map((r) =>
+          PIECES.map((piece, j) => (
+            <div
+              key={`${r}-${j}`}
+              ref={(el) => {
+                items.current[r * N + j] = el;
+              }}
+              className="mr-2 aspect-[346/245] w-[60vw] max-w-[360px] shrink-0 overflow-hidden bg-[#f8f8f8]"
+            >
+              {piece.src ? (
+                <LoopVideo src={piece.src} small={piece.small} poster={piece.poster} className="size-full object-cover" />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={piece.poster} alt="" loading="lazy" draggable={false} className="size-full object-cover" />
+              )}
+            </div>
+          )),
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Below `lg`: the line with its marks and rolling letters, the pieces
+ * drifting past (DriftRow), and the body.
  */
 export function AboutFlow() {
   const [ref, inView] = useInView<HTMLHeadingElement>("0px 0px -20% 0px");
@@ -641,35 +722,7 @@ export function AboutFlow() {
           </span>
         ))}
       </h2>
-      <Link
-        href="/info"
-        className="mt-4 flex h-[34px] items-center border-t border-[#ffebd8] bg-gradient-to-b from-[#f5d6b9] to-[#d3b394] to-[72.392%] px-4 font-sans text-[14px] font-semibold text-strong"
-      >
-        Discover more
-      </Link>
-      {/* The pieces, two runs of them drifting left on their own, round and
-          round (`row-drift`), each a little over half the screen wide. */}
-      <div aria-hidden className="-mx-4 mt-8 self-stretch overflow-hidden">
-        <div className="row-drift flex w-max" style={{ ["--drift-s" as string]: "60s" }}>
-          {[0, 1].map((run) =>
-            PIECES.map((piece, j) => (
-              <Link
-                key={`${run}-${j}`}
-                href={piece.href}
-                tabIndex={-1}
-                className="mr-2 block aspect-[346/245] w-[60vw] max-w-[360px] shrink-0 overflow-hidden bg-[#f8f8f8]"
-              >
-                {piece.src ? (
-                  <LoopVideo src={piece.src} small={piece.small} poster={piece.poster} className="size-full object-cover" />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={piece.poster} alt="" loading="lazy" className="size-full object-cover" />
-                )}
-              </Link>
-            )),
-          )}
-        </div>
-      </div>
+      <DriftRow />
       <p className="mt-8 max-w-[542px] font-text text-[16px] leading-[24px] text-[#7e7e7e]">
         <Picked text={aboutIntro.body} marks={aboutIntro.marks} />
       </p>

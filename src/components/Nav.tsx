@@ -85,6 +85,14 @@ export function Nav({
           data-shown=""
           className="nav-strip md:hidden"
         />
+        {/* From `md` up, the band that washes the page out under the nav once
+            it has moved (Figma 881:44273). The work pages' service row takes
+            the top there instead. */}
+        <span
+          aria-hidden
+          data-shown={scrolled && !tuckOnScroll ? "" : undefined}
+          className="nav-fade max-md:hidden"
+        />
         {/* With the clock and the role out of the flow from `lg` up, the
             group still spans to the role's end (272 wide), so the sound toggle
             keeps its place in the row's equal gaps. */}

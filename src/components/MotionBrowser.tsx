@@ -8,6 +8,7 @@ import { RevealBlock } from "./Reveal";
 import { FilterGroup, WorkShell } from "./WorkShell";
 import { useInView } from "./useInView";
 import { useIntroSettled } from "./useIntroSettled";
+import { EmptyState } from "@/components/EmptyState";
 
 /**
  * /work/motion-design — the films (Figma 231:25535), in the same frame as the
@@ -38,9 +39,7 @@ export function MotionBrowser() {
       rail={<FilterGroup label="year" options={motionYears} value={year} onChange={setYear} />}
     >
       {visible.length === 0 ? (
-        <p className="py-24 font-mono text-[14px] tracking-[0.28px] text-grey uppercase">
-          Nothing under those filters yet.
-        </p>
+        <EmptyState />
       ) : (
         <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-16 md:grid-cols-2">
           {visible.map((film) => (

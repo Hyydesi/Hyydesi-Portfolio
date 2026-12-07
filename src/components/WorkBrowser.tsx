@@ -11,6 +11,7 @@ import { CARD_ENTRANCE_MS, WorkCard } from "./WorkCard";
 import { WorkList } from "./WorkList";
 import { FilterGroup, WorkShell } from "./WorkShell";
 import { useIntroSettled } from "./useIntroSettled";
+import { EmptyState } from "@/components/EmptyState";
 
 /**
  * /work — the case studies (Figma 183:14436). The headline, the count and the
@@ -83,9 +84,7 @@ export function WorkBrowser() {
       }
     >
       {visible.length === 0 ? (
-        <p className="py-24 font-mono text-[14px] tracking-[0.28px] text-grey uppercase">
-          Nothing under those filters yet.
-        </p>
+        <EmptyState />
       ) : view === "list" ? (
         <WorkList projects={visible} />
       ) : (

@@ -39,7 +39,7 @@ import { playUiSound } from "./UiSounds";
  * On a narrower window the card menu (MenuOverlay) is used instead.
  */
 
-type Key = "work" | "case" | "about" | "universe" | "blog";
+type Key = "work" | "case" | "about" | "universe" | "home";
 type Item = { key: Key; label: string; href: string; ready: boolean };
 
 /** Down the left, in the list's order. */
@@ -48,12 +48,12 @@ const ITEMS: Item[] = [
   { key: "case", label: "Case study", href: "/work", ready: true },
   { key: "about", label: "About hyy", href: "/info", ready: true },
   { key: "universe", label: "Universe", href: "/universe", ready: true },
-  { key: "blog", label: "Blog", href: "/blog", ready: false },
+  { key: "home", label: "Home", href: "/", ready: true },
 ];
 const item = (key: Key) => ITEMS.find((i) => i.key === key)!;
 
 /** Round the wheel, clockwise from the top. */
-const WHEEL: Key[] = ["work", "about", "blog", "universe", "case"];
+const WHEEL: Key[] = ["work", "about", "home", "universe", "case"];
 
 /** The wheel, in Figma's units: its box, the plates' outer and inner radii, the gap between plates. */
 const S = 600;
@@ -156,12 +156,10 @@ const ATOM_ORBITS = [
   "M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z",
 ];
 
-/** The grid's four tiles in the hub for Blog (after Lucide's "layout-grid"): where each sits, and where it slides to. */
-const GRID_TILES: [number, number, number, number][] = [
-  [3, 3, 11, 0],
-  [14, 3, 0, 11],
-  [14, 14, -11, 0],
-  [3, 14, 0, -11],
+/** The house in the hub for Home (after Lucide's "house"): its walls and roof, then its door. */
+const HOUSE = [
+  "M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  "M15 21v-8a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v8",
 ];
 
 type Phase = "closed" | "open" | "closing";
@@ -187,6 +185,10 @@ export function WheelMenu({
   // entrance has somewhere to come from.
   const [entered, setEntered] = useState(false);
   const [active, setActive] = useState<Key>("work");
+  // Where the list stood when the pointer came onto it. Held there while the
+  // pointer is on it — picking a row only lights it, so the row stays under
+  // the pointer to be pressed — and let go to centre the pick once it leaves.
+  const [heldAt, setHeldAt] = useState<number | null>(null);
   // Whether the opening is over, after which a new pick's cards come at once.
   const [settled, setSettled] = useState(false);
   const silent = useSyncExternalStore(onMuted, isSilent, () => false);
@@ -195,6 +197,7 @@ export function WheelMenu({
   useEffect(() => {
     if (open) {
       setActive("work");
+      setHeldAt(null);
       setPhase("open");
       playUiSound("menu_open");
       let second = 0;
@@ -358,22 +361,32 @@ export function WheelMenu({
       </div>
 
       {/* The list (830:31982): the one picked held in the middle, the rest
-          fading out above and below it. */}
+          fading out above and below it — except while the pointer is on it,
+          when it holds still (heldAt), every row shows in full so any can be
+          reached, and it slides to the pick once the pointer leaves. The box
+          is ten rows tall so a row four from the middle still fits; at rest
+          its fade is the original six-row one, and only the rows take the
+          pointer, so the extra height covers nothing. */}
       <nav
         aria-label="Menu"
-        className="absolute"
+        className="pointer-events-none absolute"
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHeldAt(index)}
+        onPointerLeave={() => setHeldAt(null)}
         style={{
           left: u(20),
-          top: `calc(50% - ${u(47 + ROW * 3)})`,
-          height: u(ROW * 6),
+          top: `calc(50% - ${u(47 + ROW * 5)})`,
+          height: u(ROW * 10),
           width: u(320),
-          maskImage: "linear-gradient(to bottom, transparent 0%, black 28%, black 72%, transparent 100%)",
+          maskImage:
+            heldAt === null
+              ? "linear-gradient(to bottom, transparent 20%, black 36.8%, black 63.2%, transparent 80%)"
+              : "linear-gradient(to bottom, transparent 0%, black 6%, black 94%, transparent 100%)",
           ...enter(220, "-40px 0"),
         }}
       >
         <ul
           className="absolute inset-x-0 top-1/2 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{ transform: `translateY(calc(var(--u) * ${-ROW * (index + 0.5)}))` }}
+          style={{ transform: `translateY(calc(var(--u) * ${-ROW * ((heldAt ?? index) + 0.5)}))` }}
         >
           {ITEMS.map((it) => {
             const on = it.key === active;
@@ -394,7 +407,7 @@ export function WheelMenu({
                 </span>
               </>
             );
-            const box = "flex items-center";
+            const box = "pointer-events-auto flex items-center";
             const boxStyle: CSSProperties = {
               height: u(ROW),
               paddingInline: u(8),
@@ -617,10 +630,11 @@ export function WheelMenu({
                 <circle pathLength={1} cx="12" cy="12" r="10" />
               </g>
             ) : (
-              // Blog's mark: a grid of four tiles that each slide round into
-              // the next one's place and back.
+              // Home's mark: a house, its walls and roof drawing round, then
+              // its door.
               <g
-                key="grid"
+                key="house"
+                className="menu-house"
                 transform="translate(42 42) scale(2.333)"
                 fill="none"
                 stroke={SAND}
@@ -628,17 +642,8 @@ export function WheelMenu({
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
-                {GRID_TILES.map(([x, y, dx, dy]) => (
-                  <rect
-                    key={`${x}-${y}`}
-                    x={x}
-                    y={y}
-                    width="7"
-                    height="7"
-                    rx="1"
-                    className="menu-tile"
-                    style={{ ["--dx" as string]: `${dx}px`, ["--dy" as string]: `${dy}px` }}
-                  />
+                {HOUSE.map((d) => (
+                  <path key={d} d={d} pathLength={1} />
                 ))}
               </g>
             )}
@@ -764,14 +769,26 @@ export function WheelMenu({
           )}
         </Panel>
 
-        <Panel at={settled ? CARDS_ON_PICK : CARDS_ON_OPEN} on={shown && active === "blog"}>
+        {/* Home: the hero as Figma draws it (808:22131), 384 wide — out past
+            the side's left edge, still flush right — in a grey stroke. */}
+        <Panel at={settled ? CARDS_ON_PICK : CARDS_ON_OPEN} on={shown && active === "home"}>
           {(drop) => (
-            <p
-              className="text-right font-display leading-normal tracking-[-0.02em] text-[#a2a2a2] uppercase"
-              style={{ fontSize: u(20), marginTop: u(28), ...drop(0) }}
+            <Link
+              href="/"
+              onClick={onClose}
+              {...HUD}
+              className="group/home relative block aspect-[1440/751] overflow-hidden bg-[#efefef]"
+              style={{ width: u(384), marginLeft: u(-84), marginTop: u(3), ...drop(0) }}
             >
-              Coming soon
-            </p>
+              <Image
+                src="/assets/menu/home-hero.jpg"
+                alt="The home page: Hyydesi Phan's name, figure and figures"
+                fill
+                sizes="400px"
+                className="object-cover transition-transform duration-500 group-hover/home:scale-105"
+              />
+              <span aria-hidden className="absolute inset-0" style={{ border: `${u(3)} solid #d9d9d9` }} />
+            </Link>
           )}
         </Panel>
       </div>

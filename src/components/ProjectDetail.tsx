@@ -1,8 +1,9 @@
 import Image from "next/image";
 import type { ComponentType } from "react";
 import { type WorkStory, workStories } from "@/data/projects";
-import { BackLink } from "./BackLink";
+import { BackLine, BackLink } from "./BackLink";
 import { atLeast, fluid } from "./CaseFrame";
+import { CASE_STUDY_TYPE } from "./caseStudyType";
 import { EchoVerseCaseStudy } from "./EchoVerseCaseStudy";
 import { HeroParallax } from "./HeroParallax";
 import { KleverCaseStudy } from "./KleverCaseStudy";
@@ -87,27 +88,40 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
           {/* The way back, an arrow ahead of the name, coming in with it: to
               the page the reader came from — past any projects gone through
               one after another — or Home when they landed here. */}
-          <div className="flex items-center gap-[max(1.111cqw,12px)]">
-            <RevealBlock className="shrink-0">
-              <BackLink
+          {/* Over the name, a small line saying where the arrow goes, on a
+              row of its own and set in to the name's first letter, so the
+              arrow stays level with the name under it. */}
+          <div className="flex flex-col">
+            <RevealBlock className="-mb-[max(0.694cqw,7px)] ml-[calc(max(2.778cqw,32px)+max(1.111cqw,12px))] w-max">
+              <BackLine
                 href="/"
                 overProjects
-                aria-label="Back"
-                className="group grid size-[max(2.778cqw,32px)] place-items-center"
-              >
-                <Image
-                  src="/assets/icon-arrow-right.svg"
-                  alt=""
-                  width={19}
-                  height={19}
-                  className="h-auto w-[max(1.667cqw,20px)] rotate-180 transition-transform duration-300 group-hover:-translate-x-[max(0.278cqw,4px)]"
-                />
-              </BackLink>
+                className="block font-text text-[max(0.972cqw,12px)] leading-normal uppercase opacity-80 transition-opacity duration-300 hover:opacity-100"
+              />
             </RevealBlock>
-            <RevealText as="h1" text={story.title} bar="bg-white" className={TITLE_CLASS} />
+            <div className="flex items-center gap-[max(1.111cqw,12px)]">
+              <RevealBlock className="shrink-0">
+                <BackLink
+                  href="/"
+                  overProjects
+                  aria-label="Back"
+                  className="group grid size-[max(2.778cqw,32px)] place-items-center"
+                >
+                  <Image
+                    src="/assets/icon-arrow-right.svg"
+                    alt=""
+                    width={19}
+                    height={19}
+                    className="h-auto w-[max(1.667cqw,20px)] rotate-180 transition-transform duration-300 group-hover:-translate-x-[max(0.278cqw,4px)]"
+                  />
+                </BackLink>
+              </RevealBlock>
+              <RevealText as="h1" text={story.title} bar="bg-white" className={TITLE_CLASS} />
+            </div>
           </div>
-          <div data-slide-keep>
+          <div data-slide-keep className="flex items-center gap-4">
             <ProjectStrip story={story} still="slide" />
+            <ScrollPrompt compact still="slide" />
           </div>
         </ProjectTopBar>
 
@@ -245,7 +259,11 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
 
       {CaseStudy ? (
         <>
-          <CaseStudy />
+          {/* Set in Unica77 as drawn; `contents`, so the wrapper adds no box
+              and the case study lays out exactly as it did without it. */}
+          <div className={`contents ${CASE_STUDY_TYPE}`}>
+            <CaseStudy />
+          </div>
           <NextProject next={next} />
         </>
       ) : null}

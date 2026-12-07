@@ -20,43 +20,16 @@ const schoolbell = Schoolbell({
   display: "swap",
 });
 
-// The design's headline face — see the .font-display rule in globals.css.
-const polestar = localFont({
-  // woff2 alone: every browser the site supports reads it, and listing the
-  // woff too had both files preloaded on every page.
-  src: "../fonts/polestar-unica77-tt.woff2",
-  variable: "--font-polestar",
-  display: "swap",
-});
-
 // Dinh Tuong (OFL, github.com/alexduonguiux-hub/DinhTuong-Typeface), a
-// variable 400–800 face drawn for Vietnamese: the name on /info's opening
-// screen (NameMorph), its marks sitting right on the capitals.
+// variable 400–800 face drawn for Vietnamese. On trial as the site's only
+// sans: it fills every slot Unica77 and its Polestar cut held (see the font
+// tokens in globals.css), so neither of those is loaded. Its own line is 1.4
+// em tall, so it needs none of the line gap Unica77 was given.
 const dinhTuong = localFont({
   src: "../fonts/dinh-tuong.woff2",
   weight: "400 800",
   variable: "--font-dinh-tuong",
   display: "swap",
-});
-
-// The site's text face, Unica77 — set in Unica77 LL in Figma, and standing in
-// for the Inter Figma sets its small UI labels in (nav, contact, Close). Only
-// its regular cut is to hand, so its bold is the Polestar cut of Unica77 the
-// headlines use: anything set semibold or heavier takes that, anything
-// lighter the regular, and nothing is ever thickened by the browser.
-const unica = localFont({
-  src: [
-    { path: "../fonts/unica77-ll.woff2", weight: "400", style: "normal" },
-    { path: "../fonts/polestar-unica77-tt.woff2", weight: "700", style: "normal" },
-  ],
-  variable: "--font-unica",
-  display: "swap",
-  // Unica77 LL's own line is exactly as tall as its em, so text left at a
-  // `normal` line height sat on rows packed tight together. A line gap the
-  // size of a third of the em (split above and below each line) gives it the
-  // room Inter's had and a little more; the bold cut is given the same, so
-  // the two set on the same rows. Explicit line heights are unaffected.
-  declarations: [{ prop: "line-gap-override", value: "32%" }],
 });
 
 export const metadata: Metadata = {
@@ -73,7 +46,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${notoSerif.variable} ${schoolbell.variable} ${polestar.variable} ${unica.variable} ${dinhTuong.variable}`}
+      className={`${notoSerif.variable} ${schoolbell.variable} ${dinhTuong.variable}`}
       // The <head> script may mark <html> before React gets to it.
       suppressHydrationWarning
     >

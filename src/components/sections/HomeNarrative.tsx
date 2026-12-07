@@ -12,6 +12,7 @@ import { HomeServices, ServiceCaption } from "@/components/sections/HomeServices
 import { HomeWorks } from "@/components/sections/HomeWorks";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
 import { LoopVideo } from "@/components/LoopVideo";
+import { useHomeScrollMemory } from "@/components/useHomeScrollMemory";
 import { workStories } from "@/data/projects";
 import { experiencesIntro, services, servicesIntro } from "@/data/site";
 
@@ -70,12 +71,14 @@ const LIFT_VH = 100;
  */
 const ABOUT_VH = SHIFT_VH + LIFT_VH - 30;
 /**
- * The About act's resting place: its line at the top and its body in. From
- * here one turn of the wheel carries the page on, the services coming up from
- * the bottom edge over it a screen's height over a screen of scroll, and one
- * turn back brings it back (see HANDOVER).
+ * The About act's resting place: its line at the top and its body in. The
+ * page holds here, coming down, until the window under the line has dealt its
+ * pictures out into the row (HOLD below); from here the About act and the
+ * services scroll on together like one page, the About going up out of the
+ * top as the services come up from the bottom edge, a screen's height over a
+ * screen of scroll.
  */
-const ABOUT_REST = ABOUT_VH + 190;
+const ABOUT_REST = ABOUT_VH + 130;
 const SVC_FROM = ABOUT_REST;
 const SVC_VH = 100;
 /**
@@ -135,16 +138,17 @@ const SHIFT = span(0, SHIFT_VH);
 const LIFT = span(SHIFT_VH, SHIFT_VH + LIFT_VH);
 /**
  * The About act: the layer is there from ABOUT_VH, and its line comes in
- * once the page has all but gone (REVEAL); a beat on it in the middle, then
- * it goes up a screen's height over most of a screen of scroll, the window
- * opening under it (on its own clock from there) as it nears the top, and
- * the body coming up a beat behind.
+ * once the page has all but gone (REVEAL); only a short beat on it in the
+ * middle — long enough for the line to be read, never a stretch of scroll
+ * where nothing moves — then it goes up to the top, the window opening under
+ * it (on its own clock from there) a little past halfway, and the body
+ * coming up a beat behind.
  */
-const ABOUT_IN = span(ABOUT_VH, ABOUT_VH + 70);
+const ABOUT_IN = span(ABOUT_VH, ABOUT_VH + 50);
 const REVEAL = 0.5;
-const HEAD_UP = span(ABOUT_VH + 90, ABOUT_VH + 170);
-const OPEN_AT = 0.8;
-const BODY_IN = span(ABOUT_VH + 150, ABOUT_VH + 190);
+const HEAD_UP = span(ABOUT_VH + 45, ABOUT_VH + 115);
+const OPEN_AT = 0.6;
+const BODY_IN = span(ABOUT_VH + 100, ABOUT_VH + 130);
 /**
  * The band under the nav comes up as the page starts to climb under it — the bio sits
  * just below the nav at rest, and would otherwise be washed out the moment
@@ -155,9 +159,15 @@ const BODY_IN = span(ABOUT_VH + 150, ABOUT_VH + 190);
  * the works' titles arrive just under it, where it would wash them out.
  */
 const VEIL_IN = span(SHIFT_VH, SHIFT_VH + 15);
-const VEIL_OUT = span(ABOUT_VH + 90, ABOUT_VH + 110);
+const VEIL_OUT = span(ABOUT_VH + 45, ABOUT_VH + 65);
 const VEIL_BACK = span(ENTER_FROM + ENTER_VH * 0.15, ENTER_FROM + ENTER_VH * 0.25);
 const VEIL_GONE = span(ENTER_FROM + ENTER_VH * 0.8, ENTER_FROM + ENTER_VH * 0.95);
+/**
+ * And while the About goes up past the nav with the services under it, going
+ * before the services' line comes to rest just under the nav.
+ */
+const VEIL_SVC_IN = span(ABOUT_REST, ABOUT_REST + 15);
+const VEIL_SVC_OUT = span(ABOUT_REST + 75, ABOUT_REST + 95);
 const SVC_IN = span(SVC_FROM, SVC_FROM + SVC_VH);
 const SVC_RUN = span(SVC_RUN_FROM, SVC_RUN_FROM + SVC_RUN_VH);
 const WORKS_IN = span(WORKS_FROM, WORKS_FROM + WORKS_VH);
@@ -166,17 +176,6 @@ const COLUMN = span(COLUMN_FROM, COLUMN_FROM + COLUMN_VH);
 const WIPE = span(WIPE_FROM, WIPE_END);
 const EXP_RUN = span(EXP_RUN_FROM, EXP_RUN_FROM + EXP_RUN_VH);
 
-/**
- * The hand-over between the About act and the services, played whole on one
- * turn of the wheel: the page glides between the act at rest and the
- * services fully in, and the rest of the gesture (a trackpad's coast too,
- * until the wheel has been still GESTURE_GAP_MS) is swallowed.
- */
-const HANDOVER: readonly [number, number] = [ABOUT_REST, SVC_FROM + SVC_VH];
-const HANDOVER_MS = 1200;
-const GESTURE_GAP_MS = 250;
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-
 const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
 /** Progress through `[a, b]`, clamped flat outside it. */
 const at = (p: number, [a, b]: readonly [number, number]) => clamp01((p - a) / (b - a));
@@ -184,6 +183,78 @@ const at = (p: number, [a, b]: readonly [number, number]) => clamp01((p - a) / (
 export function HomeNarrative() {
   const trackRef = useRef<HTMLDivElement>(null);
   const [p, setP] = useState(0);
+  useHomeScrollMemory();
+
+  // Coming down, the page holds at the About's resting place until its row of
+  // pictures is out — the wheel, a swipe and the keys that scroll go no
+  // further, and anything that got past is brought back — and then lets go.
+  // Only on the way down from above it: a page put back further on (by the
+  // back button) or going back up is never held.
+  const aboutOut = useRef(false);
+  const onAboutSettled = useCallback((out: boolean) => {
+    aboutOut.current = out;
+  }, []);
+  useEffect(() => {
+    const stage = window.matchMedia("(min-width: 64rem)");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const holdAt = () => {
+      const track = trackRef.current;
+      if (!track) return Infinity;
+      return track.getBoundingClientRect().top + window.scrollY + (ABOUT_REST / 100) * window.innerHeight;
+    };
+    // Whether the reader is coming down to the hold from above it.
+    let above = window.scrollY < holdAt() - 2;
+    const holding = () => stage.matches && above && !aboutOut.current;
+    const atHold = (ahead = 0) => window.scrollY + ahead >= holdAt() - 1;
+    const pin = () => window.scrollTo({ top: holdAt(), behavior: "instant" });
+
+    const onWheel = (e: WheelEvent) => {
+      if (!holding() || e.deltaY <= 0 || !atHold(e.deltaY)) return;
+      e.preventDefault();
+      if (!atHold()) pin();
+    };
+    let touchY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches[0]?.clientY ?? 0;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const y = e.touches[0]?.clientY ?? touchY;
+      // A finger going up scrolls the page down.
+      if (holding() && y < touchY && atHold()) e.preventDefault();
+      touchY = y;
+    };
+    const DOWN_KEYS = new Set(["ArrowDown", "PageDown", "End", " ", "Spacebar"]);
+    const onKey = (e: KeyboardEvent) => {
+      if (!holding() || !DOWN_KEYS.has(e.key) || e.shiftKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable]")) return;
+      if (atHold(window.innerHeight * 0.5)) {
+        e.preventDefault();
+        if (!atHold()) pin();
+      }
+    };
+    const onScroll = () => {
+      const at = holdAt();
+      if (window.scrollY < at - 2) above = true;
+      else if (aboutOut.current) above = false;
+      // Got past some other way (a scrollbar drag, a fling): back to the hold.
+      if (holding() && window.scrollY > at + 2) pin();
+    };
+
+    const active = { passive: false } as AddEventListenerOptions;
+    window.addEventListener("wheel", onWheel, active);
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, active);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", onWheel, active);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove, active);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
 
   useEffect(() => {
     const el = trackRef.current;
@@ -225,80 +296,6 @@ export function HomeNarrative() {
   const svcIn = at(p, SVC_IN);
   const worksIn = at(p, WORKS_IN);
 
-  // Whether the About act's row is out yet. Until it is, the page is held at
-  // the act's resting place rather than carried on past its show.
-  const aboutSettled = useRef(false);
-  const onAboutSettled = useCallback((settled: boolean) => {
-    aboutSettled.current = settled;
-  }, []);
-
-  // One turn of the wheel across the hand-over plays it whole (HANDOVER).
-  useEffect(() => {
-    const stage = window.matchMedia("(min-width: 64rem)");
-    let gliding = 0;
-    let last = 0;
-    let swallow = false;
-    const glide = (to: number) => {
-      const from = window.scrollY;
-      const start = performance.now();
-      const step = (now: number) => {
-        const t = clamp01((now - start) / HANDOVER_MS);
-        window.scrollTo({ top: from + (to - from) * easeInOut(t), behavior: "instant" });
-        gliding = t < 1 ? requestAnimationFrame(step) : 0;
-      };
-      gliding = requestAnimationFrame(step);
-    };
-    const onWheel = (event: WheelEvent) => {
-      const el = trackRef.current;
-      if (!stage.matches || !el || event.deltaY === 0) return;
-      const now = performance.now();
-      if (now - last > GESTURE_GAP_MS) swallow = false;
-      last = now;
-      if (gliding || swallow) {
-        event.preventDefault();
-        return;
-      }
-      // Where the page is in the sequence, in vh of scrolling.
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      const vh = window.innerHeight / 100;
-      const at = (window.scrollY - top) / vh;
-      const [rest, end] = HANDOVER;
-      const down = event.deltaY > 0;
-      // The row still coming in: held at rest, brought back to it if the
-      // wheel got past, and the rest of the gesture spent there.
-      if (down && !aboutSettled.current && at >= rest - 1 && at < end) {
-        event.preventDefault();
-        swallow = true;
-        if (at > rest + 0.5) glide(top + rest * vh);
-        return;
-      }
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      if (down ? at >= rest - 1 && at < end - 1 : at > rest + 1 && at <= end + 1) {
-        event.preventDefault();
-        swallow = true;
-        glide(top + (down ? end : rest) * vh);
-      }
-    };
-    // And the same hold for the keys and the scrollbar, which the wheel
-    // handler never sees: back to rest, at once, while the row comes in.
-    const onScroll = () => {
-      const el = trackRef.current;
-      if (!stage.matches || !el || gliding || aboutSettled.current) return;
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      const vh = window.innerHeight / 100;
-      const at = (window.scrollY - top) / vh;
-      const [rest, end] = HANDOVER;
-      if (at > rest + 1 && at < end) window.scrollTo({ top: top + rest * vh, behavior: "instant" });
-    };
-    window.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(gliding);
-    };
-  }, []);
-
   return (
     <>
       <div
@@ -313,11 +310,14 @@ export function HomeNarrative() {
           </div>
 
           {/* The About act, there from when its line starts to come up until
-              the services have covered it. Only "Discover more" takes a
-              click; the rest goes through to Home underneath. */}
+              it has gone up out of the top ahead of the services, scrolling
+              with them as one page rather than held for them to cover. */}
           <div
             className="pointer-events-none absolute inset-x-0 top-0 hidden aspect-[1440/750] w-full [container-type:inline-size] lg:block"
-            style={{ visibility: at(p, ABOUT_IN) <= 0 || svcIn >= 1 ? "hidden" : undefined }}
+            style={{
+              transform: svcIn ? `translateY(${-svcIn * 100}vh)` : undefined,
+              visibility: at(p, ABOUT_IN) <= 0 || svcIn >= 1 ? "hidden" : undefined,
+            }}
           >
             <AboutIntro
               revealed={at(p, ABOUT_IN) >= REVEAL}
@@ -329,7 +329,7 @@ export function HomeNarrative() {
             />
           </div>
 
-          {/* The services, the next page coming up over the About copy, then
+          {/* The services, the next page coming up under the About copy, then
               pushed out to the left by the works. */}
           <div
             className="absolute inset-0 hidden bg-canvas [container-type:inline-size] lg:block"
@@ -340,7 +340,8 @@ export function HomeNarrative() {
           >
             <HomeServices
               progress={at(p, SVC_RUN)}
-              revealed={svcIn >= 1}
+              // The line comes in while the panel is still on its way up.
+              revealed={svcIn >= 0.55}
               rolling={svcIn >= 1 && worksIn < 1}
             />
           </div>
@@ -390,6 +391,7 @@ export function HomeNarrative() {
             shown={Math.max(
               Math.min(at(p, VEIL_IN), 1 - at(p, VEIL_OUT)),
               Math.min(at(p, VEIL_BACK), 1 - at(p, VEIL_GONE)),
+              Math.min(at(p, VEIL_SVC_IN), 1 - at(p, VEIL_SVC_OUT)),
             )}
           />
         </div>

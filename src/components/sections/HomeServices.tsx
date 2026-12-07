@@ -21,7 +21,8 @@ import { type Service, services, servicesIntro } from "@/data/site";
  * scrolls on to the first discipline. Then, a screen to each:
  *
  *   - down the left, the discipline's name at the top (the display face,
- *     64/62, 453 wide) and what it covers at the foot (Unica77 20, muted);
+ *     64 on 54 — tightened from Figma's 62 for Dinh Tuong's short caps — 453
+ *     wide) and what it covers at the foot (20 on 24, 4 apart, muted);
  *     the disciplines are stacked a screen apart and that column scrolls up
  *     with the page, one coming up under the other;
  *   - on the right, one frame (817.8 × 460, corners 12) whose picture changes
@@ -55,14 +56,20 @@ const PITCH = 1.875;
 const FRAME_LOW = SCREEN;
 const LIST_LOW = 27.222;
 /**
+ * A discipline's screen as laid out: the stage's height, or the window's where
+ * the window is taller, so a tall window has each discipline fill it, its list
+ * down at the window's foot and the next one's still out of sight below.
+ */
+const STEP = `max(100vh, ${SCREEN}cqw)`;
+/**
  * The lists sit on a line this far above the foot of the window, in `cqw`
- * (48 at 1440). The stage is cut short when the window is wider than
- * 1440×750, so the line is measured from whichever ends first — the stage
- * or the window — and they never run into the bottom edge.
+ * (48 at 1440). A window wider than 1440×750 cuts the stage short, so within
+ * a discipline's screen the line is measured from whichever ends first — the
+ * screen or the window — and they never run into the bottom edge.
  */
 const FOOT = `calc(max(0px, ${SCREEN}cqw - 100vh) + 3.333cqw)`;
-/** The same line for the corner list, which hangs from the window, not a screen. */
-const FOOT_WINDOW = `calc(max(0px, 100vh - ${SCREEN}cqw) + 3.333cqw)`;
+/** The same line for the corner list, which hangs from the window itself. */
+const FOOT_WINDOW = "3.333cqw";
 
 const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -114,9 +121,9 @@ export function HomeServices({
       {at < 0.2 ? (
         <div
           className="absolute inset-x-0 top-0"
-          style={{ height: `${SCREEN}cqw`, transform: `translateY(${(-1 - at) * SCREEN}cqw)` }}
+          style={{ height: STEP, transform: `translateY(calc(${-1 - at} * ${STEP}))` }}
         >
-          <h2 className="absolute top-[7.569cqw] left-[1.111cqw] w-[31.458cqw] font-display text-[4.444cqw] leading-[4.306cqw] text-strong uppercase">
+          <h2 className="absolute top-[7.569cqw] left-[1.111cqw] w-[31.458cqw] font-display text-[4.444cqw] leading-[3.778cqw] text-strong uppercase">
             <BlockReveal
               text={servicesIntro.heading}
               play={revealed}
@@ -142,13 +149,13 @@ export function HomeServices({
             <div
               key={service.title}
               className="absolute inset-x-0 top-0"
-              style={{ height: `${SCREEN}cqw`, transform: `translateY(${d * SCREEN}cqw)` }}
+              style={{ height: STEP, transform: `translateY(calc(${d} * ${STEP}))` }}
             >
-              <h3 className="absolute top-[7.569cqw] left-[1.111cqw] w-[31.458cqw] font-display text-[4.444cqw] leading-[4.306cqw] text-strong uppercase">
+              <h3 className="absolute top-[7.569cqw] left-[1.111cqw] w-[31.458cqw] font-display text-[4.444cqw] leading-[3.778cqw] text-strong uppercase">
                 <RollingText text={service.title} active={rolling && Math.abs(d) < 0.5} />
               </h3>
               <ul
-                className="absolute left-[1.111cqw] flex w-[19.097cqw] flex-col gap-[0.556cqw] font-text text-[1.389cqw] leading-[normal] text-muted"
+                className="absolute left-[1.111cqw] flex w-[19.097cqw] flex-col gap-[0.278cqw] font-text text-[1.389cqw] leading-[1.2] text-muted"
                 style={{ bottom: FOOT }}
               >
                 {service.items.map((item) => (

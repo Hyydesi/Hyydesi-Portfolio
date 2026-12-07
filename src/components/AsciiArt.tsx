@@ -143,7 +143,7 @@ export function AsciiSphere({
     const box = canvas?.parentElement;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !box || !ctx) return;
-    const mono = getComputedStyle(canvas).getPropertyValue("--font-unica").trim() || "sans-serif";
+    const mono = getComputedStyle(canvas).getPropertyValue("--font-dinh-tuong").trim() || "sans-serif";
     // Every ball starts at its own point in the turn, so a grid of them isn't in step.
     const offset = Math.random() * Math.PI * 2;
     const light = [-0.5, 0.62, 0.6];

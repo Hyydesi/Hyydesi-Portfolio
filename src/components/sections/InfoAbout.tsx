@@ -107,7 +107,7 @@ export function InfoAbout() {
             <>
               {/* Below `lg`, where the sections run down the page, the work
                   history opens on a line of its own, as Skills does. */}
-              <h2 className="font-sans text-[24px] leading-[1.35] font-medium tracking-[-0.02em] text-graphite lg:hidden">
+              <h2 className="font-sans text-[24px] leading-[1.35] font-bold tracking-[-0.02em] text-graphite lg:hidden">
                 {experiencesIntro.heading}
               </h2>
               <InfoExperiences />

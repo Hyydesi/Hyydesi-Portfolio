@@ -175,9 +175,17 @@ export function LoadingScreen() {
    * would be uncovered on some middle act instead of on Home. Taken over
    * before the browser gets to it, and done again as the ground comes up in
    * case it got there first. A link to an anchor keeps its anchor.
+   *
+   * Once the page is uncovered the browser has it back, so going on to a
+   * project from halfway down Home and then back returns to that place
+   * rather than to the top.
    */
   useLayoutEffect(() => {
-    if (phase === "done" || window.location.hash || introSeen()) return;
+    if (phase === "done") {
+      window.history.scrollRestoration = "auto";
+      return;
+    }
+    if (window.location.hash || introSeen()) return;
     if (phase === "write") window.history.scrollRestoration = "manual";
     if (phase === "write" || phase === "rise") window.scrollTo({ top: 0, behavior: "instant" });
   }, [phase]);

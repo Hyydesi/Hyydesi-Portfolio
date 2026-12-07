@@ -6,8 +6,10 @@ import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore }
 import { experiencesIntro, infoAbout, site } from "@/data/site";
 import { CutoutVideo } from "@/components/CutoutVideo";
 import { NameMorph } from "@/components/NameMorph";
+import { ScrollCoin } from "@/components/ProjectChrome";
 import { RollingWord, SoundControl } from "@/components/Nav";
 import { ScrollRevealText } from "@/components/ScrollRevealText";
+import { TypeOut } from "@/components/TypeOut";
 import { InfoExperiences } from "@/components/sections/InfoExperiences";
 import { InfoSkills } from "@/components/sections/InfoSkills";
 import { InfoTools } from "@/components/sections/InfoTools";
@@ -78,18 +80,22 @@ const span = (k: number, from: number, to: number) => clamp01((k - from) / (to -
 /** Between two lengths (any CSS), `k` of the way. */
 const mix = (a: string, b: string, k: number) => `calc(${a} * ${1 - k} + ${b} * ${k})`;
 
-/** The intro with its first mark in ink, as Figma sets it. */
+/**
+ * The intro with its first mark in ink, as Figma sets it, typing itself out
+ * as the page comes in.
+ */
 function Intro() {
   const { intro: body, introMark: mark } = infoAbout;
   const at = body.indexOf(mark);
-  if (at < 0) return <>{body}</>;
-  return (
-    <>
-      {body.slice(0, at)}
-      <span className="text-black">{mark}</span>
-      {body.slice(at + mark.length)}
-    </>
-  );
+  const runs =
+    at < 0
+      ? [{ text: body }]
+      : [
+          { text: body.slice(0, at) },
+          { text: mark, className: "text-black" },
+          { text: body.slice(at + mark.length) },
+        ];
+  return <TypeOut runs={runs} />;
 }
 
 /** Asks the site's shell to open the menu (SiteChrome listens). */
@@ -309,7 +315,7 @@ export function InfoHero() {
             className="flex flex-col gap-[30px] max-lg:order-7 lg:absolute lg:top-[9.236cqw] lg:left-[73.472cqw] lg:w-[22.778cqw] lg:gap-[2.083cqw]"
             style={wide ? { translate: `0 ${(1 - panelIn) * 100}vh` } : undefined}
           >
-            <div className="flex flex-col gap-6 lg:gap-[1.667cqw]">
+            <div className="flex flex-col gap-3 lg:gap-[0.833cqw]">
               <p className="font-text text-[16px] leading-normal text-[#969696] lg:text-[1.111cqw]">Areas of expertise</p>
               <div className="flex gap-[6px] font-display text-[16px] leading-normal text-[#353535] normal-case lg:gap-[0.417cqw] lg:text-[1.111cqw]">
                 {infoAbout.expertise.map((column, i) => (
@@ -322,11 +328,23 @@ export function InfoHero() {
               </div>
             </div>
             <hr className="border-0 border-t border-[#dcdcdc]" />
-            <div className="flex flex-col gap-4 lg:gap-[1.111cqw]">
+            <div className="flex flex-col gap-3 lg:gap-[0.833cqw]">
               <p className="font-text text-[16px] leading-normal text-[#969696] lg:text-[1.111cqw]">Capabilities</p>
-              <Capabilities running={!wide || panelIn > 0.5} />
+              <Capabilities />
             </div>
           </div>
+
+          {/* The scroll coin in the bottom-right corner, coming in with the
+              About's panel: smaller and quieter than the projects' — in sand,
+              as the section's number is, and a single slow turn now and then. */}
+          {wide ? (
+            <div
+              className="absolute right-[2.222cqw] bottom-[2.222cqw]"
+              style={{ opacity: panelIn, pointerEvents: "none" }}
+            >
+              <ScrollCoin className="scroll-coin-calm size-[max(8.056cqw,104px)] text-sand" />
+            </div>
+          ) : null}
 
           {/* The title, for screen readers: on the stage it is in the rail, and
               a phone goes straight from the wordmark to the name. */}
@@ -389,7 +407,7 @@ export function InfoHero() {
         className="relative px-3 pb-16 lg:h-[var(--exp)] lg:p-0"
         style={{ ["--exp" as string]: `${100 + EXPERIENCE_VH}vh` }}
       >
-        <h2 className="mb-6 font-sans text-[24px] leading-[1.35] font-medium tracking-[-0.02em] text-graphite lg:hidden">
+        <h2 className="mb-6 font-sans text-[24px] leading-[1.35] font-bold tracking-[-0.02em] text-graphite lg:hidden">
           {experiencesIntro.heading}
         </h2>
         <div className="lg:sticky lg:top-0 lg:h-screen lg:[container-type:inline-size]">
@@ -505,7 +523,7 @@ function Rail({
           above the title at the foot, wherever the window ends. */}
       <nav
         aria-label="Sections"
-        className="pointer-events-auto absolute flex w-[15.556cqw] flex-col gap-[0.556cqw] font-text text-[1.111cqw] leading-normal text-strong"
+        className="pointer-events-auto absolute flex w-[15.556cqw] flex-col gap-[0.139cqw] font-text text-[1.111cqw] leading-[1.25] text-strong"
         style={{
           top: mix("1.111cqw", "calc(100% - 11.389cqw)", k),
           left: mix("1.111cqw", "1.806cqw", k),
@@ -571,43 +589,23 @@ function Wordmark({ className = "", style, centred }: { className?: string; styl
 }
 
 /**
- * The capabilities (823:31024): each a name over a white track, its navy fill
- * never quite still — every so often it swells or ebbs to somewhere around
- * its level and eases there, each bar on its own time.
+ * The capabilities (823:31024), set as the areas of expertise above them are:
+ * the names in two columns, down the first and then the second, the second
+ * starting where theirs does, in the same face and size.
  */
-function Capabilities({ running }: { running: boolean }) {
-  const [levels, setLevels] = useState(() => infoAbout.capabilities.map((c) => c.level));
-  useEffect(() => {
-    if (!running || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timers: number[] = [];
-    infoAbout.capabilities.forEach((c, i) => {
-      const next = () => {
-        setLevels((now) => {
-          const copy = [...now];
-          copy[i] = Math.min(1, Math.max(0.12, c.level * between(0.62, 1.3)));
-          return copy;
-        });
-        timers[i] = window.setTimeout(next, between(700, 1600));
-      };
-      timers[i] = window.setTimeout(next, between(0, 600));
-    });
-    return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [running]);
-
+function Capabilities() {
+  const names = infoAbout.capabilities.map((c) => c.label);
+  const half = Math.ceil(names.length / 2);
   return (
-    <ul className="flex flex-col gap-5 lg:gap-[1.389cqw]">
-      {infoAbout.capabilities.map((c, i) => (
-        <li key={c.label} className="flex flex-col gap-[6px] lg:gap-[0.417cqw]">
-          <p className="font-display text-[14px] leading-normal text-[#353535] normal-case lg:text-[0.972cqw]">{c.label}</p>
-          <div className="relative h-[5px] bg-white lg:h-[0.347cqw]">
-            <div
-              className="absolute inset-y-0 left-0 bg-navy transition-[width] duration-[1100ms] ease-[cubic-bezier(0.65,0,0.35,1)]"
-              style={{ width: `${levels[i] * 100}%` }}
-            />
-          </div>
-        </li>
+    <div className="flex gap-[6px] font-display text-[16px] leading-normal text-[#353535] normal-case lg:gap-[0.417cqw] lg:text-[1.111cqw]">
+      {[names.slice(0, half), names.slice(half)].map((column, i) => (
+        <ul key={i} className="flex flex-1 flex-col gap-[6px] lg:gap-[0.417cqw]">
+          {column.map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
       ))}
-    </ul>
+    </div>
   );
 }
 

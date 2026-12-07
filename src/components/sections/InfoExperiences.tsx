@@ -22,11 +22,10 @@ import { type Experience, experiences } from "@/data/site";
  * middle is in the gap between two cards, the last one keeps its ink, so
  * there is always one card in ink.
  *
- * Clicking a card opens it where it stands into the full entry: the picture
- * large on the left, the role, location and duration, and what was done. The
- * card grows to its new height, the picture travels from where it stood to
- * its new place, and the words come up after it. Clicking it again, or
- * Escape, closes it the same way backwards.
+ * The cards are read where they stand and don't open any more. The opened
+ * entry (the picture large on the left, the role, location and duration, and
+ * what was done, grown into from the card) is kept below, with its toggle,
+ * for if it comes back; nothing calls it now.
  *
  * Below `lg` the cards simply stack, each with its picture the card's full
  * width over the words, and no number.
@@ -325,14 +324,10 @@ export function InfoExperiences({
             data-open={open === i ? "" : undefined}
             className="group relative overflow-hidden bg-white"
           >
-            <button
-              type="button"
-              aria-expanded={open === i}
-              onClick={() => toggle(i)}
-              className="block w-full text-left"
-            >
+            {/* Read where it stands; the cards no longer open. */}
+            <div className="block w-full text-left">
               {open === i ? <Opened job={job} /> : <Closed job={job} index={i} />}
-            </button>
+            </div>
           </li>
         ))}
       </ol>
@@ -389,7 +384,7 @@ function Closed({ job, index }: { job: Experience; index: number }) {
             className={`text-right font-sans text-[14px] leading-[20px] font-semibold lg:w-[6.528cqw] lg:shrink-0 lg:text-[0.972cqw] lg:leading-[1.389cqw] ${TONE}`}
           >
             <span className="block">{from}</span>
-            {to ? <span className="block">– {to}</span> : null}
+            {to ? <span className="block">{to}</span> : null}
           </span>
         </span>
       </span>

@@ -22,13 +22,15 @@
   /* The highlighter behind marked phrases: React Bits' Blur Highlight pink. */
   --color-mark: #ff9ffc;
 
-  --font-sans: var(--font-unica), system-ui, sans-serif;
-  /* The site's mono slot, once JetBrains Mono, is set in Unica77 too. */
-  --font-mono: var(--font-unica), system-ui, sans-serif;
+  /* Trial: every slot Unica77 (and its Polestar cut) held is set in Dinh
+     Tuong, which also carries the Vietnamese marks Unica77 lacked. */
+  --font-sans: var(--font-dinh-tuong), system-ui, sans-serif;
+  /* The site's mono slot, once JetBrains Mono, is set in the text face too. */
+  --font-mono: var(--font-dinh-tuong), system-ui, sans-serif;
   --font-serif: var(--font-noto-serif), Georgia, "Times New Roman", serif;
   --font-hand: var(--font-schoolbell), "Comic Sans MS", cursive;
-  --font-display: var(--font-polestar), system-ui, sans-serif;
-  --font-text: var(--font-unica), system-ui, sans-serif;
+  --font-display: var(--font-dinh-tuong), system-ui, sans-serif;
+  --font-text: var(--font-dinh-tuong), system-ui, sans-serif;
 }
 
 :root {
@@ -86,6 +88,42 @@ body {
    `uppercase`. */
 .font-display {
   text-transform: uppercase;
+}
+
+/* Headings are set Bold: every headline in the display face and every h1–h6.
+   In the base layer, so a heading given its own weight utility (NameMorph's
+   extrabold) keeps it. */
+@layer base {
+  .font-display,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 700;
+  }
+
+  /* No paragraph leaves one word alone on its last line. The case studies set
+     their own wrapping, so they are left as they were. */
+  :where(p, li, dd):not(.case-study-type *) {
+    text-wrap: pretty;
+  }
+
+  /* The case studies are set the way they always were (see
+     caseStudyType.ts): headings at the weight they inherit, as before. */
+  .case-study-type :is(.font-display, h1, h2, h3, h4, h5, h6) {
+    font-weight: inherit;
+  }
+}
+
+/* Inside a case study the site's font tokens point back at Unica77 and its
+   Polestar cut; everywhere else they are Dinh Tuong. */
+.case-study-type {
+  --font-sans: var(--font-unica), system-ui, sans-serif;
+  --font-mono: var(--font-unica), system-ui, sans-serif;
+  --font-display: var(--font-polestar), system-ui, sans-serif;
+  --font-text: var(--font-unica), system-ui, sans-serif;
 }
 
 /* The face does carry a lowercase, and /work's card headlines are the one
@@ -261,16 +299,6 @@ html[data-hero-nav="hidden"] [data-site-nav] {
 .card-roll {
   animation: card-roll var(--roll-s, 40s) linear infinite;
 }
-/* Home About's row on a phone: two runs side by side, slid left by one run's
-   width and started over, so the seam never shows. */
-@keyframes row-drift {
-  to {
-    transform: translateX(-50%);
-  }
-}
-.row-drift {
-  animation: row-drift var(--drift-s, 60s) linear infinite;
-}
 
 .card-roll-window:hover .card-roll {
   animation-play-state: paused;
@@ -399,20 +427,14 @@ html[data-hero-nav="hidden"] [data-site-nav] {
     rotate: 270deg;
   }
 }
-/* The grid in the wheel menu's hub, for Blog: each tile slides into the next
-   one's place, holds, and slides back. */
-.menu-tile {
-  animation: menu-tile 800ms ease-in-out both;
+/* The house in the wheel menu's hub, for Home: its walls and roof draw round,
+   then its door (the globe's own draw, menu-earth-land). */
+.menu-house > * {
+  stroke-dasharray: 1 1;
+  animation: menu-earth-land 600ms ease-out both;
 }
-@keyframes menu-tile {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  40%,
-  60% {
-    translate: var(--dx) var(--dy);
-  }
+.menu-house > :nth-child(2) {
+  animation-delay: 300ms;
 }
 /* The sun in the wheel menu's hub, for Work: each ray fades on in turn. */
 .menu-ray {
@@ -497,8 +519,7 @@ html[data-hero-nav="hidden"] [data-site-nav] {
 @media (prefers-reduced-motion: reduce) {
   .loader-ring > *,
   .info-ring,
-  .card-roll,
-  .row-drift {
+  .card-roll {
     animation-name: none;
   }
 }
@@ -570,40 +591,6 @@ html[data-hero-nav="hidden"] [data-site-nav] {
   animation-name: settle-in;
   animation-fill-mode: forwards;
   animation-timing-function: linear;
-}
-
-/* Written, each stroke quivers about its own middle: a hair of a turn and a
-   unit or so of drift, back and forth. FooterLettering staggers the beats. */
-@keyframes ink-wobble {
-  0% {
-    transform: rotate(0deg) translate(0, 0);
-  }
-  30% {
-    transform: rotate(0.6deg) translate(0.8px, -0.9px);
-  }
-  65% {
-    transform: rotate(-0.45deg) translate(-0.7px, 0.6px);
-  }
-  100% {
-    transform: rotate(0.2deg) translate(0.4px, 0.8px);
-  }
-}
-
-.footer-wobble {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-[data-writing] .footer-wobble {
-  animation-name: ink-wobble;
-  animation-iteration-count: infinite;
-  animation-timing-function: ease-in-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-writing] .footer-wobble {
-    animation-name: none;
-  }
 }
 
 .lettering-settle {
@@ -769,6 +756,37 @@ html[data-intro-seen] [data-loading-screen] {
   translate: 0 0;
 }
 [data-nav-tone="light"] .nav-strip {
+  opacity: 0;
+}
+
+/* From `md` up, once the page has moved, a band under the nav (Figma
+   881:44273, 109 tall at 1440) washes what scrolls up beneath it into the
+   canvas: solid to the nav's lines, then fading out, with a blur that eases
+   off the same way so there is no edge where the copy goes soft. */
+.nav-fade {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 109px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms ease;
+  background: linear-gradient(
+    to bottom,
+    var(--color-canvas) 0%,
+    var(--color-canvas) 40%,
+    color-mix(in srgb, var(--color-canvas) 70%, transparent) 65%,
+    transparent 100%
+  );
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+.nav-fade[data-shown] {
+  opacity: 1;
+}
+[data-nav-tone="light"] .nav-fade {
   opacity: 0;
 }
 
@@ -1203,4 +1221,124 @@ html[data-intro-seen] [data-loading-screen] {
   .resume-sheet {
     transition: opacity 200ms ease;
   }
+}
+
+/* The project page's scroll coin (ProjectChrome's ScrollPrompt): the arrow
+   bobs down and back, leading the way, and the whole coin turns slowly about
+   its upright axis — once, over 1.75s, starting 0.8s after the page comes in
+   and again every seven seconds — then rests. Its two faces are the same, the back turned to face behind. */
+@keyframes scroll-badge-bob {
+  0%,
+  100% {
+    transform: translateY(-4px);
+  }
+  50% {
+    transform: translateY(7px);
+  }
+}
+@keyframes scroll-coin-flip {
+  0% {
+    transform: rotateY(0deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+  }
+  25%,
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+.scroll-coin {
+  perspective: 600px;
+}
+.scroll-coin-flip {
+  transform-style: preserve-3d;
+  animation: scroll-coin-flip 7s linear 0.8s infinite;
+}
+.scroll-coin-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.scroll-coin-back {
+  transform: rotateY(180deg);
+}
+.scroll-badge-arrow {
+  animation: scroll-badge-bob 1.6s ease-in-out infinite;
+}
+/* The quieter coin (/info): one turn in the first 0.8s of every eight. */
+@keyframes scroll-coin-turn {
+  0% {
+    transform: rotateY(0deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+  }
+  10%,
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+.scroll-coin-calm .scroll-coin-flip {
+  animation: scroll-coin-turn 8s linear 1.5s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-badge-arrow,
+  .scroll-coin-flip,
+  .scroll-coin-calm .scroll-coin-flip {
+    animation: none;
+  }
+}
+
+/* /universe's opening hint (UniverseHint): it comes up over the field, and
+   its hand presses, drags across to the right and back to the left, and lets
+   go, over and over. */
+@keyframes universe-hint-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes universe-hint-hand {
+  0%,
+  8% {
+    transform: translateX(0) scale(1);
+  }
+  16% {
+    transform: translateX(0) scale(0.86);
+  }
+  40% {
+    transform: translateX(52px) scale(0.86);
+  }
+  64% {
+    transform: translateX(-52px) scale(0.86);
+  }
+  80% {
+    transform: translateX(0) scale(0.86);
+  }
+  88%,
+  100% {
+    transform: translateX(0) scale(1);
+  }
+}
+.universe-hint > * {
+  animation: universe-hint-in 700ms ease both;
+}
+.universe-hint-hand {
+  animation: universe-hint-hand 2.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .universe-hint-hand {
+    animation: none;
+  }
+}
+
+/* /info's tools line selecting "Tap any one" (InfoTools' Selection): each
+   line's run opens left to right, the caret riding its right end. */
+@keyframes tool-select {
+  from {
+    clip-path: inset(-8px 100% 0 0);
+  }
+  to {
+    clip-path: inset(-8px -6px 0 0);
+  }
+}
+.tool-select {
+  animation-name: tool-select;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  animation-fill-mode: both;
 }

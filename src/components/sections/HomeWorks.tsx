@@ -27,8 +27,12 @@ import { workNames, workStories } from "@/data/projects";
 /** How far below the heading's screen the works' screen starts: 824 of 1440. */
 const DROP_CQW = 57.222;
 
-/** "Selected works" over the headline (Figma 310:30413): 648 wide at 396,309. */
-const HEADING = { x: 27.5, y: 41.2, w: 45 };
+/**
+ * "Selected works" over the headline (Figma 310:30413): 648 wide at 396,309,
+ * opened to 662 and kept centred, so the headline, set a letter to a box and
+ * so without its kerning, still sits on Figma's three lines in Dinh Tuong.
+ */
+const HEADING = { x: 27, y: 41.2, w: 46 };
 /** The headline's first line follows the label's by this much. */
 const HEADLINE_AFTER_MS = 150;
 
@@ -100,8 +104,16 @@ const HEAD_TRIGGER = 0.5;
 const PLATE_OVERHANG = 0.45;
 const PLATE_BAND = [0.28, 0.72] as const;
 
-/** The notes down the left (309:30330) — 380 wide at 16,183. */
-const NOTES = { x: 1.111, y: 24.4, w: 26.389 };
+/**
+ * The notes down the left (309:30330, 380 wide at 16) and the roll call down
+ * the right, set so the tops of their capitals sit on the line of the top
+ * project's title — the three columns starting on one line. Measured off
+ * Dinh Tuong (caps 0.7 of the em, ascent 1.05): the title's caps start 11
+ * below the column's top, the notes' first line and the roll call's 5.1 and
+ * 6.3 below the tops of their boxes.
+ */
+const NOTES = { x: 1.111, w: 26.389, top: `calc(${COLUMN.y}% + 0.424cqw)` };
+const ROLL_TOP = `calc(${COLUMN.y}% + 0.340cqw)`;
 
 const HEADLINE = "A few years, a few products, a lot of learning";
 
@@ -302,7 +314,7 @@ export function HomeWorks({
           className="absolute flex flex-col gap-[1.389cqw] font-sans text-[0.972cqw] leading-[1.389cqw] font-medium"
           style={{
             left: `${NOTES.x}%`,
-            top: `${NOTES.y}%`,
+            top: NOTES.top,
             width: `${NOTES.w}%`,
             opacity: notesFade,
           }}
@@ -322,7 +334,7 @@ export function HomeWorks({
         {/* The roll call down the right edge, the project at the top picked out. */}
         <div
           className="absolute flex flex-col gap-[0.556cqw] font-sans text-[1.111cqw] font-medium whitespace-nowrap"
-          style={{ left: "88.056%", top: "14.667%" }}
+          style={{ left: "88.056%", top: ROLL_TOP }}
         >
           {workNames.map((name) => (
             <p

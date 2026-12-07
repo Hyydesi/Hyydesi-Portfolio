@@ -244,9 +244,13 @@ export const aboutIntro = {
  * a 328 track).
  */
 export const infoAbout = {
-  /** The intro in /info's hero, grey with its `introMark` in ink. */
+  /**
+   * The intro in /info's hero, grey with its `introMark` in ink. Its closing
+   * "makes tech feel friendly." is held together with no-break spaces, so it
+   * always lands on one line.
+   */
   intro:
-    "Product & brand designer with 4+ years in Web3 and digital finance. 60+ projects shipped, with products that have raised $1M+ and reached users in 7 countries. One belief runs through all of it: art is what makes tech feel friendly.",
+    "Product & brand designer with 4+ years in Web3 and digital finance. 60+ projects shipped, with products that have raised $1M+ and reached users in 7 countries. One belief runs through all of it: art is what makes tech feel friendly.",
   introMark: "4+ years",
   /** The About's copy (809:30315), a paragraph each, read word by word. */
   story: [
@@ -265,8 +269,9 @@ export const infoAbout = {
     ["Visual Identity", "Graphic Design"],
   ],
   capabilities: [
+    { label: "Mobile App Design", level: 138 / 328 },
+    { label: "Web App Design", level: 138 / 328 },
     { label: "Storytelling", level: 225 / 328 },
-    { label: "Mobile App Design / Web App Design", level: 138 / 328 },
     { label: "Design system", level: 201 / 328 },
     { label: "Animation", level: 154 / 328 },
     { label: "Website Design", level: 221 / 328 },
