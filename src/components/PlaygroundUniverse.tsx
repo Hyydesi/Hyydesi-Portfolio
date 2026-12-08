@@ -751,7 +751,7 @@ export function PlaygroundUniverse() {
             onClick={close}
             // Just above the picture rather than at the top of the window,
             // where the nav's role line runs across the middle.
-            className="absolute left-1/2 -translate-x-1/2 bg-white px-3 py-2 font-sans text-[12px] leading-none font-semibold tracking-[0.02em] text-ink uppercase transition-opacity duration-300"
+            className="btn-wipe absolute left-1/2 -translate-x-1/2 bg-white px-3 py-2 font-sans text-[12px] leading-none font-semibold tracking-[0.02em] text-ink uppercase [--wipe-ink:var(--color-ink)] [--wipe:var(--color-sand)] [transition:color_var(--wipe-ms)_var(--wipe-ease),opacity_300ms]"
             style={{ top: view.to.top - CLOSE_ROOM, opacity: view.phase === "open" ? 1 : 0 }}
           >
             Close

@@ -95,3 +95,17 @@ export const dollarMark = fromRows([
   ".XXXXX.",
   "...X...",
 ]);
+
+/**
+ * A flower, for Home's "Tech, with a little soul" (HomeServices): eight
+ * petals about a heart left pale, on the same grid as the About marks.
+ */
+export const flowerMark = fromRows([
+  "...X...",
+  ".X.X.X.",
+  "..XXX..",
+  "XXX.XXX",
+  "..XXX..",
+  ".X.X.X.",
+  "...X...",
+]);

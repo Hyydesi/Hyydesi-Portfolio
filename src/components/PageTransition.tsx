@@ -4,19 +4,20 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { workServices } from "@/data/projects";
 import { navLinks } from "@/data/site";
-import { BLOCK_MS, BlockReveal } from "./BlockReveal";
+import { ReelText, reeledBy } from "./ReelText";
 
 /**
  * The hand-over between pages (Figma 198:20141).
  *
  * Following a link to another page doesn't cut: the window is first covered
- * by strips of navy, each drawn across from the left edge to the right a beat
+ * by strips of white, each drawn across from the left edge to the right a beat
  * after the one above it — the same movement the /work headlines use — until
- * together they are one solid sheet. The name of the page on its way comes up
- * in the bottom-left corner of that sheet with the headline block reveal, and
- * the route changes behind it. Once the new page is on screen and the name has
+ * together they are one solid sheet. The name of the page on its way rolls
+ * in, in navy in the top-left corner of that sheet, letter by letter as the
+ * hero's name does (ReelText), the chibi face pops up in the middle, and the
+ * route changes behind it. Once the new page is on screen and the name has
  * finished arriving, the sheet slides up off the page under a mask, its bottom
- * edge rising, and takes the name with it.
+ * edge rising, and takes it all with it.
  *
  * While any of that is happening `data-page-transition="playing"` is set on
  * <html>. A page's own entrance waits for it to come down (see
@@ -169,7 +170,7 @@ export function PageTransition() {
   useEffect(() => {
     if (phase !== "covering") return;
     const id = window.setTimeout(() => {
-      nameDoneAt.current = performance.now() + BLOCK_MS;
+      nameDoneAt.current = performance.now() + reeledBy(name);
       const url = target.current;
       if (goingBack.current) window.history.go(-goingBack.current);
       else if (url) router.push(url.pathname + url.search + url.hash);
@@ -206,7 +207,7 @@ export function PageTransition() {
         Array.from({ length: STRIPS }, (_, i) => (
           <div
             key={i}
-            className="absolute inset-x-0 bg-navy"
+            className="absolute inset-x-0 bg-white"
             style={{
               top: `${(i * 100) / STRIPS}%`,
               // A pixel of overlap, so no hairline of page shows between strips.
@@ -216,31 +217,26 @@ export function PageTransition() {
           />
         ))
       ) : (
-        <div className="absolute inset-0 bg-navy" style={lifting} />
+        <div className="absolute inset-0 bg-white" style={lifting} />
       )}
 
-      {/* The page on its way (198:20583) — 120px, white, bottom left. Mounted
-          with the strips so its lines are measured by the time it plays, and
-          clipped with the sheet so it leaves with it. Anchored by its left
-          edge rather than centred as in the file, so a longer name runs on
-          across the sheet instead of off its left side. */}
+      {/* The page on its way (198:20583) — 120 at 1440, navy, in the top-left
+          corner, rolling in as the hero's name does. Clipped with the sheet
+          so it leaves with it, and anchored by its left edge, so a longer
+          name runs on across the sheet rather than off its side. */}
       <div className="absolute inset-0" style={lifting}>
-        <p className="absolute top-[74.267%] left-[4.375cqw] font-display text-[max(56px,8.333cqw)] leading-none whitespace-nowrap text-white">
-          <BlockReveal text={name} play={phase !== "covering"} barClassName="bg-white" />
+        <p className="absolute top-0 left-[1.111cqw] font-display text-[max(56px,8.333cqw)] leading-none tracking-[-0.04em] whitespace-nowrap text-navy">
+          <ReelText text={name} play={phase !== "covering"} />
         </p>
 
-        {/* The chibi face (635:36102), pulling faces on a loop, bottom right:
-            260 wide, 56 in from the right edge, dropped so the face itself
-            (under the beanie) sits on the name's line and the chin hangs a
-            little below it. It pops up as the name starts arriving. Below
-            `lg` the name can run under it, so it stands just above the name
-            instead. */}
+        {/* In the middle (635:36102): the chibi face, pulling faces on a
+            loop, 260 wide at 1440. It pops up as the name starts arriving. */}
         <img
           src={FACE}
           alt=""
           width={430}
           height={406}
-          className={`absolute top-[calc(74.267%-118px)] right-4 w-[112px] origin-bottom lg:top-[calc(74.267%-5.578cqw)] lg:right-[3.889cqw] lg:w-[18.056cqw] ${
+          className={`absolute top-1/2 left-1/2 w-[max(160px,18.056cqw)] -translate-x-1/2 -translate-y-1/2 origin-bottom ${
             phase === "covering" ? "opacity-0" : "page-face"
           }`}
         />

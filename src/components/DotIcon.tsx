@@ -35,6 +35,11 @@ const TONES = {
     accent: "var(--color-navy)",
     ramp: ["#dcd7fb", "#b6acf6", "#8a7bef", "#5d48e7", "var(--color-navy)", "#2410b0"],
   },
+  // The sand of Home's services line.
+  sand: {
+    accent: "var(--color-sand)",
+    ramp: ["#f3e9df", "#e8d6c4", "#ddc4ab", "#d3b394", "#b8956f", "#9a7752"],
+  },
   // 957's red, as its highlight elsewhere in the copy.
   red: {
     accent: "#ff3b30",

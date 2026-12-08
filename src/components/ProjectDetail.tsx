@@ -188,7 +188,7 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
               </div>
             )}
             {detail.headline ? (
-              <h2 className="font-text text-[max(3.333cqw,30px)] leading-[1.29] text-strong capitalize">
+              <h2 className="font-text text-[max(3.333cqw,30px)] leading-[1.1] text-strong capitalize">
                 {detail.headline.map((line) => (
                   <span key={line} className="block">
                     {line}

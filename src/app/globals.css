@@ -58,6 +58,57 @@ html::-webkit-scrollbar {
   }
 }
 
+/* The site's buttons fill on hover the way coffee-tech.com's do: a block of
+   `--wipe` runs in from the left edge across the whole button, and the label
+   turns `--wipe-ink` with it; off it, the block runs back out to the left.
+   Drawn behind the label (the button is its own stacking context, so the
+   block sits over the button's ground but under its words), with the
+   button's own corners. `--wipe-edge` reaches the block over a border. In
+   the components layer so a button's utilities still win; the hover's
+   colour is outside it, to beat the button's resting text colour. */
+@layer components {
+  .btn-wipe {
+    position: relative;
+    isolation: isolate;
+    transition: color var(--wipe-ms) var(--wipe-ease);
+  }
+  .btn-wipe::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--wipe-edge, 0px));
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--wipe, var(--color-strong));
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--wipe-ms) var(--wipe-ease);
+    pointer-events: none;
+  }
+}
+:root {
+  --wipe-ms: 600ms;
+  --wipe-ease: cubic-bezier(0.6, 0.5, 0, 1);
+}
+@media (hover: hover) {
+  .btn-wipe:hover::before {
+    clip-path: inset(0);
+  }
+  .btn-wipe:hover {
+    color: var(--wipe-ink, white);
+  }
+}
+.btn-wipe:focus-visible::before {
+  clip-path: inset(0);
+}
+.btn-wipe:focus-visible {
+  color: var(--wipe-ink, white);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-wipe,
+  .btn-wipe::before {
+    transition-duration: 1ms;
+  }
+}
+
 /* ScrollRail: a grey hairline and an ink thumb, both going white over the
    navy footer the way the nav does. */
 .scroll-rail-track {
@@ -70,10 +121,10 @@ html::-webkit-scrollbar {
 .scroll-rail-thumb {
   transition: background-color 400ms ease;
 }
-[data-nav-tone="light"] .scroll-rail-track {
+:is([data-nav-tone="light"], [data-nav-dark]) .scroll-rail-track {
   background: rgb(255 255 255 / 0.35);
 }
-[data-nav-tone="light"] .scroll-rail-thumb {
+:is([data-nav-tone="light"], [data-nav-dark]) .scroll-rail-thumb {
   background: #fff;
 }
 
@@ -210,6 +261,20 @@ body {
 }
 .name-reel {
   animation: name-reel 1.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+/* The same reel for a line of text (ReelText): four copies of a letter
+   1.272em apart (a 1.2em line and a 6% gap), turned up from a line below to
+   the last copy on the line. */
+@keyframes text-reel {
+  from {
+    transform: translateY(1.272em);
+  }
+  to {
+    transform: translateY(-3.816em);
+  }
+}
+.text-reel {
+  animation: text-reel 1.4s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
 /* Home holds the nav back while the intro hands over to it, and brings it in
@@ -681,7 +746,8 @@ html[data-intro-seen] [data-loading-screen] {
 
 /* Over the navy footer the nav goes white, as Figma 150:10530 draws it. The
    footer sets `data-nav-tone` on <html> once its window has opened past the
-   bar, and the colour utilities the nav is built from are overridden here
+   bar (and Home's dark services `data-nav-dark`, kept apart so neither
+   clears the other's), and the colour utilities the nav is built from are overridden here
    rather than threaded through every component in it. */
 [data-site-nav] :is(.text-strong, .text-muted, .text-faint, .text-ink) {
   transition: color 400ms ease;
@@ -693,11 +759,11 @@ html[data-intro-seen] [data-loading-screen] {
     background-color 400ms ease,
     scale 300ms ease;
 }
-[data-nav-tone="light"] [data-site-nav] :is(.text-strong, .text-muted, .text-faint, .text-ink),
-[data-nav-tone="light"] [data-site-nav] :is(a, button):hover {
+:is([data-nav-tone="light"], [data-nav-dark]) [data-site-nav] :is(.text-strong, .text-muted, .text-faint, .text-ink),
+:is([data-nav-tone="light"], [data-nav-dark]) [data-site-nav] :is(a, button):hover {
   color: #fff;
 }
-[data-nav-tone="light"] [data-site-nav] img {
+:is([data-nav-tone="light"], [data-nav-dark]) [data-site-nav] img {
   filter: brightness(0) invert(1);
 }
 /* The strip behind the phone's flat wordmark (Nav): the page's ground, the
@@ -755,7 +821,7 @@ html[data-intro-seen] [data-loading-screen] {
   opacity: 1;
   translate: 0 0;
 }
-[data-nav-tone="light"] .nav-strip {
+:is([data-nav-tone="light"], [data-nav-dark]) .nav-strip {
   opacity: 0;
 }
 
@@ -786,7 +852,7 @@ html[data-intro-seen] [data-loading-screen] {
 .nav-fade[data-shown] {
   opacity: 1;
 }
-[data-nav-tone="light"] .nav-fade {
+:is([data-nav-tone="light"], [data-nav-dark]) .nav-fade {
   opacity: 0;
 }
 
@@ -796,18 +862,18 @@ html[data-intro-seen] [data-loading-screen] {
 [data-sound-control] {
   transition: color 400ms ease;
 }
-[data-nav-tone="light"] [data-sound-control]:not([data-on-card]) {
+:is([data-nav-tone="light"], [data-nav-dark]) [data-sound-control]:not([data-on-card]) {
   color: #fff;
 }
-[data-nav-tone="light"] [data-square-cursor-mark] {
+:is([data-nav-tone="light"], [data-nav-dark]) [data-square-cursor-mark] {
   background-color: #fff;
 }
-[data-nav-tone="light"] [data-square-cursor-label] {
+:is([data-nav-tone="light"], [data-nav-dark]) [data-square-cursor-label] {
   color: #fff;
 }
 
 /* The menu square is navy itself, so on the navy it would vanish. */
-[data-nav-tone="light"] [data-site-nav] .bg-navy {
+:is([data-nav-tone="light"], [data-nav-dark]) [data-site-nav] .bg-navy {
   background-color: #fff;
 }
 
@@ -1225,8 +1291,8 @@ html[data-intro-seen] [data-loading-screen] {
 
 /* The project page's scroll coin (ProjectChrome's ScrollPrompt): the arrow
    bobs down and back, leading the way, and the whole coin turns slowly about
-   its upright axis — once, over 1.75s, starting 0.8s after the page comes in
-   and again every seven seconds — then rests. Its two faces are the same, the back turned to face behind. */
+   its upright axis — once, over 1.75s, as soon as it appears and again every
+   seven seconds — then rests. Its two faces are the same, the back turned to face behind. */
 @keyframes scroll-badge-bob {
   0%,
   100% {
@@ -1236,6 +1302,28 @@ html[data-intro-seen] [data-loading-screen] {
     transform: translateY(7px);
   }
 }
+/* Home's "Tech, with a little soul": the line and its flower going by right
+   to left, slowly, for good (HomeServices). The track holds four copies of
+   the line, so a quarter of it along is the same picture it set off from. */
+@keyframes services-marquee {
+  to {
+    transform: translateX(-25%);
+  }
+}
+.services-marquee {
+  animation: services-marquee 48s linear infinite;
+  animation-play-state: paused;
+}
+.services-marquee[data-run] {
+  animation-play-state: running;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .services-marquee[data-run] {
+    animation-play-state: paused;
+  }
+}
+
 @keyframes scroll-coin-flip {
   0% {
     transform: rotateY(0deg);
@@ -1251,7 +1339,10 @@ html[data-intro-seen] [data-loading-screen] {
 }
 .scroll-coin-flip {
   transform-style: preserve-3d;
-  animation: scroll-coin-flip 7s linear 0.8s infinite;
+}
+/* Turning from the moment it appears (ScrollCoin sets data-spin). */
+.scroll-coin[data-spin] .scroll-coin-flip {
+  animation: scroll-coin-flip 7s linear var(--spin-delay, 0ms) infinite;
 }
 .scroll-coin-face {
   backface-visibility: hidden;
@@ -1274,13 +1365,13 @@ html[data-intro-seen] [data-loading-screen] {
     transform: rotateY(360deg);
   }
 }
-.scroll-coin-calm .scroll-coin-flip {
-  animation: scroll-coin-turn 8s linear 1.5s infinite;
+.scroll-coin-calm[data-spin] .scroll-coin-flip {
+  animation: scroll-coin-turn 8s linear var(--spin-delay, 0ms) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .scroll-badge-arrow,
-  .scroll-coin-flip,
-  .scroll-coin-calm .scroll-coin-flip {
+  .scroll-coin[data-spin] .scroll-coin-flip,
+  .scroll-coin-calm[data-spin] .scroll-coin-flip {
     animation: none;
   }
 }

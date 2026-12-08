@@ -38,12 +38,17 @@ const EYEBROW: CSSProperties = {
 };
 /** The parts' headings, 44/54. */
 const TITLE: CSSProperties = { fontSize: px(44, 30), lineHeight: 54 / 44 };
-/** The line under a heading, 22/34. */
-const SUB: CSSProperties = { fontSize: px(22, 18), lineHeight: 34 / 22 };
-/** The chapters' headings, 30/40. */
-const CHAPTER: CSSProperties = { fontSize: px(30, 24), lineHeight: 40 / 30 };
-/** The reads, 19/30. */
-const READ: CSSProperties = { fontSize: px(19, 16), lineHeight: 30 / 19 };
+/**
+ * How wide the copy runs: 864 of the 1440 frame, about three fifths of the
+ * window, so the larger type still keeps to a comfortable line.
+ */
+const MEASURE = u(864);
+/** The line under a heading, 26 on 1.2 — up from Figma's 22/34. */
+const SUB: CSSProperties = { fontSize: px(26, 20), lineHeight: 1.2, maxWidth: MEASURE };
+/** The chapters' headings ("01 The pivot"), 30/40, in the bold cut. */
+const CHAPTER: CSSProperties = { fontSize: px(30, 24), lineHeight: 40 / 30, fontWeight: 700 };
+/** The reads, 24 on 1.25 — up from Figma's 19/30 — kept to the measure. */
+const READ: CSSProperties = { fontSize: px(24, 18), lineHeight: 1.25, maxWidth: MEASURE };
 
 /** The definition's three screens, each on its photograph. */
 const SCREENS = [

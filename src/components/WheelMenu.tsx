@@ -326,7 +326,7 @@ export function WheelMenu({
         <div className="relative shrink-0 border-2 border-[#321ae0] bg-white" style={{ width: u(80), height: u(80) }}>
           <Image src="/assets/menu/avatar.webp" alt="" fill sizes="80px" className="object-cover" />
         </div>
-        <div className="flex flex-col leading-normal" style={{ gap: u(4), fontSize: u(20) }}>
+        <div className="flex flex-col leading-[1.2]" style={{ gap: u(2), fontSize: u(20) }}>
           <p className="font-display tracking-[-0.02em] uppercase">{site.name}</p>
           <a href={`mailto:${site.email}`} className="font-text tracking-[0.02em] hover:underline">
             {site.email}
@@ -807,14 +807,14 @@ export function WheelMenu({
           href={site.booking}
           target="_blank"
           rel="noreferrer noopener"
-          className="flex flex-1 items-center justify-center bg-[#321ae0] font-display leading-normal text-white uppercase transition-colors duration-200 hover:bg-[#2410b0]"
+          className="btn-wipe flex flex-1 items-center justify-center bg-[#321ae0] font-display leading-normal text-white uppercase [--wipe-ink:#1c1c1c] [--wipe:var(--color-sand)]"
           style={{ height: u(60), fontSize: u(16) }}
         >
           Book a call
         </a>
         <a
           href={`mailto:${site.email}`}
-          className="flex flex-1 items-center justify-center bg-white font-display leading-normal tracking-[0.02em] text-[#1c1c1c] uppercase transition-colors duration-200 hover:bg-[#1c1c1c] hover:text-white"
+          className="flex flex-1 items-center justify-center bg-white font-display leading-normal tracking-[0.02em] text-[#1c1c1c] uppercase [--wipe-ink:white] [--wipe:#1c1c1c] btn-wipe"
           style={{ height: u(60), fontSize: u(16) }}
         >
           Send email

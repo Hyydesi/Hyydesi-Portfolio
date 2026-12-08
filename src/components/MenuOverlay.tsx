@@ -118,7 +118,11 @@ const INK = {
     hover: "hover:bg-white hover:text-[#1c1c1c]",
     litBar: "bg-[#353535]",
     plain: "bg-white text-[#1c1c1c]",
-    close: "border-white/24 hover:bg-white hover:text-[#1c1c1c]",
+    // What each button fills with under the pointer (globals.css .btn-wipe),
+    // and the colour its label turns.
+    plainWipe: "[--wipe:var(--color-sand)] [--wipe-ink:#1c1c1c]",
+    bookWipe: "[--wipe:white] [--wipe-ink:#1c1c1c]",
+    close: "border-white/24 [--wipe:white] [--wipe-ink:#1c1c1c]",
     // The icons are drawn white on a faint white tile.
     icons: "",
   },
@@ -131,7 +135,9 @@ const INK = {
     hover: "hover:bg-[#1c1c1c] hover:text-white",
     litBar: "bg-white",
     plain: "bg-[#1c1c1c] text-white",
-    close: "border-black/16 hover:bg-[#1c1c1c] hover:text-white",
+    plainWipe: "[--wipe:var(--color-sand)] [--wipe-ink:#1c1c1c]",
+    bookWipe: "[--wipe:#1c1c1c] [--wipe-ink:white]",
+    close: "border-black/16 [--wipe:#1c1c1c] [--wipe-ink:white]",
     // Turned over to ink on a faint ink tile.
     icons: "invert",
   },
@@ -631,13 +637,13 @@ export function MenuOverlay({
                   href={site.booking}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="relative flex h-[41px] flex-1 items-center justify-center rounded-[75px] border-t-2 border-[#ffebd8] bg-gradient-to-b from-[#f5d6b9] to-[#d3b394] to-[72.392%] px-4 font-sans text-[14px] leading-normal font-semibold whitespace-nowrap text-[#1c1c1c] shadow-[inset_0_4px_11.4px_rgb(255_255_255/0.25),0_4px_5.7px_rgb(0_0_0/0.12)] transition-transform duration-200 hover:-translate-y-0.5"
+                  className={`flex h-[41px] flex-1 items-center justify-center rounded-[75px] border-t-2 border-[#ffebd8] bg-gradient-to-b from-[#f5d6b9] to-[#d3b394] to-[72.392%] px-4 font-sans text-[14px] leading-normal font-semibold whitespace-nowrap text-[#1c1c1c] shadow-[inset_0_4px_11.4px_rgb(255_255_255/0.25),0_4px_5.7px_rgb(0_0_0/0.12)] btn-wipe [--wipe-edge:2px] ${ink.bookWipe}`}
                 >
                   Book a call
                 </a>
                 <a
                   href={`mailto:${site.email}`}
-                  className={`flex h-[41px] items-center justify-center rounded-[61px] px-4 font-sans text-[14px] leading-normal font-semibold tracking-[0.28px] whitespace-nowrap transition-transform duration-200 hover:-translate-y-0.5 ${ink.plain}`}
+                  className={`flex h-[41px] items-center justify-center rounded-[61px] px-4 font-sans text-[14px] leading-normal font-semibold tracking-[0.28px] whitespace-nowrap btn-wipe ${ink.plain} ${ink.plainWipe}`}
                 >
                   Send email
                 </a>
@@ -658,7 +664,7 @@ export function MenuOverlay({
                 type="button"
                 onClick={onClose}
                 data-sound-quiet
-                className={`flex h-[43px] w-full items-center justify-center rounded-[61px] border font-sans text-[14px] leading-normal font-semibold tracking-[0.28px] transition-colors duration-200 ${ink.close}`}
+                className={`flex h-[43px] w-full items-center justify-center rounded-[61px] border font-sans text-[14px] leading-normal font-semibold tracking-[0.28px] btn-wipe [--wipe-edge:1px] ${ink.close}`}
                 style={fade(4 + menuLinks.length)}
               >
                 Close

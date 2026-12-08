@@ -6,7 +6,7 @@ import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore }
 import { experiencesIntro, infoAbout, site } from "@/data/site";
 import { CutoutVideo } from "@/components/CutoutVideo";
 import { NameMorph } from "@/components/NameMorph";
-import { ScrollCoin } from "@/components/ProjectChrome";
+import { ScrollCoin } from "@/components/ScrollCoin";
 import { RollingWord, SoundControl } from "@/components/Nav";
 import { ScrollRevealText } from "@/components/ScrollRevealText";
 import { TypeOut } from "@/components/TypeOut";
@@ -342,7 +342,10 @@ export function InfoHero() {
               className="absolute right-[2.222cqw] bottom-[2.222cqw]"
               style={{ opacity: panelIn, pointerEvents: "none" }}
             >
-              <ScrollCoin className="scroll-coin-calm size-[max(8.056cqw,104px)] text-sand" />
+              <ScrollCoin
+                className="scroll-coin-calm size-[max(8.056cqw,104px)] text-sand"
+                shown={panelIn > 0.35}
+              />
             </div>
           ) : null}
 
@@ -490,7 +493,7 @@ function Rail({
           onClick={() => window.dispatchEvent(new Event(OPEN_MENU))}
           aria-label="Open menu"
           data-sound-quiet
-          className="group/menu flex h-6 w-[60px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase"
+          className="group/menu btn-wipe flex h-6 w-[60px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase [--wipe-ink:white] [--wipe:#1c1c1c]"
         >
           <RollingWord text="Menu" />
         </button>

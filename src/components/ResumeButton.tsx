@@ -36,7 +36,7 @@ export function ResumeButton({ className = "", at = 0 }: { className?: string; a
         href={site.resume}
         target="_blank"
         rel="noopener noreferrer"
-        className="group enter-mask flex h-[41px] w-fit items-center gap-2 rounded-full bg-navy py-2 pr-3 pl-4 transition-colors duration-300 hover:bg-graphite lg:h-[2.847cqw] lg:gap-[0.556cqw] lg:py-[0.556cqw] lg:pr-[0.833cqw] lg:pl-[1.111cqw]"
+        className="group enter-mask flex h-[41px] w-fit items-center gap-2 btn-wipe rounded-full bg-navy py-2 pr-3 pl-4 text-white [--wipe-ink:var(--color-strong)] [--wipe:var(--color-sand)] lg:h-[2.847cqw] lg:gap-[0.556cqw] lg:py-[0.556cqw] lg:pr-[0.833cqw] lg:pl-[1.111cqw]"
         onPointerEnter={(event) => {
           if (event.pointerType !== "mouse") return;
           track(event);
@@ -47,12 +47,12 @@ export function ResumeButton({ className = "", at = 0 }: { className?: string; a
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
       >
-        <span className="font-text text-[14px] leading-none whitespace-nowrap text-white lg:text-[0.972cqw]">
+        <span className="font-text text-[14px] leading-none whitespace-nowrap lg:text-[0.972cqw]">
           <TypeOn text="View resume" at={150} />
         </span>
         <span
           aria-hidden
-          className="relative size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-0.5 lg:size-[1.389cqw]"
+          className="relative size-5 shrink-0 transition-[translate,filter] duration-(--wipe-ms) ease-(--wipe-ease) group-hover:translate-x-0.5 group-hover:invert lg:size-[1.389cqw]"
         >
           <Image src="/assets/icon-arrow-white.svg" alt="" fill sizes="20px" />
         </span>

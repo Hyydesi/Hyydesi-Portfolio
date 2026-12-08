@@ -35,7 +35,7 @@ export function LocalTimeBadge({
   }, []);
 
   return (
-    <div className={`flex w-[140px] flex-col gap-2 ${className}`}>
+    <div className={`flex w-[140px] flex-col gap-[2px] ${className}`}>
       <p className={`font-mono text-[14.147px] leading-normal tracking-[0.2829px] whitespace-nowrap ${onAccent ? "text-white" : "text-muted"}`}>
         Working Globally
       </p>

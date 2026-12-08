@@ -389,7 +389,7 @@ function CompactBar({
         aria-label="Open menu"
         data-sound-quiet
         data-menu-origin={scrolled ? "" : undefined}
-        className="group/menu flex h-6 w-[60px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase"
+        className="group/menu btn-wipe flex h-6 w-[60px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase [--wipe-ink:white] [--wipe:#1c1c1c]"
         style={{
           // While the menu is up the card has taken its place; hidden, not
           // just clear, so it doesn't catch presses meant for the card.
@@ -543,8 +543,9 @@ export function MobileBar({ onOpenMenu }: { onOpenMenu: () => void }) {
 
 /**
  * One destination in the pill: a pill of its own. On it, or under the
- * pointer, a white circle swells up from below it while the name rolls up
- * and out and comes back in ink from beneath.
+ * pointer, white runs in across it from the left (the site's button wipe,
+ * globals.css .btn-wipe) while the name rolls up and out and comes back in
+ * ink from beneath.
  */
 function PillLink({ label, href, on }: { label: string; href: string; on: boolean }) {
   const roll = "translate-y-[calc(16px+0.7em)]";
@@ -557,7 +558,7 @@ function PillLink({ label, href, on }: { label: string; href: string; on: boolea
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute top-full left-1/2 -z-10 -mt-[100%] -ml-[100%] size-[200%] scale-0 rounded-full bg-white transition-transform duration-[360ms] ease-[cubic-bezier(0.4,0,0.2,1)] group-hover/pill:scale-100 group-hover/pill:duration-[550ms] group-hover/pill:ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[on]/pill:scale-100 motion-reduce:transition-none"
+        className="pointer-events-none absolute inset-0 -z-10 bg-white [clip-path:inset(0_100%_0_0)] transition-[clip-path] duration-(--wipe-ms) ease-(--wipe-ease) group-hover/pill:[clip-path:inset(0)] group-data-[on]/pill:[clip-path:inset(0)] motion-reduce:transition-none"
       />
       <span className="transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/pill:-translate-y-[calc(16px+0.7em)] group-hover/pill:duration-500 group-data-[on]/pill:-translate-y-[calc(16px+0.7em)] motion-reduce:transition-none">
         {label}
