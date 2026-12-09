@@ -473,13 +473,6 @@ function Rail({
   const number = String(active + 1).padStart(2, "0");
   return (
     <div className="pointer-events-none fixed inset-0 z-30 [container-type:inline-size]">
-      {/* Once the page runs on under the rail, a band of the page's ground
-          along the top keeps the wordmark and the controls clear of it. */}
-      <div
-        aria-hidden
-        className="absolute inset-x-0 top-0 h-[4.5cqw] bg-gradient-to-b from-canvas from-55% to-transparent"
-        style={{ opacity: k }}
-      />
       <Wordmark
         className="pointer-events-auto absolute top-[1.111cqw]"
         style={{ left: mix("20.139cqw", "calc(50% - 3.267cqw)", k) }}

@@ -7,6 +7,7 @@ import { LoopVideo } from "@/components/LoopVideo";
 import { anton } from "@/components/anton";
 import { useEased } from "@/components/useEased";
 import { BlockReveal } from "@/components/BlockReveal";
+import { HeartModel } from "@/components/heart/HeartModel";
 import { codeMark, flowerMark } from "@/data/dotIcons";
 import { type Service, services, servicesIntro } from "@/data/site";
 
@@ -188,7 +189,7 @@ export function HomeServices({
             transition: `transform ${CHANGE_MS}ms ${CHANGE_EASE}`,
           }}
         >
-          <h2 className="absolute inset-x-0 top-[8.542cqw]">
+          <h2 className="absolute inset-x-0 top-[4.236cqw]">
             <span className="sr-only">{servicesIntro.heading}</span>
             {/* Comes up from the bottom right into its place, then goes by. */}
             <span
@@ -237,7 +238,14 @@ export function HomeServices({
               </span>
             </span>
           </h2>
-          <p className="absolute top-[39.236cqw] left-1/2 w-[41.528cqw] -translate-x-1/2 text-center font-text text-[2.5cqw] leading-[2.708cqw] text-muted">
+          {/* The heart, live, between the line and the note: it beats, sways
+              and leans towards the pointer while the introduction is up. */}
+          <HeartModel
+            play={revealed}
+            running={!over}
+            className="absolute top-[8.6cqw] left-1/2 aspect-[1125/1400] h-[33cqw] -translate-x-1/2"
+          />
+          <p className="absolute top-[42cqw] left-1/2 w-[27.8cqw] -translate-x-1/2 text-center font-text text-[1.667cqw] leading-[2.083cqw] text-muted">
             <BlockReveal
               text={servicesIntro.body}
               play={revealed}

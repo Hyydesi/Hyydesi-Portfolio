@@ -825,37 +825,6 @@ html[data-intro-seen] [data-loading-screen] {
   opacity: 0;
 }
 
-/* From `md` up, once the page has moved, a band under the nav (Figma
-   881:44273, 109 tall at 1440) washes what scrolls up beneath it into the
-   canvas: solid to the nav's lines, then fading out, with a blur that eases
-   off the same way so there is no edge where the copy goes soft. */
-.nav-fade {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  height: 109px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 400ms ease;
-  background: linear-gradient(
-    to bottom,
-    var(--color-canvas) 0%,
-    var(--color-canvas) 40%,
-    color-mix(in srgb, var(--color-canvas) 70%, transparent) 65%,
-    transparent 100%
-  );
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
-}
-.nav-fade[data-shown] {
-  opacity: 1;
-}
-:is([data-nav-tone="light"], [data-nav-dark]) .nav-fade {
-  opacity: 0;
-}
-
 /* The sound control rides in the compact bar, outside the nav, so it is
    turned white over the footer here — except on the open menu's white card.
    Its cursor's square and label, drawn at the pointer, go white with it. */
@@ -1432,4 +1401,142 @@ html[data-intro-seen] [data-loading-screen] {
   animation-name: tool-select;
   animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
   animation-fill-mode: both;
+}
+
+/* The instrument overlay round Home's heart (HeartHud): rings turning both
+   ways, dotted arcs crawling, a scan line sweeping down, leader lines drawing
+   in, blinking marks; the inner arcs and the pulse follow the heart's beat
+   through --beat (0–1), set on the plate by its render loop. */
+@keyframes hud-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.hud-spin {
+  animation: hud-spin 80s linear infinite;
+}
+.hud-spin-rev {
+  animation: hud-spin 120s linear infinite reverse;
+}
+@keyframes hud-crawl {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.hud-crawl {
+  animation: hud-crawl 6s linear infinite;
+}
+@keyframes hud-scan {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 1000px;
+    opacity: 0;
+  }
+}
+.hud-scan {
+  animation: hud-scan 4.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.hud-beat {
+  opacity: calc(0.12 + var(--beat, 0) * 0.88);
+  scale: calc(1 + var(--beat, 0) * 0.025);
+}
+.hud-beat-text {
+  opacity: calc(0.5 + var(--beat, 0) * 0.5);
+}
+.hud-meter {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--beat, 0));
+}
+@keyframes hud-draw {
+  from {
+    stroke-dashoffset: 400;
+  }
+}
+.hud-draw path {
+  stroke-dasharray: 400;
+  stroke-dashoffset: 0;
+  animation: hud-draw 1.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hud-draw path:nth-of-type(2) {
+  animation-delay: 0.25s;
+}
+.hud-draw path:nth-of-type(3) {
+  animation-delay: 0.5s;
+}
+@keyframes hud-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+.hud-blink rect {
+  animation: hud-blink 1.2s steps(1) infinite;
+}
+.hud-blink rect:nth-child(2) {
+  animation-delay: 0.3s;
+}
+.hud-blink rect:nth-child(3) {
+  animation-delay: 0.6s;
+}
+.hud-blink rect:nth-child(4) {
+  animation-delay: 0.9s;
+}
+/* HeartCallouts: the leader line draws in, then the frame, then the reading;
+   the dot on the heart pulses with the beat. */
+.callout-lead,
+.callout-box {
+  stroke-dasharray: 600;
+  stroke-dashoffset: 0;
+  animation: hud-draw-long 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.callout-box {
+  animation-delay: 0.5s;
+}
+.callout-text,
+.callouts text {
+  animation: callout-in 0.6s steps(4) both;
+  animation-delay: 1s;
+}
+.callout-late .callout-lead {
+  animation-delay: 0.35s;
+}
+.callout-late .callout-box {
+  animation-delay: 0.85s;
+}
+.callout-late text {
+  animation-delay: 1.35s;
+}
+.callout-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: calc(1 + var(--beat, 0) * 0.8);
+}
+@keyframes hud-draw-long {
+  from {
+    stroke-dashoffset: 600;
+  }
+}
+@keyframes callout-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-spin,
+  .hud-spin-rev,
+  .hud-crawl,
+  .hud-scan,
+  .hud-draw path,
+  .hud-blink rect,
+  .callout-lead,
+  .callout-box,
+  .callouts text {
+    animation: none;
+  }
 }
