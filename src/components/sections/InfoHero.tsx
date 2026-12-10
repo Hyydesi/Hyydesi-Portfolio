@@ -569,16 +569,16 @@ function Wordmark({ className = "", style, centred }: { className?: string; styl
     <Link
       href="/"
       aria-label={`${site.name} — home`}
-      className={`relative block h-[24.53px] w-[94.08px] lg:h-[1.703cqw] lg:w-[6.533cqw] ${className}`}
+      className={`relative block h-[24.814px] w-[83.37px] lg:h-[1.723cqw] lg:w-[5.79cqw] ${className}`}
       style={style}
     >
-      <FlatWord src="/assets/mark-hyydesi-vertical-dark.svg" width={94.08} height={11.016} left={0} top={0} />
+      <FlatWord src="/assets/mark-hyydesi-vertical-dark.svg" width={83.37} height={11.017} left={0} top={0} />
       <FlatWord
         src="/assets/mark-phan-vertical-dark.svg"
-        width={59.695}
-        height={10.516}
-        left={((94.08 - 59.695) / 2) * centred}
-        top={14.016}
+        width={66.16}
+        height={10.797}
+        left={((83.37 - 66.16) / 2) * centred}
+        top={14.017}
       />
     </Link>
   );
@@ -622,8 +622,8 @@ function FlatWord({
   left: number;
   top: number;
 }) {
-  const W = 94.08;
-  const H = 24.53;
+  const W = 83.37;
+  const H = 24.814;
   const box: CSSProperties = {
     left: `${(left / W) * 100}%`,
     top: `${(top / H) * 100}%`,

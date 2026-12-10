@@ -1,5 +1,6 @@
 "use client";
 
+import { SCRIPT_VIEWBOX, scriptStrokes } from "./hyydesiScript";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -90,15 +91,33 @@ export function Nav({
             keeps its place in the row's equal gaps. */}
         <div className="flex flex-wrap items-start gap-x-16 gap-y-6 lg:min-w-[calc(var(--nav-col)+436px)] xl:min-w-[calc(var(--nav-col)+596px)] xl:flex-nowrap">
           <div className="flex items-start justify-between gap-10 lg:w-[386px]">
-            <Link
-              href="/"
-              aria-label={`${site.name} — home`}
-              data-compact={compact ? "" : undefined}
-              className="nav-mark pointer-events-auto flex shrink-0 items-start gap-[3px] max-md:gap-[6px]"
-            >
-              <MarkWord src="/assets/mark-hyydesi-vertical-dark.svg" width={11.016} height={94.08} />
-              <MarkWord src="/assets/mark-phan-vertical-dark.svg" width={10.516} height={59.695} />
-            </Link>
+            <span className="relative shrink-0">
+              <Link
+                href="/"
+                aria-label={`${site.name} — home`}
+                data-compact={compact ? "" : undefined}
+                className="nav-mark pointer-events-auto flex shrink-0 items-start gap-px max-md:gap-[3px]"
+              >
+                <MarkWord src="/assets/mark-hyydesi-vertical-dark.svg" width={14.322} height={108.381} />
+                <MarkWord src="/assets/mark-phan-vertical-dark.svg" width={14.036} height={86.008} />
+              </Link>
+              {/* Hovered, "Hyydesi" is written over it by hand, stroke by
+                  stroke and a little slanted (Figma 922:22327; .mark-script
+                  in globals.css). */}
+              <svg aria-hidden viewBox={SCRIPT_VIEWBOX} className="mark-script">
+                {scriptStrokes.map((stroke) => (
+                  <path
+                    key={stroke.at}
+                    d={stroke.d}
+                    style={{
+                      ["--from" as string]: stroke.across ? "inset(0 100% 0 0)" : "inset(0 0 100% 0)",
+                      ["--at" as string]: `${stroke.at}ms`,
+                      ["--ms" as string]: `${stroke.ms}ms`,
+                    }}
+                  />
+                ))}
+              </svg>
+            </span>
 
             {/* "Working Globally" is set smaller than the rest of the row, so it
               sits 3px high; this puts its baseline on the others'. On a wide

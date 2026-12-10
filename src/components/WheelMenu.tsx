@@ -341,10 +341,10 @@ export function WheelMenu({
         onClick={onClose}
         aria-label={`${site.name} — home`}
         className="absolute left-1/2 block"
-        style={{ top: u(16), width: u(94.08), height: u(24.53), marginLeft: u(-47.04), ...enter(80, "0 -16px") }}
+        style={{ top: u(16), width: u(83.37), height: u(24.814), marginLeft: u(-41.685), ...enter(80, "0 -16px") }}
       >
-        <FlatWord src="/assets/mark-hyydesi-vertical-dark.svg" width={94.08} height={11.016} left={0} top={0} />
-        <FlatWord src="/assets/mark-phan-vertical-dark.svg" width={59.695} height={10.516} left={14.016} top={14.016} />
+        <FlatWord src="/assets/mark-hyydesi-vertical-dark.svg" width={83.37} height={11.017} left={0} top={0} />
+        <FlatWord src="/assets/mark-phan-vertical-dark.svg" width={66.16} height={10.797} left={14.017} top={14.017} />
       </Link>
 
       {/* Top right (830:32079): the sound, and Close where Menu was. */}

@@ -796,21 +796,75 @@ html[data-intro-seen] [data-loading-screen] {
 }
 
 /* From `md` up, the compact nav lays the wordmark flat (Figma 538:27923): the
-   pair turns a quarter about its middle and moves to sit in the corner, 94 by
-   24.5, the two words one over the other. PHAN drops to the foot of its
+   pair turns a quarter about its middle and moves to sit in the corner, 108.4
+   by 29.4, the two words one over the other. PHAN drops to the foot of its
    column first so that, turned, it starts under HYYDESI's first letter. */
 @media (min-width: 768px) {
   .nav-mark,
   .nav-mark > :last-child {
-    transition: rotate 600ms cubic-bezier(0.22, 1, 0.36, 1), translate 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition:
+      rotate 600ms cubic-bezier(0.22, 1, 0.36, 1),
+      translate 600ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 250ms ease;
   }
   .nav-mark[data-compact] {
-    translate: 34.774px -34.774px;
+    translate: 39.512px -39.512px;
     rotate: 90deg;
   }
   .nav-mark[data-compact] > :last-child {
-    translate: 0 34.385px;
+    translate: 0 22.373px;
   }
+}
+
+/* The handwritten "Hyydesi" (Nav, Figma 922:22327) written over the wordmark
+   while it is hovered, after artemartemartem.com's project cards: slanted,
+   across the wordmark, and drawn stroke by stroke in the order a hand would
+   write it — each stroke uncovered along its own way (down, or across) on its
+   own beat (--from, --at, --ms, from hyydesiScript.ts). The pointer gone, it
+   fades and is ready to be written again. Only where there is a pointer. */
+.mark-script {
+  display: none;
+}
+@media (hover: hover) and (min-width: 768px) {
+  .mark-script {
+    display: block;
+    position: absolute;
+    top: 26px;
+    left: -14px;
+    width: 152px;
+    height: auto;
+    overflow: visible;
+    rotate: -12deg;
+    fill: var(--color-navy);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  .mark-script path {
+    clip-path: var(--from);
+    transition: clip-path 0s linear 220ms;
+  }
+  /* The wordmark itself steps back under the writing. */
+  .nav-mark:is(:hover, :focus-visible) {
+    opacity: 0.4;
+  }
+  .nav-mark:is(:hover, :focus-visible) + .mark-script {
+    opacity: 1;
+    transition: opacity 60ms ease;
+  }
+  .nav-mark:is(:hover, :focus-visible) + .mark-script path {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path var(--ms) cubic-bezier(0.3, 0, 0.4, 1) var(--at);
+  }
+  /* With the wordmark lying flat in the corner, across that instead. */
+  .nav-mark[data-compact] + .mark-script {
+    top: -16px;
+    left: -8px;
+    rotate: -8deg;
+  }
+}
+:is([data-nav-tone="light"], [data-nav-dark]) .mark-script {
+  fill: #fff;
 }
 
 .nav-strip {
