@@ -349,7 +349,7 @@ export const workStories: WorkStory[] = [
     year: "2024",
     roles: ["Product Designer", "Design Direction", "UI Motion"],
     about:
-      "Echo Verse is a next-generation social networking platform designed specifically for the Web3 era, where users can connect, create, and interact in an open, decentralized environment.",
+      "Echo Verse is a Web3 social network where creators, idols and fans connect, create and share in the open.",
     hero: "/assets/works/hero-echo.webp",
     detail: {
       facets: ["Product Design", "Mobile App", "2024", "Social Media"],
@@ -373,7 +373,7 @@ export const workStories: WorkStory[] = [
     year: "2025",
     roles: ["Product Designer", "Design Direction", "Graphic Designer", "Motion Designer"],
     about:
-      "Qash is a business banking platform for crypto companies. It unifies payment, receive, earn, spend and banking access into a single self-custodial platform and replacing the fragmented toolchain of multisig wallets, centralized exchanges, spreadsheets, banking apps that crypto companies currently rely on.",
+      "Qash is self-custodial business banking for crypto companies, with payments, yield and cards in one place.",
     hero: "/assets/works/hero-qash.webp",
     detail: {
       // Figma 250:27349.
@@ -403,7 +403,7 @@ export const workStories: WorkStory[] = [
       "Motion Designer",
     ],
     about:
-      "SurfCash is a mobile app that gives you a dollar balance you can actually use. Open it, scan a QR code at any local merchant, and pay in about ten seconds. The shop receives their own currency; your balance is debited in dollars. No local bank account, no foreign card roulette.",
+      "SurfCash is a mobile dollar wallet that lets you pay any local merchant by QR, in their own currency.",
     hero: "/assets/works/hero-surfcash.webp",
     detail: {
       // Figma 250:27586.
@@ -461,7 +461,7 @@ export const workStories: WorkStory[] = [
       "Motion Designer",
     ],
     about:
-      "NewPay is the USDT Card for the Web3 World USDT-powered virtual/physical card for Web3\u2014spend crypto globally.",
+      "NewPay is a USDT-powered virtual and physical card that lets you spend crypto anywhere in the world.",
     // The iPhone mockup the page's hero shows too, so the plate grows into it.
     hero: "/assets/works/detail/newpay-iphone.jpg",
     detail: {

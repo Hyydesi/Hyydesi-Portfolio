@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* A stage for the 1440×750 frames that lay themselves out by width (cqw):
+   as wide as the window, unless the window is too short for the frame at
+   that width (wider than 1.92:1), when it narrows to the width whose frame
+   fits the height and sits centred, so nothing falls off the foot. */
+@utility stage-fit {
+  container-type: inline-size;
+  width: min(100%, 192vh);
+  margin-inline: auto;
+}
+
 @theme {
   --color-ink: #171717;
   --color-graphite: #353535;

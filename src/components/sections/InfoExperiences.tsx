@@ -376,7 +376,10 @@ function Closed({ job, index }: { job: Experience; index: number }) {
           <span
             className={`flex flex-col gap-1 font-sans text-[14px] leading-[24px] lg:w-[15.625cqw] lg:gap-[0.278cqw] lg:text-[0.972cqw] lg:leading-[1.667cqw] ${TONE}`}
           >
-            <span className="text-[16px] font-bold lg:text-[1.111cqw]">{unorphan(job.role)}</span>
+            {/* Tighter than the lines under it, and set a little apart from them. */}
+            <span className="mb-1 text-[16px] leading-[20px] font-bold lg:mb-[0.556cqw] lg:text-[1.111cqw] lg:leading-[1.389cqw]">
+              {unorphan(job.role)}
+            </span>
             <span className="font-medium">{city}</span>
             {mode ? <span className="font-medium">{mode}</span> : null}
           </span>

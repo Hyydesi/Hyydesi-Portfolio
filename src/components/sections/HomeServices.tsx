@@ -9,7 +9,7 @@ import { useEased } from "@/components/useEased";
 import { BlockReveal } from "@/components/BlockReveal";
 import { HeartModel } from "@/components/heart/HeartModel";
 import { codeMark, flowerMark } from "@/data/dotIcons";
-import { type Service, services, servicesIntro } from "@/data/site";
+import { type Service, services, servicesIntro, cropStyle } from "@/data/site";
 
 /**
  * Home's services, the panel that comes up after About: a screen of
@@ -78,6 +78,8 @@ const CHANGE_EASE = "cubic-bezier(0.6, 0.3, 0.01, 0.99)";
 const SHIFT = "20.833cqw";
 const SHADE = 0.4;
 const WINDOW = "inset(90% 30% 15% 29%)";
+/** How far the open window reaches past a stage narrower than the window (0 otherwise). */
+const BLEED = "calc(50% - 50vw)";
 /** The line comes up from the bottom right into its place over this long. */
 const ARRIVE_MS = 1600;
 const ARRIVE_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -169,7 +171,10 @@ export function HomeServices({
       setMarkAt(0);
       return;
     }
-    const id = window.setInterval(() => setMarkAt((n) => (n + 1) % MARKS.length), MARK_HOLD_MS);
+    const id = window.setInterval(
+      () => setMarkAt((n) => (n + 1) % MARKS.length),
+      MARK_HOLD_MS,
+    );
     return () => window.clearInterval(id);
   }, [cycling]);
   // The discipline the masks show: the nearer one, so they turn over halfway.
@@ -182,7 +187,9 @@ export function HomeServices({
           and darkens while they open over it. */}
       {at < 1 ? (
         <div
-          className="absolute inset-x-0 top-0 overflow-hidden"
+          // Clipped top and bottom only: on a stage narrower than the window
+          // (stage-fit) the line still runs from edge to edge.
+          className="absolute inset-x-0 top-0 overflow-x-visible overflow-y-clip"
           style={{
             height: STEP,
             transform: over ? `translateY(-${SHIFT})` : undefined,
@@ -276,7 +283,12 @@ export function HomeServices({
         className="absolute inset-0"
         style={{
           background: DARK,
-          clipPath: over ? "inset(0% 0% 0% 0%)" : WINDOW,
+          // Out to the window's edges when the stage is narrower than the
+          // window (stage-fit, on a short one): the ground bleeds past it by
+          // the difference, which is nothing on a stage as wide as the
+          // window, so there the window opens exactly as it always has.
+          boxShadow: `0 0 0 100vw ${DARK}`,
+          clipPath: over ? `inset(0% ${BLEED} 0% ${BLEED})` : WINDOW,
           transform: over ? undefined : `translateY(${SHIFT})`,
           visibility: over ? undefined : "hidden",
           transition: `clip-path ${CHANGE_MS}ms ${CHANGE_EASE}, transform ${CHANGE_MS}ms ${CHANGE_EASE}, visibility 0s linear ${over ? 0 : CHANGE_MS}ms`,
@@ -346,6 +358,7 @@ export function HomeServices({
                           fill
                           sizes="240px"
                           className="object-cover"
+                          style={cropStyle(service.crop)}
                         />
                       </div>
                     </div>
@@ -406,6 +419,7 @@ export function HomeServices({
                         poster={service.poster}
                         active={rolling && Math.abs(i - at) < 1}
                         className="pointer-events-none size-full object-cover"
+                        style={cropStyle(service.crop)}
                       />
                     ) : null}
                   </div>

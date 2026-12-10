@@ -254,7 +254,7 @@ export const infoAbout = {
   introMark: "4+ years",
   /** The About's copy (809:30315), a paragraph each, read word by word. */
   story: [
-    "Hyy mainly designs products in fintech and Web3. Beyond that, he also works across brand identity, web design, motion, basic 3D and digital illustration, and likes to stay with an idea the whole way through, from the first rough sketch to the finished product. The work doesn't stop at the design file either. With Framer and AI, he turns those designs into real, live websites, so what gets imagined is exactly what gets shipped.",
+    "Hyy mainly designs products in fintech and Web3. Beyond that, he also works across brand identity, web design, motion, basic 3D and digital illustration, and likes to stay with an idea the whole way through, from the first rough sketch to the finished product. The work doesn't stop at the design file either. With Framer and AI, he turns those designs into real, live websites, so what gets imagined is exactly\u00a0what\u00a0gets\u00a0shipped.",
     "Along the way, he founded 957, a design studio started with close friends to help startups around the world with design and development. The thinking behind it is simple and hasn't changed since day one: technology should feel easy and friendly, and a little art is often what makes it feel human.",
   ],
   /** Each led by a dot mark: a dollar, Home's figure and code, and a red 9. */
@@ -443,7 +443,24 @@ export type Service = {
   videoSmall?: string;
   /** A still of the clip, shown from the first paint until it plays. */
   poster?: string;
+  /**
+   * Bars the recording carries of its own (a letterbox, with a light
+   * hairline at its edge), as shares of its height, top and bottom: the clip
+   * is zoomed into its box far enough to cut them off (see `cropStyle`).
+   */
+  crop?: { top: number; bottom: number };
 };
+
+/**
+ * The transform that cuts a clip's own bars off: scaled up until what is
+ * between them fills the box, and moved so it sits centred.
+ */
+export function cropStyle(crop?: { top: number; bottom: number }) {
+  if (!crop) return undefined;
+  const scale = 1 / (1 - crop.top - crop.bottom);
+  const shift = ((crop.bottom - crop.top) / 2) * 100;
+  return { transform: `scale(${scale.toFixed(4)}) translateY(${shift.toFixed(2)}%)` };
+}
 
 /** A card without a clip is left white. */
 export const services: Service[] = [
@@ -481,6 +498,10 @@ export const services: Service[] = [
     video: "/assets/services/game-design.mp4",
     videoSmall: "/assets/services/game-design-sm.mp4",
     poster: "/assets/services/game-design-poster.webp",
+    // The recording is letterboxed: a black bar with a light hairline along
+    // the top (33 of its 900 rows), and one along the foot that is 33 rows
+    // deep for most of it and 80 for a few seconds. Cut past the deepest.
+    crop: { top: 0.042, bottom: 0.093 },
   },
   {
     title: "No-Code Development",

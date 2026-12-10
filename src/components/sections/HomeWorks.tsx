@@ -272,7 +272,7 @@ export function HomeWorks({
                       uncovered. Until then it is shut, and the picture sits
                       low, ready. */}
                   <div
-                    className="relative overflow-hidden rounded-[12px] bg-[#f8f7f2]"
+                    className="relative overflow-hidden bg-[#f8f7f2]"
                     style={{
                       marginTop: `${PLATE_GAP_CQW}cqw`,
                       height: `${PLATE_CQW}cqw`,
@@ -322,7 +322,7 @@ export function HomeWorks({
           <Note label="Project name">{notes.name}</Note>
           <Note label="Year">{notes.year}</Note>
           <Note label="Role">
-            <span className="flex flex-col gap-[0.417cqw]">
+            <span className="flex flex-col leading-[1.25cqw]">
               {notes.roles.map((role) => (
                 <span key={role}>{role}</span>
               ))}
@@ -333,7 +333,7 @@ export function HomeWorks({
 
         {/* The roll call down the right edge, the project at the top picked out. */}
         <div
-          className="absolute flex flex-col gap-[0.556cqw] font-sans text-[1.111cqw] font-medium whitespace-nowrap"
+          className="absolute flex flex-col gap-[0.139cqw] font-sans text-[1.111cqw] leading-[1.528cqw] font-medium whitespace-nowrap"
           style={{ left: "88.056%", top: ROLL_TOP }}
         >
           {workNames.map((name) => (

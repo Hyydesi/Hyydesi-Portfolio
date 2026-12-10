@@ -212,12 +212,12 @@ export function FooterReveal() {
                   style={{ opacity: clamp01(titleIn * 1.5 - 0.5) }}
                 />
 
-                <div className="flex w-[25.417cqw] flex-col gap-[2.222cqw]">
+                <div className="flex w-[25.417cqw] flex-col gap-[1.667cqw]">
                   {footer.contacts.map((contact) => (
                     <Contact
                       key={contact.label}
                       {...contact}
-                      className="gap-[0.833cqw]"
+                      className="gap-0"
                       labelClassName="text-[1.389cqw] tracking-[0.028cqw]"
                       valueClassName="text-[1.667cqw] tracking-[0.033cqw] whitespace-nowrap"
                     />
@@ -334,9 +334,11 @@ function Contact({
 function BottomBar({ className }: { className: string }) {
   return (
     <div
-      className={`flex items-center justify-between font-sans leading-normal font-semibold uppercase ${className}`}
+      // From `lg`, three columns with the outer two equal, so Back to top
+      // sits in the true middle whatever the credit and the socials measure.
+      className={`flex items-center justify-between font-sans leading-normal font-semibold uppercase lg:grid lg:grid-cols-[1fr_auto_1fr] ${className}`}
     >
-      <p className="opacity-60 max-lg:text-center lg:w-[22.222cqw]">
+      <p className="opacity-60 max-lg:text-center lg:justify-self-start">
         {footer.credit.map((line) => (
           <span key={line} className="block">
             {line}
@@ -350,7 +352,7 @@ function BottomBar({ className }: { className: string }) {
       >
         Back to top
       </button>
-      <div className="flex items-center gap-[2.5cqw] max-lg:flex-wrap max-lg:justify-center max-lg:gap-x-6 max-lg:gap-y-2">
+      <div className="flex items-center gap-[2.5cqw] max-lg:flex-wrap max-lg:justify-center max-lg:gap-x-6 max-lg:gap-y-2 lg:justify-self-end">
         {footer.socials.map((social) => (
           <a
             key={social.label}

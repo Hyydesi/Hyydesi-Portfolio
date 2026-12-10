@@ -86,7 +86,7 @@ export function QashCaseStudy() {
         </p>
         <p style={READ}>
           No US entity, no seed phrase, no spreadsheet. We built it on Miden so the amounts stay
-          private - nobody really wants their payroll readable by a stranger with a block explorer.
+          private - nobody really wants their payroll readable by&nbsp;a&nbsp;stranger&nbsp;with&nbsp;a&nbsp;block&nbsp;explorer.
         </p>
         <div className="flex flex-col gap-2 md:flex-row">
           {SCREENS.map((screen) => (
@@ -167,8 +167,8 @@ export function QashCaseStudy() {
           </p>
           <h2 style={TITLE}>Six chapters, one deadline.</h2>
           <p className="text-muted" style={SUB}>
-            From one afternoon meeting to a public beta before Christmas. Here is how it actually
-            went.
+            From one afternoon meeting to a public beta before Christmas.
+            Here&nbsp;is&nbsp;how&nbsp;it&nbsp;actually&nbsp;went.
           </p>
         </div>
 
@@ -181,8 +181,8 @@ export function QashCaseStudy() {
               It started as Q3X, a simple transfer app on <Name>Miden</Name>. One afternoon{" "}
               <Name>Ju Peng</Name> - our founder and PM - called me up for a 1-on-1 and rebuilt the
               whole thing out loud: what if it paid salaries in stablecoin instead, for companies
-              and freelancers anywhere in the world? I walked out of that room with a different
-              product to design.
+              and freelancers anywhere in the world? I walked out of that room
+              with&nbsp;a&nbsp;different&nbsp;product&nbsp;to&nbsp;design.
             </p>
             <p>
               There were four of us. <Name>Ju Peng</Name> drove the product and did the talking
@@ -190,7 +190,7 @@ export function QashCaseStudy() {
               that actually ran on <Name>Miden</Name>, and kept telling me what the chain could and
               could not do. <Name>Nam</Name>, our design lead, sat in as my mentor and reviewed the
               hard calls whenever I got stuck. I owned the design: the brand, the system, social
-              media and every screen in the product.
+              media and&nbsp;every&nbsp;screen&nbsp;in&nbsp;the&nbsp;product.
             </p>
           </div>
           {/* 514:42819 — the desk it was drawn at, two squares, and the old

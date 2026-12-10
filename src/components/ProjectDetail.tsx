@@ -19,6 +19,7 @@ import {
   TITLE_CLASS,
 } from "./ProjectChrome";
 import { ProjectHero } from "./ProjectHero";
+import { noWidow } from "./noWidow";
 import { RevealBlock, RevealText } from "./Reveal";
 
 /**
@@ -143,10 +144,12 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
         </ProjectFoot>
       </section>
 
-      {/* Figma 209:21200 — the write-up, which rides up over the hero's fixed words. */}
+      {/* Figma 209:21200 — the write-up, which rides up over the hero's fixed words.
+          A faint rule across its foot parts it from the content below, as far
+          under the write-up as the project's name is from the top. */}
       <section
         data-project-writeup
-        className="relative flex min-h-screen flex-col gap-12 bg-canvas py-[max(8.333cqw,64px)] lg:flex-row lg:items-start lg:gap-[6.944cqw]"
+        className="relative flex min-h-screen flex-col gap-12 border-b border-black/10 bg-canvas py-[max(8.333cqw,64px)] lg:flex-row lg:items-start lg:gap-[6.944cqw]"
         style={{ paddingInline: INSET }}
       >
         {/* Held where it lands, at the section's top padding, while the facts
@@ -200,14 +203,14 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
           {/* As wide as the role under it, 663 on the 1440 frame — about the
               headline's own width, so the read keeps a comfortable measure. */}
           <p className="font-text leading-[1.5] text-strong lg:max-w-[46.042cqw]" style={{ fontSize: READ }}>
-            {detail.body}
+            {noWidow(detail.body)}
           </p>
           {detail.role ? (
             // Figma 342:42899 — 20 navy over the read, 663 wide.
             <div className="flex flex-col gap-[max(0.833cqw,10px)] font-text lg:w-[46.042cqw]">
               <h3 className="text-[max(1.389cqw,18px)] leading-none text-navy">My Role</h3>
               <p className="leading-[1.5] text-ink" style={{ fontSize: READ }}>
-                {detail.role}
+                {noWidow(detail.role)}
               </p>
             </div>
           ) : null}

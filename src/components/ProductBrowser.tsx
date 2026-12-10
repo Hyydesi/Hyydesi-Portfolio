@@ -5,6 +5,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { LoopVideo } from "@/components/LoopVideo";
 import { type ProductFlow, productFlows, workDeviceFilters } from "@/data/projects";
+import { ProductModal } from "./ProductModal";
 import { FilterGroup, WorkShell } from "./WorkShell";
 import { useIntroSettled } from "./useIntroSettled";
 
@@ -27,6 +28,8 @@ export function ProductBrowser() {
   const settled = useIntroSettled();
   const [device, setDevice] = useState("all");
   const visible = device === "all" ? productFlows : productFlows.filter((flow) => deviceOf(flow) === device);
+  // The flow opened large (ProductModal), by its place in what is shown.
+  const [open, setOpen] = useState<number | null>(null);
 
   return (
     <WorkShell
@@ -50,17 +53,28 @@ export function ProductBrowser() {
       <ul className="grid grid-cols-1 gap-2 pt-5 md:grid-cols-2 [@media(hover:none)]:gap-y-6">
         {visible.map(({ title, video, image, fromTheTop, label }, i) => (
           <li key={video?.src ?? image ?? `${title}-${i}`} className="group">
-            {/* Clipped by a mask as well as by the rounding: Chrome's plain
-                overflow clip lets a dark hairline show round the corners of a
-                playing video or a scaled picture inside it. */}
-            <div className="relative isolate aspect-[573.18/374] overflow-hidden rounded-[16px] bg-[#f8f8f8] [mask-image:radial-gradient(white,white)]">
+            {/* Square-cornered, the shot filling the frame; pressed, it opens
+                large (ProductModal). */}
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label={label ? `Open ${label.name}, ${label.tags.join(", ")}` : "Open"}
+              onClick={() => setOpen(i)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setOpen(i);
+                }
+              }}
+              className="relative isolate aspect-[573.18/374] cursor-pointer overflow-hidden bg-[#f8f8f8]"
+            >
               {video ? (
                 <LoopVideo
                   src={video.src}
                   small={video.small}
                   poster={video.poster}
                   fromTheTop={fromTheTop}
-                  className="pointer-events-none absolute inset-0 size-full rounded-[16px] object-cover"
+                  className="pointer-events-none absolute inset-0 size-full object-cover"
                 />
               ) : null}
               {image ? (
@@ -69,7 +83,7 @@ export function ProductBrowser() {
                   alt={label ? `${label.name}, ${label.tags.join(", ")}` : ""}
                   fill
                   sizes="(min-width: 768px) 40vw, 100vw"
-                  className="pointer-events-none rounded-[16px] object-cover"
+                  className="pointer-events-none object-cover"
                 />
               ) : null}
               {title ? (
@@ -98,21 +112,32 @@ export function ProductBrowser() {
           </li>
         ))}
       </ul>
+      {open !== null ? (
+        <ProductModal
+          flows={visible}
+          index={open}
+          onStep={(by) => setOpen((at) => (at === null ? at : (at + by + visible.length) % visible.length))}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
     </WorkShell>
   );
 }
 
-/** A flow's name, and its tags as grey pills (Figma 650:46079). */
+/**
+ * A flow's label (after Figma 650:46079): the project it belongs to on the
+ * left, on a white pill so it reads over any picture; the flow's name and
+ * the rest of its tags (the platform) on grey pills to the right.
+ */
 function Label({ label, className }: { label: { name: string; tags: string[] }; className: string }) {
+  const [project, ...rest] = label.tags;
   return (
     <div
       className={`items-center justify-between gap-3 font-text text-[13px] leading-[13px] text-strong uppercase ${className}`}
     >
-      {/* On a white pill, as the tags are on theirs, so it reads over any
-          picture. */}
-      <p className="rounded-full bg-white px-4 py-1.5 whitespace-nowrap">{label.name}</p>
+      <p className="rounded-full bg-white px-4 py-1.5 whitespace-nowrap">{project ?? label.name}</p>
       <ul className="flex items-center gap-1">
-        {label.tags.map((tag) => (
+        {(project ? [label.name, ...rest] : rest).map((tag) => (
           <li key={tag} className="rounded-full bg-[#e8e8e8] px-4 py-1.5 whitespace-nowrap">
             {tag}
           </li>

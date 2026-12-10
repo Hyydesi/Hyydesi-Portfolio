@@ -40,6 +40,9 @@ import { home } from "@/data/site";
  * foot, which keep Figma's 29 off the bottom of a window taller than the
  * frame (`--tall`, how much taller it is), rather than floating up the page.
  *
+ * On a window too short for the frame at its width the stage narrows to fit
+ * the height and sits centred (`stage-fit`).
+ *
  * Below `lg` it stacks in flow and nothing moves: the name in navy leading
  * the page, under the nav.
  */
@@ -131,7 +134,7 @@ export function HomeHero({ shift = 0, lift = 0 }: { shift?: number; lift?: numbe
     <section
       id="home"
       data-typing={settled ? "" : undefined}
-      className="relative flex w-full flex-col gap-12 px-4 pt-[150px] pb-16 max-md:pt-[64px] lg:block lg:h-screen lg:overflow-hidden lg:p-0 lg:[container-type:inline-size]"
+      className="relative flex w-full flex-col gap-12 px-4 pt-[150px] pb-16 max-md:pt-[64px] lg:block lg:h-screen lg:overflow-hidden lg:p-0 lg:stage-fit"
       style={{ ["--enter" as string]: `${copyAt}ms` }}
     >
       <div

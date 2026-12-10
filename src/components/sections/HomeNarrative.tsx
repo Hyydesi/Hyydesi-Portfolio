@@ -14,7 +14,7 @@ import { InfoExperiences } from "@/components/sections/InfoExperiences";
 import { LoopVideo } from "@/components/LoopVideo";
 import { useHomeScrollMemory } from "@/components/useHomeScrollMemory";
 import { workStories } from "@/data/projects";
-import { experiencesIntro, services, servicesIntro } from "@/data/site";
+import { cropStyle, experiencesIntro, services, servicesIntro } from "@/data/site";
 
 /**
  * Home, as one pinned sequence (Figma 283:29567 → 273:28925 → 309:30319).
@@ -88,6 +88,13 @@ const SVC_VH = 100;
  */
 const SVC_RUN_FROM = SVC_FROM + SVC_VH + 20;
 const SVC_RUN_VH = 100 * services.length;
+/**
+ * Through them the page goes a discipline a gesture (see the stepping effect
+ * in HomeNarrative): each step glides this long, and input closer than the
+ * gap to the last is the same gesture.
+ */
+const STEP_MS = 850;
+const STEP_GAP_MS = 220;
 /**
  * Straight on from the last card, the services go out to the left and the
  * works come in from the right, a screen's width over a screen of scroll,
@@ -256,6 +263,134 @@ export function HomeNarrative() {
     };
   }, []);
 
+  // Through the services, one scroll is one discipline: a turn of the wheel,
+  // a swipe or a key glides the page to the next stop (the introduction,
+  // then each discipline) instead of running it freely, and the rest of that
+  // gesture is spent. Past the last one, or above the introduction, the page
+  // scrolls as usual.
+  useEffect(() => {
+    const stage = window.matchMedia("(min-width: 64rem)");
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const stops = () => {
+      const track = trackRef.current;
+      if (!track) return [];
+      const top = track.getBoundingClientRect().top + window.scrollY;
+      const vh = window.innerHeight / 100;
+      return Array.from(
+        { length: services.length + 1 },
+        (_, k) => top + (SVC_RUN_FROM + 100 * k) * vh,
+      );
+    };
+    let gliding = 0;
+    let lastInput = 0;
+    const glide = (to: number) => {
+      cancelAnimationFrame(gliding);
+      if (still.matches) {
+        window.scrollTo({ top: to, behavior: "instant" });
+        return;
+      }
+      const from = window.scrollY;
+      const start = performance.now();
+      const step = (now: number) => {
+        const k = Math.min(1, (now - start) / STEP_MS);
+        const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+        window.scrollTo({ top: from + (to - from) * e, behavior: "instant" });
+        gliding = k < 1 ? requestAnimationFrame(step) : 0;
+      };
+      gliding = requestAnimationFrame(step);
+    };
+    /** Where a step `dir` (1 down, -1 up) goes from here, or null outside the services. */
+    const next = (dir: number) => {
+      const s = stops();
+      if (!s.length) return null;
+      const y = window.scrollY;
+      if (y < s[0] - 2 || y > s[s.length - 1] + 2) return null;
+      if (dir > 0) return s.find((t) => t > y + 2) ?? null;
+      return [...s].reverse().find((t) => t < y - 2) ?? null;
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (!stage.matches || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      const s = stops();
+      if (!s.length) return;
+      const y = window.scrollY;
+      const dir = Math.sign(e.deltaY);
+      const first = s[0];
+      const last = s[s.length - 1];
+      const now = performance.now();
+      // One gesture, one step: the rest of it (a trackpad's run-on, the
+      // wheel's next few notches) only keeps the step it took.
+      const same = gliding !== 0 || now - lastInput < STEP_GAP_MS;
+      let to: number | null = null;
+      if (y >= first - 2 && y <= last + 2) {
+        to = next(dir);
+        // At either end, the run-on of the gesture that got there stays.
+        if (to === null && same) {
+          e.preventDefault();
+          lastInput = now;
+          return;
+        }
+      } else if (dir > 0 && y + e.deltaY >= first && y < first) {
+        // A free run down into the services stops on the introduction.
+        to = first;
+      } else if (dir < 0 && y + e.deltaY <= last && y > last) {
+        to = last;
+      }
+      if (to === null) return;
+      e.preventDefault();
+      lastInput = now;
+      if (!same) glide(to);
+    };
+    const KEYS: Record<string, number> = {
+      ArrowDown: 1,
+      PageDown: 1,
+      " ": 1,
+      ArrowUp: -1,
+      PageUp: -1,
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (!stage.matches) return;
+      let dir = KEYS[e.key];
+      if (!dir) return;
+      if (e.key === " " && e.shiftKey) dir = -1;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable]")) return;
+      const to = next(dir);
+      if (to === null) return;
+      e.preventDefault();
+      if (!gliding) glide(to);
+    };
+    let touchY = 0;
+    let swiped = false;
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches[0]?.clientY ?? 0;
+      swiped = false;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (!stage.matches) return;
+      const dy = touchY - (e.touches[0]?.clientY ?? touchY);
+      const to = next(Math.sign(dy) || 1);
+      if (to === null) return;
+      e.preventDefault();
+      if (!swiped && Math.abs(dy) > 30 && !gliding) {
+        swiped = true;
+        glide(to);
+      }
+    };
+
+    const active = { passive: false } as AddEventListenerOptions;
+    window.addEventListener("wheel", onWheel, active);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, active);
+    return () => {
+      cancelAnimationFrame(gliding);
+      window.removeEventListener("wheel", onWheel, active);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove, active);
+    };
+  }, []);
+
   useEffect(() => {
     const el = trackRef.current;
     if (!el) return;
@@ -304,7 +439,8 @@ export function HomeNarrative() {
         style={{ ["--track" as string]: `${TRACK_VH}vh` }}
       >
         <div className="lg:sticky lg:top-0 lg:h-screen lg:overflow-hidden">
-          {/* The home frame, filling the window rather than the stage. */}
+          {/* The home frame. Each act below sits on a `stage-fit` stage, which
+              narrows and centres on a window too short for the frame. */}
           <div className="lg:absolute lg:inset-0">
             <HomeHero shift={at(p, SHIFT)} lift={at(p, LIFT)} />
           </div>
@@ -313,7 +449,7 @@ export function HomeNarrative() {
               it has gone up out of the top ahead of the services, scrolling
               with them as one page rather than held for them to cover. */}
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 hidden aspect-[1440/750] w-full [container-type:inline-size] lg:block"
+            className="pointer-events-none absolute inset-x-0 top-0 hidden aspect-[1440/750] stage-fit lg:block"
             style={{
               transform: svcIn ? `translateY(${-svcIn * 100}vh)` : undefined,
               visibility: at(p, ABOUT_IN) <= 0 || svcIn >= 1 ? "hidden" : undefined,
@@ -332,18 +468,20 @@ export function HomeNarrative() {
           {/* The services, the next page coming up under the About copy, then
               pushed out to the left by the works. */}
           <div
-            className="absolute inset-0 hidden bg-canvas [container-type:inline-size] lg:block"
+            className="absolute inset-0 hidden bg-canvas lg:block"
             style={{
               transform: `translate(${-worksIn * 100}%, ${(1 - svcIn) * 100}%)`,
               visibility: svcIn <= 0 || worksIn >= 1 ? "hidden" : undefined,
             }}
           >
-            <HomeServices
-              progress={at(p, SVC_RUN)}
-              // The line comes in while the panel is still on its way up.
-              revealed={svcIn >= 0.55}
-              rolling={svcIn >= 1 && worksIn < 1}
-            />
+            <div className="absolute inset-0 stage-fit">
+              <HomeServices
+                progress={at(p, SVC_RUN)}
+                // The line comes in while the panel is still on its way up.
+                revealed={svcIn >= 0.55}
+                rolling={svcIn >= 1 && worksIn < 1}
+              />
+            </div>
           </div>
 
           {/* The works, coming in from the right beside the services, and
@@ -355,7 +493,7 @@ export function HomeNarrative() {
               visibility: worksIn <= 0 || wipe >= 1 ? "hidden" : undefined,
             }}
           >
-            <div className="absolute inset-x-0 top-0 aspect-[1440/750] w-full [container-type:inline-size]">
+            <div className="absolute inset-x-0 top-0 aspect-[1440/750] stage-fit">
               <HomeWorks
                 enter={enter}
                 column={at(p, COLUMN)}
@@ -373,15 +511,17 @@ export function HomeNarrative() {
           >
             {/* On the band the site opened on, as the loading screen gave way. */}
             <PixelWipe progress={wipe} columns={OPENING_COLUMNS} palette={OPENING_PALETTE}>
-              <div className="absolute inset-0 bg-canvas [container-type:inline-size]">
-                <ExperiencesHeading revealed={wipe >= 1} rolling={wipe >= 1} />
-                {/* Figma 329:16581: 949 wide at 475, from the foot of the nav.
-                    The cards rise in once the heading's line is in. */}
-                <div className="absolute inset-0" style={riseAfterHeading(wipe >= 1)}>
-                  <InfoExperiences
-                    progress={at(p, EXP_RUN)}
-                    className="lg:absolute lg:top-[8.75cqw] lg:bottom-0 lg:left-[32.986%] lg:w-[65.903%]"
-                  />
+              <div className="absolute inset-0 bg-canvas">
+                <div className="absolute inset-0 stage-fit">
+                  <ExperiencesHeading revealed={wipe >= 1} rolling={wipe >= 1} />
+                  {/* Figma 329:16581: 949 wide at 475, from the foot of the nav.
+                      The cards rise in once the heading's line is in. */}
+                  <div className="absolute inset-0" style={riseAfterHeading(wipe >= 1)}>
+                    <InfoExperiences
+                      progress={at(p, EXP_RUN)}
+                      className="lg:absolute lg:top-[8.75cqw] lg:bottom-0 lg:left-[32.986%] lg:w-[65.903%]"
+                    />
+                  </div>
                 </div>
               </div>
             </PixelWipe>
@@ -520,6 +660,7 @@ function FlowFallback() {
                     small={service.videoSmall}
                     poster={service.poster}
                     className="size-full object-cover"
+                    style={cropStyle(service.crop)}
                   />
                 ) : null}
               </div>

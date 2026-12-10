@@ -86,9 +86,10 @@ export function KleverCaseStudy() {
       >
         {/* Held under the top of the window while the brief and its cards run
             past, and carried off with them at the section's end. */}
+        {/* Set as Project Timeline is, below: medium, 44, tight. */}
         <h2
-          className="font-semibold lg:sticky lg:top-[max(6.944cqw,80px)]"
-          style={{ fontSize: px(40, 28), lineHeight: 0.8 }}
+          className="font-medium lg:sticky lg:top-[max(6.944cqw,80px)]"
+          style={{ fontSize: px(44, 28), lineHeight: 0.92, letterSpacing: "-0.02em" }}
         >
           Challenge
         </h2>
@@ -101,7 +102,7 @@ export function KleverCaseStudy() {
               The client needs a logo for the Klever project, with the core requirement of being
               highly recognizable, memorable, and suitable for use as a token logo within a Web3
               ecosystem. The primary color direction is green, representing growth, positivity,
-              and sustainability in the financial–technology space.
+              and sustainability in&nbsp;the&nbsp;financial–technology&nbsp;space.
             </p>
             <p>
               From a conceptual standpoint, two main visual directions were proposed:
@@ -109,8 +110,8 @@ export function KleverCaseStudy() {
               (1) A logo inspired by candlesticks or flames, directly referencing financial
               candlestick charts and symbolizing market movement, energy, and momentum;
               <br />
-              (2) A logo based on the oak tree, a symbol of long-term growth, strength, and upward
-              development.
+              (2) A logo based on the oak tree, a symbol of long-term growth,
+              strength,&nbsp;and&nbsp;upward&nbsp;development.
             </p>
             <p>
               Regardless of the chosen direction, the logo must convey a strong technological and
