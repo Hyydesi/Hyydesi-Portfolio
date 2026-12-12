@@ -130,6 +130,23 @@ function utm() {
   return { source: get("source"), medium: get("medium"), campaign: get("campaign") };
 }
 
+/**
+ * What a scripted browser gives away that a person's doesn't: a window with no
+ * size, no languages, or a "Headless" brand. Sent along so the dashboard can
+ * leave the visit out (lib/analytics/bots.ts).
+ */
+function automationHints() {
+  const hints: string[] = [];
+  // In-app browsers on phones (Instagram, Facebook) can report a window of no
+  // size too, so this only counts on a desktop with no touch.
+  const touch = navigator.maxTouchPoints > 0 || /iPhone|iPad|Android/.test(navigator.userAgent);
+  if (!touch && window.outerWidth === 0 && window.outerHeight === 0) hints.push("no-window");
+  if (navigator.languages && navigator.languages.length === 0) hints.push("no-languages");
+  const brands = (navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands;
+  if (brands?.some((b) => /headless/i.test(b.brand))) hints.push("headless-brand");
+  return hints;
+}
+
 function docHeight() {
   return Math.max(document.documentElement.scrollHeight, window.innerHeight);
 }
@@ -267,6 +284,7 @@ export function Tracker() {
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       ref: document.referrer,
       utm: utm(),
+      hints: automationHints(),
       pages: [page],
     });
 

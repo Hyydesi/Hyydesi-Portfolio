@@ -82,6 +82,8 @@ export type Beacon = {
   tz: string;
   ref: string;
   utm: Utm;
+  /** Signs of an automated browser the page could see (see Tracker). */
+  hints?: string[];
   pages: PageView[];
 };
 
@@ -108,6 +110,15 @@ export type Session = {
   /** Referrer host, "" for direct. */
   ref: string;
   utm?: Utm;
+  /** The app whose built-in browser opened the site ("" for none). */
+  app?: string;
+  /** Signs of an automated browser, from the tracker. */
+  hints?: string[];
+  /**
+   * A keyed hash of the visitor's IP (ip.ts), so visits from one address can
+   * be told apart and named without the address itself being kept.
+   */
+  ip?: string;
   geo: Geo;
   pages: PageView[];
 };

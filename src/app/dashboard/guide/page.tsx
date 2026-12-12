@@ -18,70 +18,70 @@ type Term = { term: string; en?: string; body: React.ReactNode };
 
 const TABS: { name: string; what: string; parts: [string, string][] }[] = [
   {
-    name: "Overview",
+    name: "Tổng quan",
     what: "Bức tranh chung: có bao nhiêu người ghé, họ ở lại thế nào, bao nhiêu người liên hệ, và những vấn đề cần xử lý trước.",
     parts: [
-      ["12 ô KPI", "Mỗi ô là một chỉ số chính, kèm mũi tên so với kỳ trước có cùng độ dài (ví dụ 30 ngày này so với 30 ngày trước đó). Xanh là tốt lên, đỏ là xấu đi — với Bounce rate, Time to first action và Frustrated visits thì giảm mới là tốt."],
-      ["Findings", "Những phát hiện được tính tự động từ số liệu, xếp theo mức độ: Critical (✕) → Warning (!) → Note (i) → Good (✓). Chỉ xuất hiện khi có từ 5 lượt truy cập trở lên."],
-      ["Funnel to getting in touch", "Phễu 6 bước từ lúc vào trang đến lúc liên hệ. Mỗi bước chỉ đếm những lượt đã qua tất cả các bước phía trên, nên con số chỉ giảm dần. “−x% from above” là số người rơi rụng so với bước ngay trên."],
-      ["Goals", "Tỉ lệ lượt truy cập đã làm từng việc quan trọng ít nhất một lần: mở case study, đọc case study, bấm Book a call, email, mở mạng xã hội, mở resume."],
-      ["Visits per day", "Số lượt mỗi ngày; xanh là khách mới, cam là khách quay lại. Rê chuột lên cột để xem số cụ thể."],
-      ["Time on site", "Phân bố thời gian hoạt động của mỗi lượt, theo các khoảng từ dưới 10 giây đến trên 10 phút."],
+      ["12 ô chỉ số", "Mỗi ô là một chỉ số chính, kèm mũi tên so với kỳ trước có cùng độ dài (ví dụ 30 ngày này so với 30 ngày trước đó). Xanh là tốt lên, đỏ là xấu đi — với Tỉ lệ thoát, Thời gian đến thao tác đầu và Lượt gặp khó chịu thì giảm mới là tốt."],
+      ["Phát hiện", "Những vấn đề được tính tự động từ số liệu, xếp theo mức độ: Nghiêm trọng (✕) → Cảnh báo (!) → Ghi chú (i) → Tốt (✓). Chỉ xuất hiện khi có từ 5 lượt truy cập trở lên."],
+      ["Phễu đến liên hệ", "6 bước: Vào trang → Có tương tác → Xem Work → Mở case study → Đọc case study → Liên hệ. Mỗi bước chỉ đếm những lượt đã qua tất cả các bước phía trên, nên con số chỉ giảm dần. “−x% so với bước trên” là số người rơi rụng."],
+      ["Mục tiêu", "Tỉ lệ lượt đã làm từng việc quan trọng ít nhất một lần: mở case study, đọc case study, bấm Book a call, email, mở mạng xã hội, mở resume."],
+      ["Lượt truy cập mỗi ngày", "Xanh là người xem mới, cam là người xem quay lại. Rê chuột lên cột để xem số cụ thể."],
+      ["Thời gian trên site", "Phân bố thời gian hoạt động của mỗi lượt, từ dưới 10 giây đến trên 10 phút."],
     ],
   },
   {
-    name: "Attention",
+    name: "Sự chú ý",
     what: "Người xem nhìn vào đâu, rê chuột ở đâu, bấm vào đâu và đọc tới đâu — trên chính trang thật.",
     parts: [
-      ["Attention map", "Trang thật của portfolio được nhúng vào khung xem trước, ở kích thước cửa sổ phổ biến nhất của người xem. Lăn chuột trên khung để cuộn trang. Chọn trang ở ô bên trên, và Desktop hoặc Phone."],
-      ["Lớp Gaze (est.)", "Bản đồ nhiệt màu xanh: nơi ánh mắt nhiều khả năng đã dừng lại (ước lượng — xem mục “Ánh mắt được ước lượng thế nào”). Càng đậm càng được nhìn nhiều, so với điểm được nhìn nhiều nhất của trang."],
-      ["Lớp Cursor", "Bản đồ nhiệt màu cam: nơi con trỏ chuột đã đi qua. Chỉ có trên desktop."],
-      ["Clicks", "Chấm hồng là click thường, đỏ là rage click, vàng là dead click."],
-      ["Dải attention (bên trái)", "Toàn bộ chiều dài trang từ trên xuống dưới, mỗi đoạn tô đậm theo thời gian nó nằm trên màn hình. Khung viền đen là phần đang hiển thị trong khung xem trước. Bấm vào dải để nhảy tới đoạn đó."],
-      ["Scroll reach", "Tỉ lệ lượt xem cuộn tới từng độ sâu của trang. Chỗ đường dốc xuống mạnh là nơi nhiều người dừng đọc."],
-      ["Areas of interest", "Bảng các phần tử (tiêu đề, đoạn văn, ảnh, nút, link, khu vực) mà ánh mắt đã dừng lại, cùng các chỉ số Seen by, Avg dwell, Time to first look và số click."],
-      ["Most clicked", "Những phần tử được bấm nhiều nhất trên trang đang chọn."],
+      ["Bản đồ chú ý", "Trang thật của portfolio trong một khung, ở kích thước cửa sổ phổ biến nhất của người xem. Lăn chuột trên khung để cuộn trang. Chọn trang ở ô bên trên, và Máy tính hoặc Điện thoại."],
+      ["Lớp Ánh mắt (ước lượng)", "Bản đồ nhiệt màu xanh: nơi ánh mắt nhiều khả năng đã dừng lại. Càng đậm càng được nhìn nhiều, so với chỗ được nhìn nhiều nhất của trang."],
+      ["Lớp Con trỏ", "Bản đồ nhiệt màu cam: nơi con trỏ chuột đã đi qua. Chỉ có trên máy tính."],
+      ["Click", "Chấm hồng là click thường, đỏ là rage click, vàng là dead click."],
+      ["Dải chú ý (bên trái)", "Toàn bộ chiều dài trang, mỗi đoạn tô đậm theo thời gian nó nằm trên màn hình. Khung viền đen là phần đang hiển thị. Bấm vào dải để nhảy tới đoạn đó."],
+      ["Độ phủ khi cuộn", "Tỉ lệ lượt xem cuộn tới từng độ sâu của trang. Chỗ đường dốc xuống mạnh là nơi nhiều người dừng đọc."],
+      ["Vùng quan tâm (AOI)", "Bảng các phần tử mà ánh mắt đã dừng lại, với Được nhìn, Thời gian nhìn TB, Đến lần nhìn đầu và số click."],
+      ["Được bấm nhiều nhất", "Những phần tử được bấm nhiều nhất trên trang đang chọn."],
     ],
   },
   {
-    name: "Journeys",
+    name: "Hành trình",
     what: "Người xem đi qua site như thế nào: vào từ đâu, đi tiếp đi đâu, và rời đi ở đâu.",
     parts: [
-      ["Pages", "Mỗi trang với số lượt xem, thời gian trung bình, độ sâu cuộn, tỉ lệ đọc hết, thời gian đến thao tác đầu tiên, số lần đọc lại và exit rate."],
-      ["Landing pages", "Trang mà lượt truy cập bắt đầu, kèm bounce rate, thời gian trung bình và tỉ lệ liên hệ của những lượt bắt đầu ở đó."],
-      ["Paths between pages", "Các bước chuyển trang phổ biến nhất. “left the site” nghĩa là rời site từ trang đó."],
-      ["Exit depth", "Khi rời đi, người xem đang ở độ sâu nào của trang cuối cùng."],
-      ["Last heading in view", "Tiêu đề cuối cùng đang hiển thị trên màn hình lúc họ rời đi — gợi ý nội dung nào khiến họ dừng lại."],
+      ["Các trang", "Mỗi trang với lượt xem, thời gian TB, độ sâu cuộn, tỉ lệ đọc hết, thời gian đến thao tác đầu, số lần đọc lại và tỉ lệ rời."],
+      ["Trang đích", "Trang mà lượt truy cập bắt đầu, kèm tỉ lệ thoát, thời gian TB và tỉ lệ liên hệ của những lượt bắt đầu ở đó."],
+      ["Luồng giữa các trang", "Các bước chuyển trang phổ biến nhất. “rời khỏi site” nghĩa là rời đi từ trang đó."],
+      ["Độ sâu khi rời", "Khi rời đi, người xem đang ở độ sâu nào của trang cuối cùng."],
+      ["Tiêu đề cuối trên màn hình", "Tiêu đề cuối cùng đang hiển thị lúc họ rời đi — gợi ý nội dung nào khiến họ dừng lại."],
     ],
   },
   {
-    name: "Friction",
+    name: "Điểm vướng",
     what: "Những chỗ người xem gặp khó: bấm mãi không được, bấm vào thứ không bấm được, vào rồi quay ra ngay, lỗi, trang chậm.",
     parts: [
-      ["4 ô đầu", "Tổng số rage click, dead click, U-turn và số lượt có lỗi script trong khoảng thời gian đang xem."],
-      ["Problem elements", "Phần tử nào bị rage click hay dead click, ở trang nào. Xem vị trí của chúng trên Attention map."],
-      ["Script errors", "Những thông báo lỗi JavaScript gặp nhiều nhất."],
-      ["Speed (Core Web Vitals)", "Tốc độ từng trang theo bộ chỉ số của Google, lấy ở mức p75. Mỗi số có nhãn Good / Warning / Critical theo ngưỡng chuẩn (xem bảng ngưỡng bên dưới)."],
+      ["4 ô đầu", "Tổng số rage click, dead click, lần quay đầu và lượt có lỗi script trong khoảng thời gian đang xem."],
+      ["Phần tử gây khó chịu", "Phần tử nào bị rage click hay dead click, ở trang nào. Xem vị trí của chúng trên Bản đồ chú ý."],
+      ["Lỗi script", "Những thông báo lỗi JavaScript gặp nhiều nhất."],
+      ["Tốc độ (Core Web Vitals)", "Tốc độ từng trang theo bộ chỉ số của Google, lấy ở mức p75. Mỗi số có nhãn Tốt / Cảnh báo / Nghiêm trọng theo ngưỡng chuẩn (xem bảng ngưỡng bên dưới)."],
     ],
   },
   {
-    name: "Audience",
+    name: "Người xem",
     what: "Người xem là ai: đến lúc nào, từ đâu, dùng thiết bị gì.",
     parts: [
-      ["When they come", "Lưới thứ × giờ (theo giờ Hồ Chí Minh): ô càng đậm càng nhiều lượt. Dùng để biết nên đăng bài hay gửi portfolio vào lúc nào."],
-      ["Referring sites", "Trang web đã dẫn người xem tới (LinkedIn, Behance, Google…). “Direct” là gõ thẳng địa chỉ hoặc mở từ app/tin nhắn không gửi kèm nguồn."],
-      ["Countries / Cities", "Vị trí lấy từ địa chỉ IP do Vercel cung cấp (IP không được lưu). Dấu ~ nghĩa là thành phố được đoán từ múi giờ của trình duyệt, khi không có thông tin IP (ví dụ khi chạy ở máy local)."],
-      ["Campaigns", "Lượt đến từ link có gắn UTM. Xem mục UTM bên dưới."],
-      ["Devices, Browsers, Operating systems, Window width, Languages", "Loại thiết bị, trình duyệt, hệ điều hành, bề rộng cửa sổ (px) và ngôn ngữ trình duyệt."],
+      ["Thời điểm truy cập", "Lưới thứ × giờ (theo giờ Hồ Chí Minh): ô càng đậm càng nhiều lượt. Dùng để biết nên đăng bài hay gửi portfolio vào lúc nào."],
+      ["Nguồn giới thiệu", "Trang web đã dẫn người xem tới (LinkedIn, Behance, Google…). “Trực tiếp” là gõ thẳng địa chỉ hoặc mở từ app/tin nhắn không gửi kèm nguồn."],
+      ["Quốc gia / Thành phố", "Vị trí lấy từ địa chỉ IP do Vercel cung cấp. Dấu ~ nghĩa là thành phố được đoán từ múi giờ của trình duyệt, khi không có thông tin IP."],
+      ["Chiến dịch (UTM)", "Lượt đến từ link có gắn UTM. Xem mục UTM bên dưới."],
+      ["Thiết bị, Trình duyệt, Hệ điều hành, Bề rộng cửa sổ, Ngôn ngữ", "Loại thiết bị, trình duyệt, hệ điều hành, bề rộng cửa sổ (px) và ngôn ngữ trình duyệt."],
     ],
   },
   {
-    name: "Visits",
+    name: "Lượt truy cập",
     what: "Từng lượt truy cập riêng lẻ, mới nhất trước — để xem lại hành vi cụ thể của một người.",
     parts: [
-      ["Recent visits", "Thời điểm, vị trí, thiết bị, nguồn, thời gian, các trang đã xem, việc đã làm (Did), vấn đề gặp phải (Friction) và nơi rời đi. Nhãn “new” là lần đầu, “visit #n” là lần thứ n."],
-      ["Replay", "Phát lại một lượt xem: trang được cuộn đúng như người xem đã cuộn, chấm cam là con trỏ, vòng xanh là ánh mắt ước lượng (viền liền: đang theo con trỏ; viền đứt: dự đoán theo vị trí đọc). Gợn đỏ là rage click, vàng là dead click. Những quãng đứng yên dài được tự bỏ qua."],
-      ["Definitions", "Bản tóm tắt định nghĩa bằng tiếng Anh ngay trong dashboard."],
+      ["Tên", "Bấm vào ô để đặt tên, chọn “cho IP” hoặc “cho trình duyệt”, rồi Enter hoặc Lưu. Tên theo IP áp dụng cho mọi lượt từ cùng mạng đó (hợp với wifi nhà, công ty); tên theo trình duyệt đi theo một thiết bị kể cả khi đổi mạng (hợp với điện thoại, vì IP di động đổi liên tục). Để trống rồi Lưu để xoá tên. Dòng nhỏ “IP #…” cho biết những lượt nào dùng chung một IP."],
+      ["Bảng lượt truy cập", "Thời điểm, vị trí, thiết bị, nguồn, thời gian, các trang đã xem, việc đã làm, dấu hiệu vướng và nơi rời đi. “mới” là lần đầu, “lần n” là lần thứ n."],
+      ["Phát lại", "Phát lại một lượt xem: trang được cuộn đúng như người xem đã cuộn, chấm cam là con trỏ, vòng xanh là ánh mắt ước lượng (viền liền: đang theo con trỏ; viền đứt: dự đoán theo vị trí đọc). Gợn đỏ là rage click, vàng là dead click. Những quãng đứng yên dài được tự bỏ qua."],
     ],
   },
 ];
@@ -90,59 +90,59 @@ const TERMS: { group: string; items: Term[] }[] = [
   {
     group: "Lượt truy cập & người xem",
     items: [
-      { term: "Visit", en: "lượt truy cập", body: "Một chuỗi hoạt động liên tục trên site. Nếu người xem rời đi hơn 30 phút rồi quay lại, đó là một visit mới." },
-      { term: "Visitor", en: "người xem", body: "Một trình duyệt, nhận diện bằng một mã ngẫu nhiên lưu trong trình duyệt đó. Cùng một người dùng điện thoại và laptop sẽ được tính là 2 visitor; xoá dữ liệu trình duyệt cũng tạo visitor mới." },
-      { term: "Page view", en: "lượt xem trang", body: "Mỗi lần một trang được mở trong một visit." },
-      { term: "New / Returning", body: "New là visit đầu tiên của trình duyệt đó; Returning là visit thứ 2 trở đi." },
-      { term: "Active time", en: "thời gian hoạt động", body: "Thời gian tab đang hiển thị và người xem có thao tác (chuột, cuộn, phím, chạm) trong vòng 2 phút gần nhất. Không tính lúc tab bị ẩn hay bỏ máy đó." },
+      { term: "Lượt truy cập", en: "visit", body: "Một chuỗi hoạt động liên tục trên site. Nếu người xem rời đi hơn 30 phút rồi quay lại, đó là một visit mới." },
+      { term: "Người xem", en: "visitor", body: "Một trình duyệt, nhận diện bằng một mã ngẫu nhiên lưu trong trình duyệt đó. Cùng một người dùng điện thoại và laptop sẽ được tính là 2 visitor; xoá dữ liệu trình duyệt cũng tạo visitor mới." },
+      { term: "Lượt xem", en: "page view", body: "Mỗi lần một trang được mở trong một visit." },
+      { term: "Mới / Quay lại", en: "new / returning", body: "New là visit đầu tiên của trình duyệt đó; Returning là visit thứ 2 trở đi." },
+      { term: "Thời gian hoạt động", en: "active time", body: "Thời gian tab đang hiển thị và người xem có thao tác (chuột, cuộn, phím, chạm) trong vòng 2 phút gần nhất. Không tính lúc tab bị ẩn hay bỏ máy đó." },
     ],
   },
   {
     group: "Chỉ số chính (KPI)",
     items: [
-      { term: "Engaged visits", body: "Tỉ lệ visit có ít nhất 10 giây hoạt động, hoặc xem từ 2 trang trở lên." },
-      { term: "Bounce rate", body: "Tỉ lệ visit chỉ xem 1 trang và ở lại dưới 10 giây. Càng thấp càng tốt." },
-      { term: "Return rate", body: "Tỉ lệ visitor đã quay lại (có ít nhất một visit thứ 2) trong khoảng thời gian đang xem." },
-      { term: "Reached out", body: "Tỉ lệ visit có hành động liên hệ: bấm Book a call (Calendly), bấm hoặc copy email, hoặc mở một trang mạng xã hội." },
-      { term: "Pages per visit", body: "Số lượt xem trang chia cho số visit." },
-      { term: "Avg scroll depth", body: "Trung bình điểm sâu nhất mà đáy màn hình đã chạm tới trên mỗi trang, tính theo % chiều dài trang." },
-      { term: "Read to the end", body: "Tỉ lệ lượt xem trang cuộn tới ít nhất 90% chiều dài trang." },
-      { term: "Time to first action", body: "Trung vị thời gian từ lúc mở trang đến thao tác đầu tiên (click, phím, cuộn). Quá lâu có thể nghĩa là trang tải chậm hoặc người xem chưa biết làm gì tiếp." },
-      { term: "Frustrated visits", body: "Tỉ lệ visit có ít nhất một dấu hiệu khó chịu: rage click, dead click, U-turn hoặc lỗi script." },
+      { term: "Lượt có tương tác", en: "engaged visits", body: "Tỉ lệ visit có ít nhất 10 giây hoạt động, hoặc xem từ 2 trang trở lên." },
+      { term: "Tỉ lệ thoát", en: "bounce rate", body: "Tỉ lệ visit chỉ xem 1 trang và ở lại dưới 10 giây. Càng thấp càng tốt." },
+      { term: "Tỉ lệ quay lại", en: "return rate", body: "Tỉ lệ visitor đã quay lại (có ít nhất một visit thứ 2) trong khoảng thời gian đang xem." },
+      { term: "Đã liên hệ", en: "reached out", body: "Tỉ lệ visit có hành động liên hệ: bấm Book a call (Calendly), bấm hoặc copy email, hoặc mở một trang mạng xã hội." },
+      { term: "Trang mỗi lượt", en: "pages per visit", body: "Số lượt xem trang chia cho số visit." },
+      { term: "Độ sâu cuộn TB", en: "avg scroll depth", body: "Trung bình điểm sâu nhất mà đáy màn hình đã chạm tới trên mỗi trang, tính theo % chiều dài trang." },
+      { term: "Đọc hết trang", en: "read to the end", body: "Tỉ lệ lượt xem trang cuộn tới ít nhất 90% chiều dài trang." },
+      { term: "Thời gian đến thao tác đầu", en: "time to first action", body: "Trung vị thời gian từ lúc mở trang đến thao tác đầu tiên (click, phím, cuộn). Quá lâu có thể nghĩa là trang tải chậm hoặc người xem chưa biết làm gì tiếp." },
+      { term: "Lượt gặp khó chịu", en: "frustrated visits", body: "Tỉ lệ visit có ít nhất một dấu hiệu khó chịu: rage click, dead click, U-turn hoặc lỗi script." },
     ],
   },
   {
     group: "Phễu & mục tiêu",
     items: [
-      { term: "Funnel", en: "phễu", body: "Landed (mọi visit) → Engaged → Browsed work (mở /work hoặc một project) → Opened a case study (mở /work/<tên-project>) → Read a case study → Reached out." },
-      { term: "Goal", en: "mục tiêu", body: "Một hành động có giá trị: Opened a case study, Read a case study, Clicked Book a call, Email (clicked or copied), Opened a social profile, Opened the resume." },
-      { term: "Case study read", body: "Một case study được tính là đã đọc khi người xem cuộn tới 75% trang hoặc ở lại từ 60 giây." },
-      { term: "Conversion", en: "chuyển đổi", body: "Tỉ lệ visit hoàn thành một mục tiêu. Trong dashboard, “Reached out” là chuyển đổi quan trọng nhất." },
+      { term: "Phễu", en: "funnel", body: "Landed (mọi visit) → Engaged → Browsed work (mở /work hoặc một project) → Opened a case study (mở /work/<tên-project>) → Read a case study → Reached out." },
+      { term: "Mục tiêu", en: "goal", body: "Một hành động có giá trị: Opened a case study, Read a case study, Clicked Book a call, Email (clicked or copied), Opened a social profile, Opened the resume." },
+      { term: "Đọc case study", en: "case study read", body: "Một case study được tính là đã đọc khi người xem cuộn tới 75% trang hoặc ở lại từ 60 giây." },
+      { term: "Chuyển đổi", en: "conversion", body: "Tỉ lệ visit hoàn thành một mục tiêu. Trong dashboard, “Reached out” là chuyển đổi quan trọng nhất." },
     ],
   },
   {
     group: "Sự chú ý & ánh mắt",
     items: [
-      { term: "Gaze (est.)", en: "ánh mắt ước lượng", body: "Vị trí mắt nhiều khả năng đang nhìn, được tính mỗi 0,5 giây khi màn hình đứng yên. Không dùng camera. Xem mục “Ánh mắt được ước lượng thế nào”." },
-      { term: "Fixation", en: "điểm dừng mắt", body: "Một lần ánh mắt dừng lại ở một chỗ. Ở đây mỗi mẫu gaze 0,5 giây được xem là một fixation; lúc cuộn nhanh thì không có fixation." },
-      { term: "AOI — Area of interest", en: "vùng quan tâm", body: "Một phần tử trên trang được theo dõi riêng: tiêu đề, đoạn văn, ảnh, video, nút, link, hoặc cả một khu vực (section) khi ánh mắt không rơi vào phần tử nào cụ thể. Có thể tự đặt tên cho một vùng bằng thuộc tính data-aoi=\"Tên\" trong code." },
-      { term: "Seen by", body: "Tỉ lệ lượt xem trang mà ánh mắt đã dừng ở AOI đó ít nhất một lần." },
-      { term: "Dwell / Avg dwell", en: "thời gian dừng mắt", body: "Tổng thời gian ánh mắt nằm trên AOI, trung bình trên những lượt đã nhìn thấy nó." },
-      { term: "Time to first look (TTFF)", en: "Time to first fixation", body: "Trung vị thời gian từ lúc mở trang đến lần đầu nhìn vào AOI. Càng thấp nghĩa là càng dễ được tìm thấy — quan trọng với nút Book a call." },
-      { term: "Attention strip", en: "dải chú ý", body: "Mỗi đoạn của trang đã nằm trên màn hình bao lâu (trung bình mỗi lượt xem)." },
-      { term: "Scroll reach", body: "Tỉ lệ lượt xem đã cuộn tới mỗi độ sâu. Một “scroll cliff” là chỗ tỉ lệ này tụt mạnh (từ 20% trở lên giữa hai đoạn liền nhau)." },
-      { term: "Heatmap", en: "bản đồ nhiệt", body: "Màu càng đậm là càng nhiều điểm dồn lại ở đó, tính tương đối so với chỗ đậm nhất của cả trang." },
-      { term: "Re-reads (scroll back)", body: "Số lần người xem cuộn ngược lên hơn 300px để đọc lại, tính trung bình mỗi lượt xem. Cao có thể nghĩa là nội dung hấp dẫn — hoặc khó hiểu, hoặc khó tìm." },
+      { term: "Ánh mắt (ước lượng)", en: "estimated gaze", body: "Vị trí mắt nhiều khả năng đang nhìn, được tính mỗi 0,5 giây khi màn hình đứng yên. Không dùng camera. Xem mục “Ánh mắt được ước lượng thế nào”." },
+      { term: "Điểm dừng mắt", en: "fixation", body: "Một lần ánh mắt dừng lại ở một chỗ. Ở đây mỗi mẫu gaze 0,5 giây được xem là một fixation; lúc cuộn nhanh thì không có fixation." },
+      { term: "Vùng quan tâm (AOI)", en: "area of interest", body: "Một phần tử trên trang được theo dõi riêng: tiêu đề, đoạn văn, ảnh, video, nút, link, hoặc cả một khu vực (section) khi ánh mắt không rơi vào phần tử nào cụ thể. Có thể tự đặt tên cho một vùng bằng thuộc tính data-aoi=\"Tên\" trong code." },
+      { term: "Được nhìn", en: "seen by", body: "Tỉ lệ lượt xem trang mà ánh mắt đã dừng ở AOI đó ít nhất một lần." },
+      { term: "Thời gian nhìn TB", en: "dwell time", body: "Tổng thời gian ánh mắt nằm trên AOI, trung bình trên những lượt đã nhìn thấy nó." },
+      { term: "Đến lần nhìn đầu", en: "time to first fixation, TTFF", body: "Trung vị thời gian từ lúc mở trang đến lần đầu nhìn vào AOI. Càng thấp nghĩa là càng dễ được tìm thấy — quan trọng với nút Book a call." },
+      { term: "Dải chú ý", en: "attention strip", body: "Mỗi đoạn của trang đã nằm trên màn hình bao lâu (trung bình mỗi lượt xem)." },
+      { term: "Độ phủ khi cuộn", en: "scroll reach", body: "Tỉ lệ lượt xem đã cuộn tới mỗi độ sâu. Một “scroll cliff” là chỗ tỉ lệ này tụt mạnh (từ 20% trở lên giữa hai đoạn liền nhau)." },
+      { term: "Bản đồ nhiệt", en: "heatmap", body: "Màu càng đậm là càng nhiều điểm dồn lại ở đó, tính tương đối so với chỗ đậm nhất của cả trang." },
+      { term: "Đọc lại", en: "scroll back", body: "Số lần người xem cuộn ngược lên hơn 300px để đọc lại, tính trung bình mỗi lượt xem. Cao có thể nghĩa là nội dung hấp dẫn — hoặc khó hiểu, hoặc khó tìm." },
     ],
   },
   {
     group: "Hành trình",
     items: [
-      { term: "Landing page", en: "trang đích", body: "Trang đầu tiên của một visit." },
-      { term: "Exit page / Exit rate", body: "Trang cuối cùng của một visit. Exit rate của một trang = số lần nó là trang cuối ÷ số lượt xem nó." },
-      { term: "Exit depth", body: "Độ sâu cuộn trên trang cuối, tại thời điểm rời đi." },
-      { term: "Path", en: "luồng", body: "Một bước chuyển từ trang này sang trang khác trong cùng visit." },
-      { term: "Referrer", en: "nguồn giới thiệu", body: "Trang web chứa link mà người xem đã bấm để tới portfolio." },
+      { term: "Trang đích", en: "landing page", body: "Trang đầu tiên của một visit." },
+      { term: "Trang cuối / Tỉ lệ rời", en: "exit page / exit rate", body: "Trang cuối cùng của một visit. Exit rate của một trang = số lần nó là trang cuối ÷ số lượt xem nó." },
+      { term: "Độ sâu khi rời", en: "exit depth", body: "Độ sâu cuộn trên trang cuối, tại thời điểm rời đi." },
+      { term: "Luồng", en: "path", body: "Một bước chuyển từ trang này sang trang khác trong cùng visit." },
+      { term: "Nguồn giới thiệu", en: "referrer", body: "Trang web chứa link mà người xem đã bấm để tới portfolio." },
       { term: "UTM", body: "Tham số gắn vào link để biết lượt đến từ đâu, ví dụ …/?utm_source=linkedin&utm_medium=post&utm_campaign=klever. Nên gắn UTM khi gửi portfolio cho từng công ty hoặc đăng ở từng nơi." },
     ],
   },
@@ -151,8 +151,8 @@ const TERMS: { group: string; items: Term[] }[] = [
     items: [
       { term: "Rage click", body: "Từ 3 click trở lên trong vòng 0,8 giây, cách nhau không quá 40px. Thường do phần tử phản hồi chậm hoặc không làm điều người xem mong đợi. Một chuỗi như vậy tính là 1 rage click." },
       { term: "Dead click", body: "Click vào chữ, ảnh hoặc tiêu đề không phải là nút hay link (và con trỏ không thành hình bàn tay). Nghĩa là người xem tưởng nó bấm được. Bôi đen chữ để copy không bị tính." },
-      { term: "U-turn", body: "Mở một trang rồi chuyển sang trang khác trong vòng 5 giây hoạt động. Thường là trang không đúng như link hứa hẹn." },
-      { term: "Script error", body: "Lỗi JavaScript xảy ra trên trình duyệt người xem — có thể làm hỏng một phần trang." },
+      { term: "Quay đầu", en: "U-turn", body: "Mở một trang rồi chuyển sang trang khác trong vòng 5 giây hoạt động. Thường là trang không đúng như link hứa hẹn." },
+      { term: "Lỗi script", en: "script error", body: "Lỗi JavaScript xảy ra trên trình duyệt người xem — có thể làm hỏng một phần trang." },
     ],
   },
   {
@@ -168,7 +168,7 @@ const TERMS: { group: string; items: Term[] }[] = [
   {
     group: "Đọc số liệu",
     items: [
-      { term: "Segment", en: "phân khúc", body: "Bộ lọc thiết bị (Desktop / Phone / Tablet) và loại người xem (New / Returning) ở thanh trên. Bộ lọc nằm trong địa chỉ trang nên có thể gửi link cho người khác xem đúng góc nhìn đó." },
+      { term: "Phân khúc", en: "segment", body: "Bộ lọc thiết bị (Desktop / Phone / Tablet) và loại người xem (New / Returning) ở thanh trên. Bộ lọc nằm trong địa chỉ trang nên có thể gửi link cho người khác xem đúng góc nhìn đó." },
       { term: "So với kỳ trước", body: "Mỗi KPI được so với khoảng thời gian liền trước có cùng độ dài, cùng bộ lọc. “No earlier data” là kỳ trước chưa có số liệu." },
       { term: "Trung bình vs trung vị", body: "Trung bình bị kéo lệch bởi vài lượt rất dài; trung vị (median) là giá trị ở giữa, phản ánh lượt “điển hình” tốt hơn." },
       { term: "Cỡ mẫu (n)", body: "Với dưới 5 visit, Findings tạm ẩn vì tỉ lệ chưa có ý nghĩa. Muốn kết luận chắc chắn về một trang hay một thay đổi, nên chờ ít nhất khoảng 30 lượt cho mỗi nhóm so sánh." },
@@ -196,6 +196,7 @@ const TOC: [string, string][] = [
   ["Cách dùng dashboard", "cach-dung"],
   ["Các tab", "cac-tab"],
   ["Thuật ngữ", "thuat-ngu"],
+  ["Bot được loại thế nào", "bot"],
   ["Ánh mắt được ước lượng thế nào", "anh-mat"],
   ["Ngưỡng tham khảo", "nguong"],
   ["Quy trình gợi ý", "quy-trinh"],
@@ -236,14 +237,20 @@ export default function GuidePage() {
                 trước có cùng độ dài.
               </li>
               <li>
-                <b>Tab:</b> Overview, Attention, Journeys, Friction, Audience, Visits — mỗi tab trả lời một câu hỏi.
+                <b>Tab:</b> Tổng quan, Sự chú ý, Hành trình, Điểm vướng, Người xem, Lượt truy cập — mỗi tab trả lời một
+                câu hỏi.
+              </li>
+              <li>
+                <b>Tooltip:</b> mọi thuật ngữ có gạch chân chấm đều giải thích được — rê chuột (hoặc Tab bàn phím) vào để
+                đọc.
               </li>
               <li>
                 <b>Bộ lọc:</b> chọn thiết bị và loại người xem để so sánh các nhóm (ví dụ chỉ xem người dùng điện thoại).
+                Chọn “Bot (đã loại)” để xem riêng các lượt bị coi là bot.
               </li>
               <li>
-                <b>Export CSV / JSON:</b> tải dữ liệu thô theo bộ lọc hiện tại. CSV có một dòng cho mỗi lượt xem trang,
-                mở được bằng Google Sheets hay Excel; JSON chứa toàn bộ từng visit.
+                <b>Xuất CSV / JSON:</b> tải dữ liệu thô theo bộ lọc hiện tại. CSV có một dòng cho mỗi lượt xem trang,
+                mở được bằng Google Sheets hay Excel; JSON chứa toàn bộ từng lượt truy cập.
               </li>
               <li>
                 <b>Rê chuột</b> lên biểu đồ để xem số cụ thể; <b>lăn chuột</b> trên khung xem trước để cuộn trang.
@@ -289,6 +296,42 @@ export default function GuidePage() {
             ))}
           </section>
 
+          <section id="bot">
+            <h2>Bot được loại thế nào</h2>
+            <p>
+              Nhiều lượt “từ khắp thế giới” thực ra là máy: Facebook mở mọi link được chia sẻ để tạo ảnh xem trước và
+              quét link độc hại, cùng với crawler, công cụ SEO, trình quét bảo mật. Những bot tự xưng tên bị chặn ngay khi
+              gửi dữ liệu; những bot giả làm trình duyệt thật được nhận ra khi đọc số liệu, theo các dấu hiệu:
+            </p>
+            <ul>
+              <li>
+                <b>Từ data center:</b> “thành phố” là thị trấn nổi tiếng vì data center của Meta, Google, Amazon,
+                Microsoft (Prineville, Altoona, Luleå, Council Bluffs, Ashburn, Boardman…), trừ khi có thao tác rõ ràng
+                của người.
+              </li>
+              <li>
+                <b>Kiểm tra link của Facebook:</b> mở từ facebook.com nhưng không phải trong app Facebook, và không ai
+                dùng trang.
+              </li>
+              <li>
+                <b>Hàng loạt từ máy chủ Linux:</b> nhiều lượt Chrome trên Linux từ cùng nơi trong cùng 2 phút.
+              </li>
+              <li>
+                <b>Không có thao tác nào:</b> không rê chuột, không cuộn, không chạm, không phím — và thêm một dấu hiệu
+                máy (Linux, đến hàng loạt, hoặc ở lại dưới 3 giây).
+              </li>
+              <li>
+                <b>Trình duyệt tự động:</b> trình duyệt tự để lộ là được điều khiển bằng script.
+              </li>
+            </ul>
+            <p>
+              Bot không tính vào bất kỳ số liệu nào. Đầu dashboard ghi số bot đã loại; chọn “Bot (đã loại)” trong bộ lọc
+              để kiểm tra lại. Vì phân loại diễn ra lúc đọc số liệu, quy tắc mới áp dụng cho cả dữ liệu cũ. Lưu ý: một
+              người thật mở trang rồi đóng ngay trong vòng 3 giây mà không chạm gì cũng bị coi là bot — lượt như vậy
+              không cho biết gì về trải nghiệm.
+            </p>
+          </section>
+
           <section id="anh-mat">
             <h2>Ánh mắt được ước lượng thế nào</h2>
             <p>
@@ -327,9 +370,9 @@ export default function GuidePage() {
                 <thead>
                   <tr>
                     <th>Chỉ số</th>
-                    <th>✓ Good</th>
-                    <th>! Cần cải thiện</th>
-                    <th>✕ Kém</th>
+                    <th>✓ Tốt</th>
+                    <th>! Cảnh báo</th>
+                    <th>✕ Nghiêm trọng</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -371,13 +414,13 @@ export default function GuidePage() {
             <h2>Quy trình gợi ý</h2>
             <ol>
               <li>
-                <b>Overview → Findings:</b> chọn vấn đề nghiêm trọng nhất.
+                <b>Tổng quan → Phát hiện:</b> chọn vấn đề nghiêm trọng nhất.
               </li>
               <li>
-                <b>Attention / Friction:</b> xem vấn đề nằm ở đâu trên trang (heatmap, AOI, problem elements).
+                <b>Sự chú ý / Điểm vướng:</b> xem vấn đề nằm ở đâu trên trang (bản đồ nhiệt, AOI, phần tử gây khó chịu).
               </li>
               <li>
-                <b>Visits → Replay:</b> xem lại vài lượt cụ thể để hiểu vì sao.
+                <b>Lượt truy cập → Phát lại:</b> xem lại vài lượt cụ thể để hiểu vì sao.
               </li>
               <li>
                 <b>Đặt giả thuyết</b> (ví dụ: “Nút Book a call bị khuất nên ít người bấm”) và sửa trang.
@@ -396,7 +439,11 @@ export default function GuidePage() {
                 Vercel, dữ liệu được lưu trong Upstash Redis (biến <code>KV_REST_API_URL</code> /{" "}
                 <code>KV_REST_API_TOKEN</code>) và giữ 180 ngày.
               </li>
-              <li>Địa chỉ IP của người xem không bao giờ được lưu, chỉ lưu quốc gia và thành phố suy ra từ nó.</li>
+              <li>
+                Địa chỉ IP gốc không được lưu. Chỉ lưu quốc gia và thành phố suy ra từ nó, và một mã băm có khoá bí mật
+                (hiện ra như “IP #a3f9c2”) để nhận ra các lượt cùng IP và đặt tên — từ mã này không đọc ngược ra IP được.
+              </li>
+              <li>Tên bạn đặt cho IP hoặc trình duyệt chỉ hiện trong dashboard, sau mật khẩu.</li>
               <li>
                 Trình duyệt đã mở dashboard sẽ tự được bỏ ra khỏi số liệu, để lượt xem của chính bạn không làm sai số.
                 Bạn có thể bật lại ở đây:

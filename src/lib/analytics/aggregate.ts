@@ -1,4 +1,5 @@
 import { workProjects } from "@/data/projects";
+import { classifyBots, type BotReason } from "./bots";
 import { BANDS, DEAD, GAZE_POINTER, RAGE, type PageView, type Session } from "./types";
 
 /**
@@ -13,6 +14,10 @@ import { BANDS, DEAD, GAZE_POINTER, RAGE, type PageView, type Session } from "./
  * - Dead click: a click on text or a picture that isn't a control.
  * - Case study read: 75% of the page or 60s on it.
  * - Contact: Book a call, email (link or copied address) or a social profile.
+ * - Bots (bots.ts) are left out of everything, unless the visitor filter asks
+ *   for them alone.
+ *
+ * Labels and findings are in Vietnamese, the language the dashboard reads in.
  */
 
 export type Count = { label: string; count: number; hint?: string };
@@ -108,6 +113,9 @@ export type Friction = {
 
 export type VisitRow = {
   sid: string;
+  vid: string;
+  /** Keyed hash of the IP, for naming; absent on visits stored before it. */
+  ip?: string;
   start: number;
   n: number;
   location: string;
@@ -161,6 +169,8 @@ export type DashboardData = {
   friction: Friction;
   vitals: VitalStat[];
   recent: VisitRow[];
+  /** Visits in the range judged to be bots, and why. */
+  bots: { count: number; reasons: Count[] };
 };
 
 const BOUNCE_MS = 10_000;
@@ -176,14 +186,28 @@ const SOCIAL_HOSTS = ["behance.net", "x.com", "twitter.com", "linkedin.com", "t.
 const CASE_STUDIES = new Set(workProjects.map((p) => `/work/${p.slug}`));
 
 export const GOALS: { key: string; label: string }[] = [
-  { key: "case-study", label: "Opened a case study" },
-  { key: "case-study-read", label: "Read a case study" },
-  { key: "booking", label: "Clicked Book a call" },
-  { key: "email", label: "Email (clicked or copied)" },
-  { key: "social", label: "Opened a social profile" },
-  { key: "resume", label: "Opened the resume" },
+  { key: "case-study", label: "Mở case study" },
+  { key: "case-study-read", label: "Đọc case study" },
+  { key: "booking", label: "Bấm Book a call" },
+  { key: "email", label: "Email (bấm hoặc copy)" },
+  { key: "social", label: "Mở mạng xã hội" },
+  { key: "resume", label: "Mở resume" },
 ];
+
+export const BOT_REASONS: Record<BotReason, string> = {
+  headless: "Trình duyệt tự động",
+  datacenter: "Từ data center",
+  "link-preview": "Kiểm tra link của Facebook",
+  burst: "Hàng loạt từ máy chủ Linux",
+  "no-interaction": "Không có thao tác nào",
+};
 const CONTACT = ["booking", "email", "social"];
+
+export const DEVICE_NAMES: Record<string, string> = {
+  desktop: "Máy tính",
+  mobile: "Điện thoại",
+  tablet: "Máy tính bảng",
+};
 
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const activeOf = (s: Session) => sum(s.pages.map((p) => p.active));
@@ -245,11 +269,14 @@ const isFrustrated = (s: Session) =>
   s.pages.some((p) => rageBursts(p) > 0 || deadClicks(p) > 0 || (p.errors ?? []).length > 0) ||
   uturnPages(s).length > 0;
 
+/** The visits a filter asks for. Bots only when it asks for them alone. */
 export function segment(sessions: Session[], filters: Filters) {
+  const bots = classifyBots(sessions);
   return sessions.filter(
     (s) =>
+      (filters.visitor === "bots" ? bots.has(s.sid) : !bots.has(s.sid)) &&
       (filters.device === "all" || s.device === filters.device) &&
-      (filters.visitor === "all" || (filters.visitor === "new" ? s.n <= 1 : s.n > 1)),
+      (filters.visitor === "new" ? s.n <= 1 : filters.visitor === "returning" ? s.n > 1 : true),
   );
 }
 
@@ -259,11 +286,11 @@ function tally(values: string[], limit = 8): Count[] {
   const sorted = [...map].sort((a, b) => b[1] - a[1]).map(([label, count]) => ({ label, count }));
   if (sorted.length <= limit) return sorted;
   const rest = sum(sorted.slice(limit - 1).map((c) => c.count));
-  return [...sorted.slice(0, limit - 1), { label: "Other", count: rest }];
+  return [...sorted.slice(0, limit - 1), { label: "Khác", count: rest }];
 }
 
-const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
-const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
+const countryNames = new Intl.DisplayNames(["vi"], { type: "region" });
+const languageNames = new Intl.DisplayNames(["vi"], { type: "language" });
 
 function countryName(code?: string) {
   if (!code || code === "XX") return "";
@@ -278,7 +305,7 @@ function languageName(tag: string) {
   try {
     return languageNames.of(tag.split("-")[0]) ?? tag;
   } catch {
-    return tag || "Unknown";
+    return tag || "Không rõ";
   }
 }
 
@@ -306,7 +333,7 @@ function locationOf(s: Session) {
   const country = countryName(s.geo.country);
   if (s.geo.city) return country ? `${s.geo.city}, ${country}` : s.geo.city;
   if (country) return country;
-  return tzCity(s.tz) ? `~${tzCity(s.tz)}` : "Unknown";
+  return tzCity(s.tz) ? `~${tzCity(s.tz)}` : "Không rõ";
 }
 
 function kpisOf(sessions: Session[]): Kpis {
@@ -396,8 +423,8 @@ function insightsOf(
     return [
       {
         level: "info",
-        title: `Collecting data: ${sessions.length} of ${MIN_N} visits`,
-        detail: "Findings appear once there are enough visits for the rates to mean something.",
+        title: `Đang thu thập dữ liệu: ${sessions.length}/${MIN_N} lượt truy cập`,
+        detail: "Phát hiện sẽ xuất hiện khi đủ lượt truy cập để các tỉ lệ có ý nghĩa.",
       },
     ];
   }
@@ -414,8 +441,8 @@ function insightsOf(
   if (worst && worst.loss > 0.5) {
     out.push({
       level: worst.loss > 0.8 ? "critical" : "warning",
-      title: `Biggest drop-off: “${worst.from.label}” → “${worst.to.label}”`,
-      detail: `${pctText(worst.loss)} of visits that ${worst.from.label.toLowerCase()} never ${worst.to.label.toLowerCase()} (${worst.from.count} → ${worst.to.count}).`,
+      title: `Rơi rụng nhiều nhất: “${worst.from.label}” → “${worst.to.label}”`,
+      detail: `${pctText(worst.loss)} số lượt ở bước “${worst.from.label}” không đi tiếp tới “${worst.to.label}” (${worst.from.count} → ${worst.to.count}).`,
     });
   }
 
@@ -423,8 +450,8 @@ function insightsOf(
   if (leaky) {
     out.push({
       level: leaky.exitRate >= 0.7 ? "warning" : "info",
-      title: `${leaky.path} ends ${pctText(leaky.exitRate)} of the visits that see it`,
-      detail: `Average ${secText(leaky.avgActive)} on the page and ${pctText(leaky.avgDepth)} scrolled before leaving. Give it a clear next step.`,
+      title: `${leaky.path} là trang cuối của ${pctText(leaky.exitRate)} lượt xem nó`,
+      detail: `Trung bình ${secText(leaky.avgActive)} trên trang và cuộn ${pctText(leaky.avgDepth)} trước khi rời đi. Hãy cho người xem một bước tiếp theo rõ ràng.`,
     });
   }
 
@@ -442,36 +469,37 @@ function insightsOf(
     if (drop >= 0.2) {
       out.push({
         level: "warning",
-        title: `Scroll cliff on ${a.path} at ${Math.round((at / BANDS) * 100)}% down`,
-        detail: `${pctText(drop)} of views stop there. Whatever sits at that depth loses readers — check whether it reads as the end of the page.`,
+        title: `Điểm rơi khi cuộn trên ${a.path}, ở ${Math.round((at / BANDS) * 100)}% chiều dài trang`,
+        detail: `${pctText(drop)} lượt xem dừng lại ở đó. Nội dung ở độ sâu này đang làm mất người đọc — kiểm tra xem nó có trông như đã hết trang không.`,
       });
     }
   }
 
   const hot = data.friction.elements[0];
   if (hot && hot.rage + hot.dead >= 2) {
+    const parts = [hot.rage ? `${hot.rage} rage click` : "", hot.dead ? `${hot.dead} dead click` : ""].filter(Boolean);
     out.push({
       level: hot.rage ? "critical" : "warning",
-      title: `“${hot.label}” on ${hot.path} gets ${hot.rage ? `${hot.rage} rage` : ""}${hot.rage && hot.dead ? " and " : ""}${hot.dead ? `${hot.dead} dead` : ""} clicks`,
+      title: `“${hot.label}” trên ${hot.path} bị ${parts.join(" và ")}`,
       detail: hot.rage
-        ? "People click it again and again: it is slow to respond or doesn't do what they expect."
-        : "People expect it to be clickable. Link it, or make it look less like a control.",
+        ? "Người xem bấm đi bấm lại: phần tử phản hồi chậm hoặc không làm điều họ mong đợi."
+        : "Người xem tưởng nó bấm được. Hãy gắn link cho nó, hoặc làm nó bớt giống một nút bấm.",
     });
   }
 
   if (data.friction.uturns >= 3) {
     out.push({
       level: "warning",
-      title: `${data.friction.uturns} U-turns: pages left within 5s for another`,
-      detail: "The link that brought them there promised something the page didn't show at first sight.",
+      title: `${data.friction.uturns} lần quay đầu: rời trang trong 5 giây để sang trang khác`,
+      detail: "Link dẫn tới trang đã hứa hẹn điều mà trang không cho thấy ngay khi mở ra.",
     });
   }
 
   if (data.friction.errorVisits > 0) {
     out.push({
       level: "critical",
-      title: `Script errors in ${data.friction.errorVisits} visit${data.friction.errorVisits > 1 ? "s" : ""}`,
-      detail: `Most common: ${data.friction.errors[0]?.label ?? "—"}`,
+      title: `Lỗi script trong ${data.friction.errorVisits} lượt truy cập`,
+      detail: `Gặp nhiều nhất: ${data.friction.errors[0]?.label ?? "—"}`,
     });
   }
 
@@ -484,8 +512,8 @@ function insightsOf(
     if (poor.length) {
       out.push({
         level: "warning",
-        title: `${v.path} is slow for a quarter of visitors`,
-        detail: `75th percentile: ${poor.join(", ")} — rated poor by Google's Core Web Vitals.`,
+        title: `${v.path} chậm với một phần tư người xem`,
+        detail: `Mức p75: ${poor.join(", ")} — bị Google xếp loại kém theo Core Web Vitals.`,
       });
     }
   }
@@ -498,11 +526,11 @@ function insightsOf(
     const dk = kpisOf(desk);
     const ph = kpisOf(phone);
     if (Math.abs(dk.bounceRate - ph.bounceRate) >= 0.2) {
-      const worse = dk.bounceRate > ph.bounceRate ? "Desktop" : "Phone";
+      const worse = dk.bounceRate > ph.bounceRate ? "máy tính" : "điện thoại";
       out.push({
         level: "warning",
-        title: `${worse} visitors bounce far more`,
-        detail: `Bounce rate ${pctText(dk.bounceRate)} on desktop vs ${pctText(ph.bounceRate)} on phones.`,
+        title: `Người xem trên ${worse} thoát nhiều hơn hẳn`,
+        detail: `Tỉ lệ thoát ${pctText(dk.bounceRate)} trên máy tính so với ${pctText(ph.bounceRate)} trên điện thoại.`,
       });
     }
   }
@@ -512,13 +540,13 @@ function insightsOf(
   if (star) {
     out.push({
       level: "good",
-      title: `Most looked-at on the home page: ${star.label}`,
-      detail: `Seen in ${pctText(star.seenBy)} of views, about ${star.dwell.toFixed(1)}s each, first seen after ${star.ttff.toFixed(1)}s.`,
+      title: `Được nhìn nhiều nhất ở trang chủ: ${star.label}`,
+      detail: `Được nhìn trong ${pctText(star.seenBy)} lượt xem, khoảng ${star.dwell.toFixed(1)}s mỗi lượt, lần đầu được nhìn sau ${star.ttff.toFixed(1)}s.`,
     });
   }
 
   if (!out.length) {
-    out.push({ level: "good", title: "No problems stand out", detail: "No step, page or element is far off the rest." });
+    out.push({ level: "good", title: "Không có vấn đề nổi bật", detail: "Không bước, trang hay phần tử nào lệch hẳn so với phần còn lại." });
   }
   const rank = { critical: 0, warning: 1, info: 2, good: 3 };
   return out.sort((a, b) => rank[a.level] - rank[b.level]);
@@ -531,6 +559,7 @@ export function aggregate(
 ): DashboardData {
   const sessions = segment(all, opts.filters);
   const previous = segment(allPrevious, opts.filters);
+  const botReasons = classifyBots(all);
   const { timeZone } = opts;
   const sorted = [...sessions].sort((a, b) => b.start - a.start);
 
@@ -655,12 +684,12 @@ export function aggregate(
     return { key, label, visits, rate: sessions.length ? visits / sessions.length : 0 };
   });
   const steps: [string, string, (s: Session) => boolean][] = [
-    ["Landed", "Every visit", () => true],
-    ["Engaged", "10s+ or a second page", isEngaged],
-    ["Browsed work", "Opened /work or a project", (s) => s.pages.some((p) => p.path.startsWith("/work"))],
-    ["Opened a case study", "Any /work/<project>", (s) => goalSets.get(s.sid)!.has("case-study")],
-    ["Read a case study", "75% of it or 60s", (s) => goalSets.get(s.sid)!.has("case-study-read")],
-    ["Reached out", "Book a call, email or social", hasContact],
+    ["Vào trang", "Mọi lượt truy cập", () => true],
+    ["Có tương tác", "10s trở lên hoặc trang thứ hai", isEngaged],
+    ["Xem Work", "Mở /work hoặc một project", (s) => s.pages.some((p) => p.path.startsWith("/work"))],
+    ["Mở case study", "Bất kỳ /work/<project>", (s) => goalSets.get(s.sid)!.has("case-study")],
+    ["Đọc case study", "75% trang hoặc 60s", (s) => goalSets.get(s.sid)!.has("case-study-read")],
+    ["Liên hệ", "Book a call, email hoặc mạng xã hội", hasContact],
   ];
   let pool = sessions;
   const funnel: FunnelStep[] = steps.map(([label, hint, test]) => {
@@ -742,13 +771,16 @@ export function aggregate(
     const list = ordered(s);
     const last = list[list.length - 1];
     const flags = [
-      list.some((p) => rageBursts(p) > 0) ? "rage" : "",
+      list.some((p) => rageBursts(p) > 0) ? "rage click" : "",
       list.some((p) => deadClicks(p) > 0) ? "dead click" : "",
-      uturnPages(s).length ? "u-turn" : "",
-      list.some((p) => (p.errors ?? []).length) ? "error" : "",
+      uturnPages(s).length ? "quay đầu" : "",
+      list.some((p) => (p.errors ?? []).length) ? "lỗi" : "",
+      botReasons.get(s.sid) ? BOT_REASONS[botReasons.get(s.sid)!] : "",
     ].filter(Boolean);
     return {
       sid: s.sid,
+      vid: s.vid,
+      ip: s.ip,
       start: s.start,
       n: s.n,
       location: locationOf(s),
@@ -774,12 +806,12 @@ export function aggregate(
     goals,
     daily: [...daily.values()],
     week,
-    countries: tally(sessions.map((s) => countryName(s.geo.country) || "Unknown")).map((c) => ({
+    countries: tally(sessions.map((s) => countryName(s.geo.country) || "Không rõ")).map((c) => ({
       ...c,
       hint: flagOf(sessions.find((s) => countryName(s.geo.country) === c.label)?.geo.country),
     })),
     cities: tally(sessions.map(locationOf)),
-    devices: tally(sessions.map((s) => s.device[0].toUpperCase() + s.device.slice(1))),
+    devices: tally(sessions.map((s) => DEVICE_NAMES[s.device] ?? s.device)),
     browsers: tally(sessions.map((s) => s.browser)),
     os: tally(sessions.map((s) => s.os)),
     screens: tally(sessions.map((s) => screenClass(s.pages[0]?.vw || s.screen[0]))),
@@ -788,7 +820,7 @@ export function aggregate(
       label,
       count: sessions.filter((s) => bucket(activeOf(s), DURATION_BUCKETS) === label).length,
     })),
-    referrers: tally(sessions.map((s) => s.ref || "Direct")),
+    referrers: tally(sessions.map((s) => s.ref || "Trực tiếp")),
     campaigns: tally(
       sessions.filter((s) => s.utm?.source).map((s) => [s.utm!.source, s.utm!.medium, s.utm!.campaign].filter(Boolean).join(" / ")),
     ),
@@ -798,9 +830,13 @@ export function aggregate(
       label,
       count: exitPages.filter((p) => bucket(p.depth, DEPTH_BUCKETS) === label).length,
     })),
-    exitHeadings: tally(exitPages.map((p) => p.heading ?? "(no heading)"), 6),
+    exitHeadings: tally(exitPages.map((p) => p.heading ?? "(không có tiêu đề)"), 6),
     heat,
     recent,
+    bots: {
+      count: botReasons.size,
+      reasons: tally([...botReasons.values()].map((r) => BOT_REASONS[r])),
+    },
     ...partial,
   };
 }

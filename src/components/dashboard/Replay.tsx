@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEAD, GAZE_POINTER, RAGE, type PageView, type Session } from "@/lib/analytics/types";
 import { fmtDuration } from "./charts";
 import { drawDot, Stage, type View } from "./Stage";
+import { Term } from "./Term";
+
+const DEVICES: Record<string, string> = { desktop: "máy tính", mobile: "điện thoại", tablet: "máy tính bảng" };
 
 /**
  * One visit played back: the page in a frame at the visitor's window size,
@@ -167,7 +170,7 @@ function PagePlayer({ page }: { page: PageView }) {
     <div>
       <div className="stage-tools" style={{ marginTop: 12 }}>
         <button className="btn primary" onClick={() => (t >= duration ? (setT(0), setPlaying(true)) : setPlaying(!playing))}>
-          {playing ? "Pause" : t >= duration ? "Replay" : "Play"}
+          {playing ? "Tạm dừng" : t >= duration ? "Phát lại từ đầu" : "Phát"}
         </button>
         {[1, 2, 4].map((s) => (
           <button key={s} className="btn" aria-pressed={speed === s} onClick={() => setSpeed(s)} style={speed === s ? { background: "var(--ring)" } : undefined}>
@@ -178,9 +181,9 @@ function PagePlayer({ page }: { page: PageView }) {
           {fmtDuration(t)} / {fmtDuration(duration)}
         </span>
         <span style={{ color: "var(--muted)" }}>
-          {page.vw}×{page.vh} · {page.clicks.length} clicks · blue ring = estimated gaze (solid: following the
-          pointer, dashed: predicted from reading position)
-          {lastClick?.[3] ? ` · last click: ${lastClick[3]}` : ""}
+          {page.vw}×{page.vh} · {page.clicks.length} click · vòng xanh = ánh mắt ước lượng (viền liền: theo con
+          trỏ, viền đứt: dự đoán theo vị trí đọc)
+          {lastClick?.[3] ? ` · click gần nhất: ${lastClick[3]}` : ""}
         </span>
       </div>
       <input
@@ -193,7 +196,7 @@ function PagePlayer({ page }: { page: PageView }) {
           setPlaying(false);
           setT(Number(e.target.value));
         }}
-        aria-label="Replay position"
+        aria-label="Vị trí phát lại"
       />
       <Stage path={page.path} width={page.vw || 1440} height={page.vh || 900} draw={draw} scrollTop={scrollY} />
     </div>
@@ -215,7 +218,7 @@ export function Replay({ sid, onClose }: { sid: string; onClose: () => void }) {
         setSession(s);
         setPageId(s.pages[0]?.id ?? "");
       })
-      .catch((e) => setError(`Couldn’t load this visit (${e.message}).`));
+      .catch((e) => setError(`Không tải được lượt truy cập này (${e.message}).`));
   }, [sid]);
 
   const page = session?.pages.find((p) => p.id === pageId);
@@ -224,16 +227,18 @@ export function Replay({ sid, onClose }: { sid: string; onClose: () => void }) {
     <section className="card span-12" id="replay">
       <div className="card-row">
         <div>
-          <h2>Visit replay</h2>
+          <h2>
+            <Term k="replay" />
+          </h2>
           <p className="sub">
             {session
-              ? `${new Date(session.start).toLocaleString()} · ${session.device} · ${session.browser} on ${session.os} · visit #${session.n}`
-              : error || "Loading…"}
+              ? `${new Date(session.start).toLocaleString("vi-VN")} · ${DEVICES[session.device] ?? session.device} · ${session.browser} trên ${session.os} · lần ${session.n}`
+              : error || "Đang tải…"}
           </p>
         </div>
         <div className="stage-tools">
           {session && session.pages.length > 1 ? (
-            <select className="select" value={pageId} onChange={(e) => setPageId(e.target.value)} aria-label="Page">
+            <select className="select" value={pageId} onChange={(e) => setPageId(e.target.value)} aria-label="Trang">
               {session.pages.map((p, i) => (
                 <option key={p.id} value={p.id}>
                   {i + 1}. {p.path} — {fmtDuration(p.active)}
@@ -242,7 +247,7 @@ export function Replay({ sid, onClose }: { sid: string; onClose: () => void }) {
             </select>
           ) : null}
           <button className="btn" onClick={onClose}>
-            Close
+            Đóng
           </button>
         </div>
       </div>

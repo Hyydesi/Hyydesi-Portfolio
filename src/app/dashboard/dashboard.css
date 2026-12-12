@@ -678,3 +678,70 @@
 }
 .dash-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .dash-head-actions > a.btn { text-decoration: none; padding: 8px 12px; font-size: 13px; }
+
+/* Terms explain themselves on hover or focus (Term.tsx). */
+.term {
+  text-decoration: underline dotted var(--muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: help;
+  border-radius: 3px;
+}
+.term:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.term-tip {
+  position: fixed;
+  z-index: 60;
+  display: block;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-2);
+  box-shadow: 0 0 0 1px var(--ring), 0 8px 24px rgba(0, 0, 0, 0.14);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  pointer-events: none;
+}
+.term-tip b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* The name a visitor or an IP was given, edited in place. */
+.name-cell { display: grid; gap: 2px; min-width: 150px; }
+.name-cell .name-btn {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 6px;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.name-cell .name-btn:hover { background: var(--wash); }
+.name-cell .name-btn.empty { color: var(--muted); }
+.name-cell .ip { color: var(--muted); font-size: 11.5px; }
+.name-edit { display: flex; gap: 4px; align-items: center; }
+.name-edit input {
+  font: inherit;
+  font-size: 13px;
+  width: 120px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.name-edit select { font: inherit; font-size: 12px; padding: 3px 4px; border-radius: 6px; }
+.bot-note { color: var(--muted); font-size: 12.5px; }
+.bot-note a { color: var(--ink-2); }

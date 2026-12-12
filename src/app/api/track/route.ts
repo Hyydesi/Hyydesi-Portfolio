@@ -1,12 +1,15 @@
 import type { NextRequest } from "next/server";
 import { store } from "@/lib/analytics/store";
 import { BANDS, type Beacon, type Geo, type PageView, type Session } from "@/lib/analytics/types";
+import { inAppOf } from "@/lib/analytics/bots";
+import { ipHashOf } from "@/lib/analytics/ip";
 import { isBot, parseUserAgent } from "@/lib/analytics/ua";
 
 /**
  * Takes the tracker's flushes (components/Tracker.tsx). Each one carries the
  * page being watched in full, so it simply replaces that page in the visit.
- * The visitor's IP is never stored — only the place the host derives from it.
+ * The visitor's IP is never stored — only the place the host derives from it,
+ * and a keyed hash of it to tell visits from one address apart (ip.ts).
  */
 
 export const dynamic = "force-dynamic";
@@ -118,6 +121,8 @@ export async function POST(req: NextRequest) {
       medium: str(beacon.utm?.medium, 60) || undefined,
       campaign: str(beacon.utm?.campaign, 60) || undefined,
     },
+    app: inAppOf(ua),
+    ip: ipHashOf(req),
     geo: geoFrom(req),
     pages: [],
   };
@@ -129,6 +134,8 @@ export async function POST(req: NextRequest) {
     if (at >= 0) session.pages[at] = page;
     else if (session.pages.length < 100) session.pages.push(page);
   }
+  const hints = list(beacon.hints, 5).map((h) => str(h, 30)).filter(Boolean);
+  if (hints.length) session.hints = hints;
   session.updated = now;
 
   try {

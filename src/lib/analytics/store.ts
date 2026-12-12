@@ -12,6 +12,8 @@ import type { Session } from "./types";
 
 const KEEP_DAYS = 180;
 const INDEX = "visits";
+/** Names the owner gave visitors and IPs: "v:<visitor id>" or "ip:<hash>" → name. */
+const NAMES = "names";
 const key = (sid: string) => `visit:${sid}`;
 
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
@@ -21,6 +23,9 @@ type Store = {
   get(sid: string): Promise<Session | null>;
   put(session: Session): Promise<void>;
   list(from: number, to: number): Promise<Session[]>;
+  names(): Promise<Record<string, string>>;
+  /** An empty name removes it. */
+  setName(key: string, name: string): Promise<void>;
 };
 
 async function redis(commands: (string | number)[][]) {
@@ -60,9 +65,19 @@ const redisStore: Store = {
     }
     return sessions;
   },
+  async names() {
+    const [flat] = (await redis([["HGETALL", NAMES]])) as [string[]];
+    const out: Record<string, string> = {};
+    for (let i = 0; i + 1 < (flat ?? []).length; i += 2) out[flat[i]] = flat[i + 1];
+    return out;
+  },
+  async setName(key, name) {
+    await redis([name ? ["HSET", NAMES, key, name] : ["HDEL", NAMES, key]]);
+  },
 };
 
 const FILE = path.join(process.cwd(), ".analytics", "visits.json");
+const NAMES_FILE = path.join(process.cwd(), ".analytics", "names.json");
 
 async function readFile(): Promise<Record<string, Session>> {
   try {
@@ -91,6 +106,20 @@ const fileStore: Store = {
   },
   async list(from, to) {
     return Object.values(await readFile()).filter((s) => s.start >= from && s.start <= to);
+  },
+  async names() {
+    try {
+      return JSON.parse(await fs.readFile(NAMES_FILE, "utf8"));
+    } catch {
+      return {};
+    }
+  },
+  async setName(key, name) {
+    const all = await this.names();
+    if (name) all[key] = name;
+    else delete all[key];
+    await fs.mkdir(path.dirname(NAMES_FILE), { recursive: true });
+    await fs.writeFile(NAMES_FILE, JSON.stringify(all));
   },
 };
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { markIntroSeen } from "@/components/introSeen";
 import { NO_TRACK_KEY } from "@/components/Tracker";
-import type { DashboardData, HeatLayer, Kpis } from "@/lib/analytics/aggregate";
+import type { DashboardData, HeatLayer, Kpis, VisitRow } from "@/lib/analytics/aggregate";
 import { DEAD, RAGE } from "@/lib/analytics/types";
 import {
   BarList,
@@ -17,24 +17,29 @@ import {
   vitalLevel,
   WeekGrid,
 } from "./charts";
+import type { GlossaryKey } from "./glossary";
 import { Replay } from "./Replay";
 import { drawDot, drawHeat, Stage, type View } from "./Stage";
+import { label, Term } from "./Term";
 
 /**
  * /dashboard: who came to the portfolio, from where, on what, what they
  * looked at and did, where they got stuck, and how many got in touch — laid
- * out the way a UX research readout runs, one tab per question.
+ * out the way a UX research readout runs, one tab per question. In
+ * Vietnamese, every term explaining itself on hover (glossary.ts).
  */
 
 const SECTIONS = [
-  ["overview", "Overview"],
-  ["attention", "Attention"],
-  ["journeys", "Journeys"],
-  ["friction", "Friction"],
-  ["audience", "Audience"],
-  ["visits", "Visits"],
+  ["overview", "Tổng quan"],
+  ["attention", "Sự chú ý"],
+  ["journeys", "Hành trình"],
+  ["friction", "Điểm vướng"],
+  ["audience", "Người xem"],
+  ["visits", "Lượt truy cập"],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
+
+const DEVICES: Record<string, string> = { desktop: "Máy tính", mobile: "Điện thoại", tablet: "Máy tính bảng" };
 
 const one = (v: number) => v.toFixed(1);
 
@@ -49,39 +54,33 @@ function Delta({
   invert?: boolean;
   format?: (v: number) => string;
 }) {
-  if (!before) return <span className="delta">No earlier data</span>;
+  if (!before) return <span className="delta">Chưa có dữ liệu kỳ trước</span>;
   const change = (now - before) / before;
   const good = invert ? change < 0 : change > 0;
   const flat = Math.abs(change) < 0.005;
   const arrow = flat ? "→" : change > 0 ? "↑" : "↓";
   return (
     <span className={`delta ${flat ? "" : good ? "up" : "down"}`}>
-      {arrow} {pct(Math.abs(change))} vs {format(before)} before
+      {arrow} {pct(Math.abs(change))} so với {format(before)} kỳ trước
     </span>
   );
 }
 
-type Tile = { label: string; key: keyof Kpis; format: (v: number) => string; invert?: boolean; hint: string };
+type Tile = { term: GlossaryKey; key: keyof Kpis; format: (v: number) => string; invert?: boolean; hint: string };
 
 const TILES: Tile[] = [
-  { label: "Visits", key: "visits", format: String, hint: "Sessions; a new one after 30 min away" },
-  { label: "Visitors", key: "visitors", format: String, hint: "Unique browsers" },
-  { label: "Engaged visits", key: "engagedRate", format: pct, hint: "10s+ active or 2+ pages" },
-  { label: "Avg time on site", key: "avgActive", format: fmtDuration, hint: "Active time: tab in use" },
-  { label: "Reached out", key: "contactRate", format: pct, hint: "Book a call, email or social" },
-  { label: "Return rate", key: "returnRate", format: pct, hint: "Visitors who came back" },
-  { label: "Bounce rate", key: "bounceRate", format: pct, invert: true, hint: "One page, under 10s" },
-  { label: "Pages per visit", key: "pagesPerVisit", format: one, hint: "Page views ÷ visits" },
-  { label: "Avg scroll depth", key: "avgDepth", format: pct, hint: "Furthest point, per page view" },
-  { label: "Read to the end", key: "completionRate", format: pct, hint: "Page views reaching 90%" },
-  {
-    label: "Time to first action",
-    key: "medianFirstInput",
-    format: fmtDuration,
-    invert: true,
-    hint: "Median: open → first click, key or scroll",
-  },
-  { label: "Frustrated visits", key: "frustratedRate", format: pct, invert: true, hint: "Rage, dead click, U-turn or error" },
+  { term: "visits", key: "visits", format: String, hint: "Lượt mới sau 30 phút vắng mặt" },
+  { term: "visitors", key: "visitors", format: String, hint: "Số trình duyệt khác nhau" },
+  { term: "engaged", key: "engagedRate", format: pct, hint: "10s trở lên hoặc từ 2 trang" },
+  { term: "avgActive", key: "avgActive", format: fmtDuration, hint: "Chỉ tính lúc đang dùng tab" },
+  { term: "contact", key: "contactRate", format: pct, hint: "Book a call, email hoặc mạng xã hội" },
+  { term: "returnRate", key: "returnRate", format: pct, hint: "Người xem đã quay lại" },
+  { term: "bounce", key: "bounceRate", format: pct, invert: true, hint: "1 trang, dưới 10s" },
+  { term: "pagesPerVisit", key: "pagesPerVisit", format: one, hint: "Lượt xem trang ÷ lượt truy cập" },
+  { term: "avgDepth", key: "avgDepth", format: pct, hint: "Điểm sâu nhất mỗi lượt xem trang" },
+  { term: "completion", key: "completionRate", format: pct, hint: "Lượt xem trang tới 90%" },
+  { term: "firstInput", key: "medianFirstInput", format: fmtDuration, invert: true, hint: "Trung vị: mở trang → thao tác đầu" },
+  { term: "frustrated", key: "frustratedRate", format: pct, invert: true, hint: "Rage, dead click, quay đầu hoặc lỗi" },
 ];
 
 function KpiGrid({ kpis, prev }: { kpis: Kpis; prev: Kpis }) {
@@ -89,7 +88,9 @@ function KpiGrid({ kpis, prev }: { kpis: Kpis; prev: Kpis }) {
     <div className="kpis">
       {TILES.map((t) => (
         <div className="card kpi" key={t.key}>
-          <div className="label">{t.label}</div>
+          <div className="label">
+            <Term k={t.term} />
+          </div>
           <div className="value">{t.format(kpis[t.key])}</div>
           <Delta now={kpis[t.key]} before={prev[t.key]} invert={t.invert} format={t.format} />
           <div className="hint">{t.hint}</div>
@@ -100,13 +101,13 @@ function KpiGrid({ kpis, prev }: { kpis: Kpis; prev: Kpis }) {
 }
 
 function Card({
-  title,
+  term,
   sub,
   span,
   children,
   aside,
 }: {
-  title: string;
+  term: GlossaryKey;
   sub?: string;
   span: 4 | 6 | 8 | 12;
   children: React.ReactNode;
@@ -116,7 +117,9 @@ function Card({
     <section className={`card span-${span}`}>
       <div className="card-row">
         <div>
-          <h2>{title}</h2>
+          <h2>
+            <Term k={term} />
+          </h2>
           {sub ? <p className="sub">{sub}</p> : null}
         </div>
         {aside}
@@ -126,16 +129,25 @@ function Card({
   );
 }
 
-function Table({ head, rows, empty = "No data yet" }: { head: [string, boolean?][]; rows: React.ReactNode[][]; empty?: string }) {
+/** A table whose headers are glossary terms; `true` right-aligns a number column. */
+function Table({
+  head,
+  rows,
+  empty = "Chưa có dữ liệu",
+}: {
+  head: [GlossaryKey | "", boolean?][];
+  rows: React.ReactNode[][];
+  empty?: string;
+}) {
   if (!rows.length) return <div className="empty">{empty}</div>;
   return (
     <div className="table-wrap">
       <table>
         <thead>
           <tr>
-            {head.map(([h, num], i) => (
+            {head.map(([k, num], i) => (
               <th key={i} className={num ? "num" : undefined}>
-                {h}
+                {k ? <Term k={k} /> : null}
               </th>
             ))}
           </tr>
@@ -156,7 +168,7 @@ function Table({ head, rows, empty = "No data yet" }: { head: [string, boolean?]
   );
 }
 
-function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
+function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: [T, React.ReactNode][]; onChange: (v: T) => void; label: string }) {
   return (
     <div className="seg" role="group" aria-label={label}>
       {options.map(([v, text]) => (
@@ -201,76 +213,85 @@ function AttentionTab({ data }: { data: DashboardData }) {
   if (!attention) {
     return (
       <div className="dash-grid">
-        <Card title="Attention" span={12}>
-          <div className="empty">No page views yet</div>
+        <Card term="attentionMap" span={12}>
+          <div className="empty">Chưa có lượt xem trang nào</div>
         </Card>
       </div>
     );
   }
 
   const topClicks = Object.entries(
-    (l?.clicks ?? []).reduce<Record<string, number>>((acc, [, , label]) => {
-      if (label) acc[label] = (acc[label] ?? 0) + 1;
+    (l?.clicks ?? []).reduce<Record<string, number>>((acc, [, , name]) => {
+      if (name) acc[name] = (acc[name] ?? 0) + 1;
       return acc;
     }, {}),
   )
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
-    .map(([label, count]) => ({ label, count }));
+    .map(([name, count]) => ({ label: name, count }));
+
+  const deviceName = device === "desktop" ? "máy tính" : "điện thoại";
 
   return (
     <div className="dash-grid">
       <Card
-        title="Attention map"
-        sub={`The live page with where eyes most likely rested (estimated gaze, blue) or where the pointer went (orange). The strip at left is time on screen for each part of the page. Scroll the preview with the wheel. ${l?.views ?? 0} ${device} views at ~${l?.width}×${l?.height}.`}
+        term="attentionMap"
+        sub={`Trang thật, vẽ đè nơi ánh mắt nhiều khả năng đã dừng (xanh) hoặc nơi con trỏ đi qua (cam). Dải bên trái là thời gian mỗi đoạn trang nằm trên màn hình. Lăn chuột trên khung để cuộn. ${l?.views ?? 0} lượt xem trên ${deviceName}, khung ~${l?.width}×${l?.height}.`}
         span={8}
         aside={
           <div className="stage-tools">
-            <select className="select" value={path} onChange={(e) => setPath(e.target.value)} aria-label="Page">
+            <select className="select" value={path} onChange={(e) => setPath(e.target.value)} aria-label="Trang">
               {data.attention.map((a) => (
                 <option key={a.path} value={a.path}>
                   {a.path} ({a.views})
                 </option>
               ))}
             </select>
-            <Seg label="Device" value={device} onChange={setDevice} options={[["desktop", "Desktop"], ["mobile", "Phone"]]} />
+            <Seg label="Thiết bị" value={device} onChange={setDevice} options={[["desktop", "Máy tính"], ["mobile", "Điện thoại"]]} />
           </div>
         }
       >
         <div className="stage-tools" style={{ marginTop: 4 }}>
           <Seg
-            label="Layer"
+            label="Lớp hiển thị"
             value={layer}
             onChange={setLayer}
-            options={[["gaze", "Gaze (est.)"], ["pointer", "Cursor"], ["none", "None"]]}
+            options={[
+              ["gaze", label("gaze")],
+              ["pointer", label("cursor")],
+              ["none", "Không"],
+            ]}
           />
           <label className="pill">
-            <input type="checkbox" checked={showClicks} onChange={(e) => setShowClicks(e.target.checked)} /> Clicks
+            <input type="checkbox" checked={showClicks} onChange={(e) => setShowClicks(e.target.checked)} /> Click
           </label>
+          <span className="bot-note">
+            <Term k="attentionStrip" /> ở bên trái khung
+          </span>
         </div>
         <Stage path={path} width={l?.width ?? 1440} height={l?.height ?? 900} draw={draw} dwell={attention.dwell} />
         <div className="layer-legend">
           {layer === "gaze" ? (
             <span>
               <i className="ramp" style={{ borderRadius: 4, boxShadow: "none", background: "linear-gradient(90deg, #cde2fb, #2a78d6, #0d366b)" }} />
-              Gaze: less → more
+              <Term k="gaze" />: ít → nhiều
             </span>
           ) : layer === "pointer" ? (
             <span>
               <i className="ramp" style={{ borderRadius: 4, boxShadow: "none", background: "linear-gradient(90deg, #fcba87, #eb6834, #802606)" }} />
-              Cursor: less → more
+              <Term k="cursor" />: ít → nhiều
             </span>
           ) : null}
           {showClicks ? (
             <>
               <span>
-                <i style={{ background: CLICK_COLORS.normal }} /> Click
+                <i style={{ background: CLICK_COLORS.normal }} /> <Term k="click" />
               </span>
               <span>
-                <i style={{ background: CLICK_COLORS.rage }} /> Rage click
+                <i style={{ background: CLICK_COLORS.rage }} /> <Term k="rage" />
               </span>
               <span>
-                <i style={{ background: CLICK_COLORS.dead }} /> Dead click
+                <i style={{ background: CLICK_COLORS.dead }} /> <Term k="dead" />
               </span>
             </>
           ) : null}
@@ -278,37 +299,37 @@ function AttentionTab({ data }: { data: DashboardData }) {
       </Card>
 
       <section className="span-4" style={{ display: "grid", gap: 16, alignContent: "start" }}>
-        <Card title="Scroll reach" sub={`Share of views of ${path} that got this far down`} span={12}>
+        <Card term="reach" sub={`Tỉ lệ lượt xem ${path} cuộn tới từng độ sâu`} span={12}>
           <ReachLine reach={attention.reach} dwell={attention.dwell} />
         </Card>
-        <Card title="How gaze is estimated" span={12}>
+        <Card term="howGaze" span={12}>
           <ul className="definitions">
             <li>
-              No camera. Twice a second, while the window is still, the eyes are placed on the moving pointer (eyes and
-              mouse travel together most of the time), on a finger that just touched, or else on the reading focus of the
-              window: just above the middle, on the content there, toward the start of the line.
+              Không dùng camera. Mỗi 0,5 giây khi màn hình đứng yên, điểm nhìn được đặt theo con trỏ đang di chuyển (mắt
+              và chuột đi cùng nhau phần lớn thời gian), theo ngón tay vừa chạm, hoặc theo vị trí đọc: hơi trên giữa màn
+              hình, đúng vào nội dung ở đó, lệch về đầu dòng.
             </li>
-            <li>Fast scrolling counts as skimming: no fixation is recorded.</li>
+            <li>Cuộn nhanh được coi là lướt: không ghi điểm nhìn.</li>
             <li>
-              {pct(l?.pointerShare ?? 0)} of these {device} samples followed the pointer; the rest were predicted.
+              {pct(l?.pointerShare ?? 0)} điểm nhìn trên {deviceName} ở đây đến từ con trỏ; phần còn lại là dự đoán.
             </li>
-            <li>Read it as where attention most likely went — strong for comparing parts of a page, not exact to the pixel.</li>
+            <li>Hãy đọc nó như nơi sự chú ý nhiều khả năng đã đến — tốt để so sánh các phần của trang, không chính xác tới từng pixel.</li>
           </ul>
         </Card>
       </section>
 
       <Card
-        title="Areas of interest"
-        sub={`What the gaze landed on, on ${path}. Seen by: share of views that looked at it. Time to first look: how long before they did — lower means it's found sooner.`}
+        term="aoi"
+        sub={`Những gì ánh mắt đã dừng lại trên ${path}. Rê chuột lên tên cột để xem giải thích.`}
         span={8}
       >
         <Table
-          head={[["Element"], ["Seen by", true], ["Avg dwell", true], ["Time to first look", true], ["Clicks", true]]}
+          head={[["element"], ["seenBy", true], ["dwell", true], ["ttff", true], ["click", true]]}
           rows={aois.map((a) => [a.label, pct(a.seenBy), `${a.dwell.toFixed(1)}s`, `${a.ttff.toFixed(1)}s`, a.clicks])}
-          empty="No gaze data for this page yet"
+          empty="Chưa có dữ liệu ánh mắt cho trang này"
         />
       </Card>
-      <Card title="Most clicked" sub={`On ${path}, ${device}`} span={4}>
+      <Card term="mostClicked" sub={`Trên ${path}, ${deviceName}`} span={4}>
         <BarList items={topClicks} />
       </Card>
     </div>
@@ -320,37 +341,33 @@ function OverviewTab({ data }: { data: DashboardData }) {
     <>
       <KpiGrid kpis={data.kpis} prev={data.prev} />
       <div className="dash-grid">
-        <Card title="Findings" sub="Worked out from this range — the most pressing first" span={12}>
+        <Card term="findings" sub="Tính từ khoảng thời gian đang xem — việc cần xử lý trước nằm trên cùng" span={12}>
           <Insights items={data.insights} />
         </Card>
-        <Card
-          title="Funnel to getting in touch"
-          sub="Each step counts visits that also did every step above it"
-          span={8}
-        >
+        <Card term="funnel" sub="Mỗi bước chỉ đếm những lượt đã qua mọi bước phía trên" span={8}>
           <Funnel steps={data.funnel} />
         </Card>
-        <Card title="Goals" sub="Share of visits that did each at least once" span={4}>
+        <Card term="goals" sub="Tỉ lệ lượt truy cập đã làm mỗi việc ít nhất một lần" span={4}>
           <BarList items={data.goals.map((g) => ({ label: g.label, count: g.visits }))} total={data.kpis.visits} />
         </Card>
         <Card
-          title="Visits per day"
-          sub="New visitors and returning ones"
+          term="daily"
+          sub="Người xem mới và người xem quay lại"
           span={8}
           aside={
             <div className="legend">
               <span>
-                <i style={{ background: "var(--s1)" }} /> New
+                <i style={{ background: "var(--s1)" }} /> Mới
               </span>
               <span>
-                <i style={{ background: "var(--s2)" }} /> Returning
+                <i style={{ background: "var(--s2)" }} /> Quay lại
               </span>
             </div>
           }
         >
           <DailyColumns days={data.daily} />
         </Card>
-        <Card title="Time on site" sub="Active time per visit" span={4}>
+        <Card term="timeOnSite" sub="Thời gian hoạt động mỗi lượt" span={4}>
           <BarList items={data.durations} />
         </Card>
       </div>
@@ -361,17 +378,17 @@ function OverviewTab({ data }: { data: DashboardData }) {
 function JourneysTab({ data }: { data: DashboardData }) {
   return (
     <div className="dash-grid">
-      <Card title="Pages" sub="Read to end: views reaching 90%. Re-reads: scrolls back up per view. Exit rate: views that ended the visit." span={12}>
+      <Card term="pages" sub="Rê chuột lên tên cột để xem mỗi chỉ số nghĩa là gì" span={12}>
         <Table
           head={[
-            ["Page"],
-            ["Views", true],
-            ["Avg time", true],
-            ["Avg depth", true],
-            ["Read to end", true],
-            ["First action", true],
-            ["Re-reads", true],
-            ["Exit rate", true],
+            ["pagesCol"],
+            ["views", true],
+            ["avgTime", true],
+            ["avgDepth", true],
+            ["readToEnd", true],
+            ["firstAction", true],
+            ["rereads", true],
+            ["exitRate", true],
           ]}
           rows={data.pages.map((p) => [
             p.path,
@@ -385,22 +402,22 @@ function JourneysTab({ data }: { data: DashboardData }) {
           ])}
         />
       </Card>
-      <Card title="Landing pages" sub="Where visits start, and how those visits go" span={6}>
+      <Card term="landing" sub="Nơi lượt truy cập bắt đầu, và các lượt đó diễn ra thế nào" span={6}>
         <Table
-          head={[["Page"], ["Visits", true], ["Bounce", true], ["Avg time", true], ["Reached out", true]]}
+          head={[["pagesCol"], ["visits", true], ["bounce", true], ["avgTime", true], ["contact", true]]}
           rows={data.entries.map((e) => [e.path, e.visits, pct(e.bounceRate), fmtDuration(e.avgActive), pct(e.contactRate)])}
         />
       </Card>
-      <Card title="Paths between pages" sub="The most common next step from each page" span={6}>
+      <Card term="paths" sub="Bước tiếp theo phổ biến nhất từ mỗi trang" span={6}>
         <Table
-          head={[["From"], ["To"], ["Visits", true]]}
-          rows={data.flows.map((f) => [f.from, f.to === "(exit)" ? <span className="muted">left the site</span> : f.to, f.count])}
+          head={[["from"], ["to"], ["visits", true]]}
+          rows={data.flows.map((f) => [f.from, f.to === "(exit)" ? <span className="muted">rời khỏi site</span> : f.to, f.count])}
         />
       </Card>
-      <Card title="Exit depth" sub="How far down the last page they were when they left" span={6}>
+      <Card term="exitDepth" sub="Họ đang ở đâu trên trang cuối cùng khi rời đi" span={6}>
         <BarList items={data.exitDepth} />
       </Card>
-      <Card title="Last heading in view" sub="On the page they left from" span={6}>
+      <Card term="lastHeading" sub="Trên trang họ rời đi" span={6}>
         <BarList items={data.exitHeadings} />
       </Card>
     </div>
@@ -409,41 +426,43 @@ function JourneysTab({ data }: { data: DashboardData }) {
 
 function FrictionTab({ data }: { data: DashboardData }) {
   const f = data.friction;
-  const tiles = [
-    ["Rage clicks", f.rageBursts, "Bursts of 3+ clicks on one spot"],
-    ["Dead clicks", f.deadClicks, "Clicks on text or pictures that do nothing"],
-    ["U-turns", f.uturns, "Pages left within 5s for another"],
-    ["Visits with errors", f.errorVisits, "A script error on any page"],
-  ] as const;
+  const tiles: [GlossaryKey, number, string][] = [
+    ["rage", f.rageBursts, "Chuỗi 3+ click vào một chỗ"],
+    ["dead", f.deadClicks, "Click vào chữ hay ảnh không bấm được"],
+    ["uturn", f.uturns, "Rời trang trong 5s để sang trang khác"],
+    ["errorVisits", f.errorVisits, "Có lỗi script ở bất kỳ trang nào"],
+  ];
   return (
     <>
       <div className="kpis" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
-        {tiles.map(([label, value, hint]) => (
-          <div className="card kpi" key={label}>
-            <div className="label">{label}</div>
+        {tiles.map(([k, value, hint]) => (
+          <div className="card kpi" key={k}>
+            <div className="label">
+              <Term k={k} />
+            </div>
             <div className="value">{value}</div>
             <div className="hint">{hint}</div>
           </div>
         ))}
       </div>
       <div className="dash-grid">
-        <Card title="Problem elements" sub="Where rage and dead clicks happen — see them on the Attention map" span={8}>
+        <Card term="problemElements" sub="Nơi xảy ra rage click và dead click — xem vị trí trên Bản đồ chú ý" span={8}>
           <Table
-            head={[["Element"], ["Page"], ["Rage", true], ["Dead", true]]}
+            head={[["element"], ["pagesCol"], ["rage", true], ["dead", true]]}
             rows={f.elements.map((e) => [e.label, e.path, e.rage, e.dead])}
-            empty="No rage or dead clicks"
+            empty="Không có rage click hay dead click nào"
           />
         </Card>
-        <Card title="Script errors" sub="Most common messages" span={4}>
+        <Card term="scriptErrors" sub="Thông báo gặp nhiều nhất" span={4}>
           <BarList items={f.errors} />
         </Card>
         <Card
-          title="Speed (Core Web Vitals)"
-          sub="75th percentile per page. LCP: main content shows · INP: slowest response to a click · CLS: layout jumping · TTFB: server reply. LCP and TTFB are measured on landing pages only."
+          term="vitals"
+          sub="Mức p75 cho mỗi trang. Rê chuột lên LCP, INP, CLS, TTFB để xem ý nghĩa và ngưỡng tốt / kém."
           span={12}
         >
           <Table
-            head={[["Page"], ["Views", true], ["LCP", true], ["INP", true], ["CLS", true], ["TTFB", true]]}
+            head={[["pagesCol"], ["views", true], ["lcp", true], ["inp", true], ["cls", true], ["ttfb", true]]}
             rows={data.vitals.map((v) => {
               const show = (metric: "lcp" | "inp" | "cls" | "ttfb", value: number | undefined, text: string) => {
                 const level = vitalLevel(metric, value);
@@ -468,34 +487,34 @@ function FrictionTab({ data }: { data: DashboardData }) {
 function AudienceTab({ data, tz }: { data: DashboardData; tz: string }) {
   return (
     <div className="dash-grid">
-      <Card title="When they come" sub={`Visits by weekday and hour, ${tz} time`} span={8}>
+      <Card term="when" sub={`Lượt truy cập theo thứ và giờ, giờ ${tz}`} span={8}>
         <WeekGrid week={data.week} />
       </Card>
-      <Card title="Referring sites" span={4}>
+      <Card term="referrers" span={4}>
         <BarList items={data.referrers} />
       </Card>
-      <Card title="Countries" span={4}>
+      <Card term="countries" span={4}>
         <BarList items={data.countries} />
       </Card>
-      <Card title="Cities" sub="~ means guessed from the visitor’s time zone" span={4}>
+      <Card term="cities" sub="Dấu ~ là đoán từ múi giờ của trình duyệt" span={4}>
         <BarList items={data.cities} />
       </Card>
-      <Card title="Campaigns" sub="From utm_source / medium / campaign links" span={4}>
+      <Card term="campaigns" sub="Từ link có gắn utm_source / medium / campaign" span={4}>
         <BarList items={data.campaigns} />
       </Card>
-      <Card title="Devices" span={4}>
+      <Card term="devices" span={4}>
         <BarList items={data.devices} />
       </Card>
-      <Card title="Browsers" span={4}>
+      <Card term="browsers" span={4}>
         <BarList items={data.browsers} />
       </Card>
-      <Card title="Operating systems" span={4}>
+      <Card term="os" span={4}>
         <BarList items={data.os} />
       </Card>
-      <Card title="Window width" sub="px, first page of the visit" span={6}>
+      <Card term="width" sub="px, ở trang đầu của lượt truy cập" span={6}>
         <BarList items={data.screens} />
       </Card>
-      <Card title="Languages" sub="The browser’s language" span={6}>
+      <Card term="languages" sub="Ngôn ngữ của trình duyệt" span={6}>
         <BarList items={data.languages} />
       </Card>
     </div>
@@ -503,38 +522,147 @@ function AudienceTab({ data, tz }: { data: DashboardData; tz: string }) {
 }
 
 const GOAL_SHORT: Record<string, string> = {
-  "case-study": "case study",
-  "case-study-read": "read",
-  booking: "booked",
+  "case-study": "xem case study",
+  "case-study-read": "đọc case study",
+  booking: "đặt lịch",
   email: "email",
-  social: "social",
+  social: "mạng xã hội",
   resume: "resume",
 };
 
-function VisitsTab({ data, replay, setReplay }: { data: DashboardData; replay: string | null; setReplay: (sid: string | null) => void }) {
+type Names = Record<string, string>;
+
+/** The name of a visit: its browser's, else its IP's. */
+function nameOf(v: VisitRow, names: Names) {
+  const own = names[`v:${v.vid}`];
+  if (own) return { name: own, scope: "v" as const };
+  const byIp = v.ip ? names[`ip:${v.ip}`] : undefined;
+  if (byIp) return { name: byIp, scope: "ip" as const };
+  return { name: "", scope: v.ip ? ("ip" as const) : ("v" as const) };
+}
+
+/** Name an IP or a browser in place: click, type, Enter. */
+function NameCell({ visit, names, onSave }: { visit: VisitRow; names: Names; onSave: (key: string, name: string) => Promise<void> }) {
+  const current = nameOf(visit, names);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(current.name);
+  const [scope, setScope] = useState<"ip" | "v">(current.scope);
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    const key = scope === "ip" && visit.ip ? `ip:${visit.ip}` : `v:${visit.vid}`;
+    setSaving(true);
+    try {
+      await onSave(key, draft);
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (editing) {
+    return (
+      <div className="name-cell">
+        <div className="name-edit">
+          <input
+            autoFocus
+            value={draft}
+            maxLength={40}
+            placeholder="Ví dụ: Mình, Anh Tuấn…"
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") save();
+              if (e.key === "Escape") setEditing(false);
+            }}
+            aria-label="Tên"
+          />
+          <select value={scope} onChange={(e) => setScope(e.target.value as "ip" | "v")} aria-label="Đặt tên cho">
+            {visit.ip ? <option value="ip">cho IP</option> : null}
+            <option value="v">cho trình duyệt</option>
+          </select>
+          <button className="btn" onClick={save} disabled={saving}>
+            Lưu
+          </button>
+        </div>
+        <span className="ip">Để trống rồi Lưu để xoá tên · Esc để huỷ</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="name-cell">
+      <button
+        className={`name-btn${current.name ? "" : " empty"}`}
+        onClick={() => {
+          setDraft(current.name);
+          setScope(current.scope);
+          setEditing(true);
+        }}
+        title="Bấm để đặt tên"
+      >
+        {current.name || "+ Đặt tên"}
+      </button>
+      <span className="ip">
+        {visit.ip ? `IP #${visit.ip.slice(0, 6)}` : "IP chưa ghi"}
+        {current.name ? ` · theo ${current.scope === "ip" ? "IP" : "trình duyệt"}` : ""}
+      </span>
+    </div>
+  );
+}
+
+function VisitsTab({
+  data,
+  replay,
+  setReplay,
+  names,
+  onSaveName,
+}: {
+  data: DashboardData;
+  replay: string | null;
+  setReplay: (sid: string | null) => void;
+  names: Names;
+  onSaveName: (key: string, name: string) => Promise<void>;
+}) {
   return (
     <div className="dash-grid">
       {replay ? <Replay sid={replay} onClose={() => setReplay(null)} /> : null}
-      <Card title="Recent visits" sub="Newest first. Replay plays back scrolling, pointer, clicks and estimated gaze." span={12}>
+      <Card
+        term="recent"
+        sub="Mới nhất trước. Bấm vào ô Tên để đặt tên cho một IP hay trình duyệt; Phát lại để xem cách họ cuộn, rê chuột, bấm."
+        span={12}
+      >
         <Table
-          head={[["When"], ["Location"], ["Device"], ["From"], ["Time", true], ["Pages"], ["Did"], ["Friction"], ["Left at"], [""]]}
-          empty="No visits yet. Open the site in another browser to see one arrive."
+          head={[
+            ["name"],
+            ["whenCol"],
+            ["location"],
+            ["devices"],
+            ["source"],
+            ["time", true],
+            ["pagesCol"],
+            ["did"],
+            ["friction"],
+            ["leftAt"],
+            ["replay"],
+          ]}
+          empty="Chưa có lượt truy cập nào. Mở site bằng một trình duyệt khác để thấy lượt mới xuất hiện."
           rows={data.recent.map((v) => [
+            <NameCell key={v.sid} visit={v} names={names} onSave={onSaveName} />,
             <>
-              {new Date(v.start).toLocaleString("en", {
+              {new Date(v.start).toLocaleString("vi-VN", {
                 timeZone: data.timeZone,
-                month: "short",
-                day: "numeric",
+                day: "2-digit",
+                month: "2-digit",
                 hour: "2-digit",
                 minute: "2-digit",
               })}{" "}
-              <span className="pill">{v.n > 1 ? `visit #${v.n}` : "new"}</span>
+              <span className="pill">{v.n > 1 ? `lần ${v.n}` : "mới"}</span>
             </>,
             `${v.flag} ${v.location}`,
             <>
-              {v.device} <span className="muted">· {v.browser} · {v.os}</span>
+              {DEVICES[v.device] ?? v.device} <span className="muted">· {v.browser} · {v.os}</span>
             </>,
-            v.ref || <span className="muted">Direct</span>,
+            v.ref || <span className="muted">Trực tiếp</span>,
             fmtDuration(v.active),
             <span title={v.pages.map((p) => p.path).join(" → ")}>
               {v.pages.length}{" "}
@@ -547,28 +675,19 @@ function VisitsTab({ data, replay, setReplay }: { data: DashboardData; replay: s
             v.flags.length ? <Status level="warning" text={v.flags.join(", ")} /> : <span className="muted">—</span>,
             v.exit,
             <button className="btn" onClick={() => setReplay(v.sid)}>
-              Replay
+              Phát lại
             </button>,
           ])}
         />
-      </Card>
-      <Card title="Definitions" span={12}>
-        <ul className="definitions">
-          <li>Visit: activity with no gap over 30 minutes. Visitor: one browser (kept in its local storage).</li>
-          <li>Active time: the tab is visible and the visitor has used it in the last 2 minutes.</li>
-          <li>Engaged: 10s+ active or 2+ pages. Bounce: one page, under 10s.</li>
-          <li>Rage click: 3+ clicks within 0.8s and 40px. Dead click: a click on text or a picture that isn’t a control.</li>
-          <li>U-turn: a page left for another one within 5s. Case study read: 75% of the page or 60s on it.</li>
-          <li>Your own browser is left out once it has opened this dashboard. Visitor IPs are never stored.</li>
-        </ul>
       </Card>
     </div>
   );
 }
 
-export function Dashboard({ data, ranges }: { data: DashboardData; ranges: number[] }) {
+export function Dashboard({ data, ranges, names: initialNames }: { data: DashboardData; ranges: number[]; names: Names }) {
   const [section, setSection] = useState<Section>("overview");
   const [replay, setReplay] = useState<string | null>(null);
+  const [names, setNames] = useState<Names>(initialNames);
 
   // This browser is the owner's: keep it out of the numbers (the guide page
   // can count it again), and let the previews skip the intro. The open tab
@@ -581,6 +700,22 @@ export function Dashboard({ data, ranges }: { data: DashboardData; ranges: numbe
     const hash = location.hash.slice(1);
     if (SECTIONS.some(([key]) => key === hash)) setSection(hash as Section);
   }, []);
+
+  const saveName = async (key: string, name: string) => {
+    const res = await fetch("/dashboard/names", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ key, name }),
+    });
+    if (!res.ok) throw new Error(`Không lưu được tên (${res.status})`);
+    const saved = (await res.json()) as { key: string; name: string };
+    setNames((all) => {
+      const next = { ...all };
+      if (saved.name) next[saved.key] = saved.name;
+      else delete next[saved.key];
+      return next;
+    });
+  };
 
   const open = (key: Section) => {
     setSection(key);
@@ -600,70 +735,91 @@ export function Dashboard({ data, ranges }: { data: DashboardData; ranges: numbe
     `/dashboard/export?days=${data.days}&device=${data.filters.device}&visitor=${data.filters.visitor}&format=${format}`;
 
   const tz = data.timeZone.split("/").pop()?.replace(/_/g, " ") ?? data.timeZone;
-  const rangeText = useMemo(
-    () =>
-      `${new Date(data.from).toLocaleDateString("en", { month: "short", day: "numeric" })} – ${new Date(data.to).toLocaleDateString("en", { month: "short", day: "numeric" })}`,
-    [data.from, data.to],
-  );
-  const segmented = data.filters.device !== "all" || data.filters.visitor !== "all";
+  const rangeText = useMemo(() => {
+    const d = (t: number) => new Date(t).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
+    return `${d(data.from)} – ${d(data.to)}`;
+  }, [data.from, data.to]);
+  const showingBots = data.filters.visitor === "bots";
 
   return (
     <main className="dash">
       <div className="dash-inner">
         <header className="dash-head">
           <div>
-            <h1>Portfolio visits</h1>
+            <h1>Lượt truy cập portfolio</h1>
             <p>
-              {rangeText} · times in {tz} · compared with the {data.days} days before
-              {segmented ? ` · showing ${data.filters.device === "all" ? "all devices" : data.filters.device}, ${data.filters.visitor === "all" ? "all visitors" : `${data.filters.visitor} visitors`}` : ""}
+              {rangeText} · giờ {tz} · so với {data.days} ngày trước đó
+              {data.bots.count && !showingBots ? (
+                <>
+                  {" · "}
+                  <span className="bot-note">
+                    đã loại {data.bots.count} <Term k="bots">lượt bot</Term> (
+                    <a href={href({ visitor: "bots" })}>xem</a>)
+                  </span>
+                </>
+              ) : null}
             </p>
           </div>
           <div className="dash-head-actions">
             <a className="btn" href="/dashboard/guide">
               Hướng dẫn
             </a>
-            <nav className="dash-tabs" aria-label="Range">
+            <nav className="dash-tabs" aria-label="Khoảng thời gian">
               {ranges.map((d) => (
                 <a key={d} href={href({ days: d })} aria-current={d === data.days ? "page" : undefined}>
-                  {d} days
+                  {d} ngày
                 </a>
               ))}
             </nav>
           </div>
         </header>
 
+        {showingBots ? (
+          <div className="card" style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
+            <span>
+              Đang xem <b>{data.kpis.visits}</b> lượt bị coi là <Term k="bots">bot</Term> — không tính vào số liệu bình
+              thường.{" "}
+              <span className="bot-note">{data.bots.reasons.map((r) => `${r.label}: ${r.count}`).join(" · ")}</span>
+            </span>
+            <a className="btn" href={href({ visitor: "all" })}>
+              Quay lại số liệu thật
+            </a>
+          </div>
+        ) : null}
+
         <div className="dash-bar">
-          <div className="dash-sections" role="tablist" aria-label="Sections">
-            {SECTIONS.map(([key, label]) => (
+          <div className="dash-sections" role="tablist" aria-label="Các mục">
+            {SECTIONS.map(([key, name]) => (
               <button key={key} role="tab" aria-selected={section === key} onClick={() => open(key)}>
-                {label}
+                {name}
               </button>
             ))}
           </div>
           <div className="dash-filters">
             <select
               className="select"
-              aria-label="Device"
+              aria-label="Thiết bị"
               value={data.filters.device}
               onChange={(e) => (location.href = href({ device: e.target.value }))}
             >
-              <option value="all">All devices</option>
-              <option value="desktop">Desktop</option>
-              <option value="mobile">Phone</option>
-              <option value="tablet">Tablet</option>
+              <option value="all">Mọi thiết bị</option>
+              <option value="desktop">Máy tính</option>
+              <option value="mobile">Điện thoại</option>
+              <option value="tablet">Máy tính bảng</option>
             </select>
             <select
               className="select"
-              aria-label="Visitors"
+              aria-label="Người xem"
               value={data.filters.visitor}
               onChange={(e) => (location.href = href({ visitor: e.target.value }))}
             >
-              <option value="all">All visitors</option>
-              <option value="new">New visitors</option>
-              <option value="returning">Returning visitors</option>
+              <option value="all">Mọi người xem</option>
+              <option value="new">Người xem mới</option>
+              <option value="returning">Người xem quay lại</option>
+              <option value="bots">Bot (đã loại)</option>
             </select>
             <a className="btn" href={exportHref("csv")}>
-              Export CSV
+              Xuất CSV
             </a>
             <a className="btn" href={exportHref("json")}>
               JSON
@@ -676,7 +832,9 @@ export function Dashboard({ data, ranges }: { data: DashboardData; ranges: numbe
         {section === "journeys" ? <JourneysTab data={data} /> : null}
         {section === "friction" ? <FrictionTab data={data} /> : null}
         {section === "audience" ? <AudienceTab data={data} tz={tz} /> : null}
-        {section === "visits" ? <VisitsTab data={data} replay={replay} setReplay={setReplay} /> : null}
+        {section === "visits" ? (
+          <VisitsTab data={data} replay={replay} setReplay={setReplay} names={names} onSaveName={saveName} />
+        ) : null}
       </div>
     </main>
   );

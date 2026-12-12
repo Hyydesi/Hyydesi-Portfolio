@@ -134,7 +134,7 @@ export function Stage({
           className="stage-strip"
           style={{ height: stageH, cursor: scrollTop === undefined ? "pointer" : "default" }}
           onClick={jumpTo}
-          title="Attention: how long each part of the page was on screen. Click to jump there."
+          title="Dải chú ý: mỗi đoạn của trang nằm trên màn hình bao lâu. Bấm để nhảy tới đó."
         >
           {dwell.map((v, i) => (
             <div

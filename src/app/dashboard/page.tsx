@@ -8,7 +8,7 @@ import "./dashboard.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Visits — Dashboard",
+  title: "Lượt truy cập — Dashboard",
   robots: { index: false, follow: false },
 };
 
@@ -24,15 +24,16 @@ export default async function DashboardPage({
   const days = RANGES.includes(asked) ? asked : 30;
   const filters = {
     device: ["desktop", "tablet", "mobile"].includes(params.device ?? "") ? params.device! : "all",
-    visitor: ["new", "returning"].includes(params.visitor ?? "") ? params.visitor! : "all",
+    visitor: ["new", "returning", "bots"].includes(params.visitor ?? "") ? params.visitor! : "all",
   };
   const to = Date.now();
   const span = days * 86_400_000;
   const from = to - span;
 
-  const [sessions, previous] = await Promise.all([
+  const [sessions, previous, names] = await Promise.all([
     store.list(from, to),
     store.list(from - span, from - 1),
+    store.names(),
   ]);
 
   const data = aggregate(sessions, previous, {
@@ -44,5 +45,5 @@ export default async function DashboardPage({
     filters,
   });
 
-  return <Dashboard data={data} ranges={RANGES} />;
+  return <Dashboard data={data} ranges={RANGES} names={names} />;
 }

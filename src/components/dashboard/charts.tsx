@@ -15,7 +15,7 @@ export function fmtDuration(ms: number) {
 
 export const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-const compact = new Intl.NumberFormat("en", { notation: "compact" });
+const compact = new Intl.NumberFormat("vi", { notation: "compact" });
 
 /** A clean axis maximum: 1, 2, 5 × 10ⁿ at or above `v`. */
 function niceMax(v: number) {
@@ -75,7 +75,7 @@ export function BarList({
 }) {
   const max = Math.max(1, ...items.map((i) => i.count));
   const all = total ?? items.reduce((a, b) => a + b.count, 0);
-  if (!items.length || all === 0) return <div className="empty">No visits yet</div>;
+  if (!items.length || all === 0) return <div className="empty">Chưa có lượt truy cập</div>;
   return (
     <div className="bars">
       {items.map((item) => (
@@ -107,7 +107,7 @@ function colPath(x: number, y: number, w: number, h: number, r: number) {
 }
 
 const dayLabel = (date: string) =>
-  new Date(`${date}T00:00:00`).toLocaleDateString("en", { month: "short", day: "numeric" });
+  new Date(`${date}T00:00:00`).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
 
 /** Visits per day, new below returning. */
 export function DailyColumns({ days }: { days: { date: string; fresh: number; returning: number }[] }) {
@@ -169,9 +169,9 @@ export function DailyColumns({ days }: { days: { date: string; fresh: number; re
                     e,
                     <>
                       <b>{dayLabel(d.date)}</b>
-                      <TipRow label="New" value={d.fresh} swatch="var(--s1)" />
-                      <TipRow label="Returning" value={d.returning} swatch="var(--s2)" />
-                      <TipRow label="Total" value={d.fresh + d.returning} />
+                      <TipRow label="Mới" value={d.fresh} swatch="var(--s1)" />
+                      <TipRow label="Quay lại" value={d.returning} swatch="var(--s2)" />
+                      <TipRow label="Tổng" value={d.fresh + d.returning} />
                     </>,
                   )
                 }
@@ -185,7 +185,7 @@ export function DailyColumns({ days }: { days: { date: string; fresh: number; re
   );
 }
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
 /** Visits by weekday and hour, one blue ramp. */
 export function WeekGrid({ week }: { week: number[][] }) {
@@ -215,7 +215,7 @@ export function WeekGrid({ week }: { week: number[][] }) {
                     <b>
                       {WEEKDAYS[d]} {String(h).padStart(2, "0")}:00–{String(h + 1).padStart(2, "0")}:00
                     </b>
-                    <TipRow label="Visits" value={v} />
+                    <TipRow label="Lượt" value={v} />
                   </>,
                 )
               }
@@ -259,10 +259,10 @@ export function ReachLine({ reach, dwell }: { reach: number[]; dwell: number[] }
             e,
             <>
               <b>
-                {Math.round((i / n) * 100)}–{Math.round(((i + 1) / n) * 100)}% down the page
+                {Math.round((i / n) * 100)}–{Math.round(((i + 1) / n) * 100)}% chiều dài trang
               </b>
-              <TipRow label="Views reaching it" value={pct(reach[i])} />
-              <TipRow label="Avg time on screen" value={`${dwell[i].toFixed(1)}s`} />
+              <TipRow label="Lượt xem cuộn tới đây" value={pct(reach[i])} />
+              <TipRow label="TG trên màn hình TB" value={`${dwell[i].toFixed(1)}s`} />
             </>,
           );
         }}
@@ -275,9 +275,9 @@ export function ReachLine({ reach, dwell }: { reach: number[]; dwell: number[] }
             </text>
           </g>
         ))}
-        <text x={pad.l} y={H - 6}>Top</text>
+        <text x={pad.l} y={H - 6}>Đầu trang</text>
         <text x={W - pad.r} y={H - 6} textAnchor="end">
-          Bottom
+          Cuối trang
         </text>
         <path d={area} fill="var(--s1)" opacity={0.1} />
         <path d={line} fill="none" stroke="var(--s1)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
@@ -296,7 +296,7 @@ export function ReachLine({ reach, dwell }: { reach: number[]; dwell: number[] }
 /** Each step as a share of where the funnel started, with the loss from the step before. */
 export function Funnel({ steps }: { steps: { label: string; count: number; hint: string }[] }) {
   const start = steps[0]?.count ?? 0;
-  if (!start) return <div className="empty">No visits yet</div>;
+  if (!start) return <div className="empty">Chưa có lượt truy cập</div>;
   return (
     <div className="funnel">
       {steps.map((step, i) => {
@@ -313,7 +313,7 @@ export function Funnel({ steps }: { steps: { label: string; count: number; hint:
             </div>
             <div className="funnel-num">
               <b>{step.count}</b> <span>{pct(step.count / start)}</span>
-              {i > 0 && prev ? <span className="lost">−{pct(lost)} from above</span> : null}
+              {i > 0 && prev ? <span className="lost">−{pct(lost)} so với bước trên</span> : null}
             </div>
           </div>
         );
@@ -323,10 +323,10 @@ export function Funnel({ steps }: { steps: { label: string; count: number; hint:
 }
 
 const LEVELS = {
-  critical: { icon: "✕", label: "Critical", color: "#d03b3b" },
-  warning: { icon: "!", label: "Warning", color: "#fab219" },
-  info: { icon: "i", label: "Note", color: "var(--muted)" },
-  good: { icon: "✓", label: "Good", color: "#0ca30c" },
+  critical: { icon: "✕", label: "Nghiêm trọng", color: "#d03b3b" },
+  warning: { icon: "!", label: "Cảnh báo", color: "#fab219" },
+  info: { icon: "i", label: "Ghi chú", color: "var(--muted)" },
+  good: { icon: "✓", label: "Tốt", color: "#0ca30c" },
 } as const;
 
 export function Status({ level, text }: { level: keyof typeof LEVELS; text?: string }) {

@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
-import { goalsOf, isCaseStudy, rageBursts, segment } from "@/lib/analytics/aggregate";
+import { BOT_REASONS, goalsOf, isCaseStudy, rageBursts, segment } from "@/lib/analytics/aggregate";
+import { classifyBots } from "@/lib/analytics/bots";
 import { store } from "@/lib/analytics/store";
 
 /**
@@ -47,6 +48,7 @@ const COLUMNS = [
   "ttfb_ms",
   "top_aoi",
   "visit_goals",
+  "bot_reason",
 ] as const;
 
 function cell(value: unknown) {
@@ -59,7 +61,9 @@ export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   const days = Math.min(365, Math.max(1, Number(q.get("days")) || 30));
   const to = Date.now();
-  const sessions = segment(await store.list(to - days * 86_400_000, to), {
+  const all = await store.list(to - days * 86_400_000, to);
+  const bots = classifyBots(all);
+  const sessions = segment(all, {
     device: q.get("device") ?? "all",
     visitor: q.get("visitor") ?? "all",
   });
@@ -118,6 +122,7 @@ export async function GET(req: NextRequest) {
         p.vitals?.ttfb,
         topAoi,
         goals,
+        bots.has(s.sid) ? BOT_REASONS[bots.get(s.sid)!] : "",
       ];
       rows.push(row.map(cell).join(","));
     });
