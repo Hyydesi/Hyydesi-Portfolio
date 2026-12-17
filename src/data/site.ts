@@ -11,7 +11,7 @@ export const site = {
   city: "HCMC",
   timeZone: "Asia/Ho_Chi_Minh",
   intro:
-    "Hi there, I’m Hyydesi, a product designer with a passion for combining technology and art , like a bridge, I bring the softness of aesthetics into the tech world, and make technology more friendly and accessible to people.",
+    "Hi, I’m Hyydesi, a product & brand designer. I design digital products, brand identities and websites, then build them live with no-code and AI.",
   introShort:
     "Hi there, I’m Hyydesi, a product designer with a passion for combining technology and art , like a bridge",
 };
