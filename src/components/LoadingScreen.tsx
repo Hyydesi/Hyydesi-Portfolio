@@ -290,7 +290,8 @@ export function LoadingScreen() {
  * from an offset, so the parting is a translate.
  */
 const Byline = memo(function Byline({ navy }: { navy: boolean }) {
-  const faint = `transition-colors duration-[1000ms] ease-in-out ${navy ? "text-white" : "text-faint"}`;
+  // "/ dế" in the name's own black, not a step lighter.
+  const faint = `transition-colors duration-[1000ms] ease-in-out ${navy ? "text-white" : "text-strong"}`;
   return (
     <>
       <p
@@ -306,10 +307,10 @@ const Byline = memo(function Byline({ navy }: { navy: boolean }) {
         <span>
           {site.name}
         </span>
-        {/* On a phone the name alone is centred, over the role, and "/ dế"
-            types on hanging off its end, so the space it waits in doesn't
-            push the name off the middle. */}
-        <span className="flex items-center gap-3 max-lg:absolute max-lg:left-full max-lg:ml-3 lg:contents">
+        {/* On a phone the whole line, "/ dế" and all, is centred over the
+            role and there from the start. From `lg` it types on once the
+            name has parted from the role, which it would otherwise run into. */}
+        <span className="flex items-center gap-3 max-lg:[&_.type-char]:animate-none! max-lg:[&_.type-char]:opacity-100! lg:contents">
           <span className={faint}>
             <TypeOn text="/" at={SLASH_AT} step={LINE_STEP} />
           </span>

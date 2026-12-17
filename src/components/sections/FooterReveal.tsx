@@ -26,7 +26,9 @@ import { footer, site } from "@/data/site";
  * into focus as it rises. It keeps going until the frame's bottom bar lands on
  * the bottom of the screen, which is where the page ends.
  *
- * Below `lg` there is no stage to pin against, so the footer simply stacks.
+ * Below `lg` it opens the same way, from a pill of the same size, but the
+ * window grows to the screen's width and height together, and what scrolls up
+ * through it is the footer stacked for a phone.
  */
 
 /** Scroll, as a share of the screen's height, over which the window opens. */
@@ -55,6 +57,12 @@ const TITLE_SPAN = 0.55;
 /** How soft a word is before it comes into focus — artem's own 0.3em, a touch more. */
 const BLUR_EM = 0.4;
 
+/** Below `lg`: the pill in px, the window growing to the screen both ways. */
+const PILL_W_PX = 120;
+const PILL_H_PX = 180;
+/** Where the heading starts in the phone's frame (its `pt-32`). */
+const TITLE_TOP_PX = 128;
+
 /** The nav goes white once the window's top edge is this close to the top. */
 const NAV_CLEAR_PX = 24;
 
@@ -75,19 +83,19 @@ function stagger(t: number, index: number, count: number) {
 }
 
 /** How far past the top of the screen the section is, and the sizes that turns into. */
-type View = { scrolled: number; vh: number; width: number };
+type View = { scrolled: number; vh: number; width: number; wide: boolean; phoneH: number };
 
 export function FooterReveal() {
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const flowRef = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<View>({ scrolled: 0, vh: 0, width: 0 });
+  const phoneRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<View>({ scrolled: 0, vh: 0, width: 0, wide: true, phoneH: 0 });
 
   useEffect(() => {
     const track = trackRef.current;
     const stageEl = stageRef.current;
-    const flow = flowRef.current;
-    if (!track || !stageEl || !flow) return;
+    const phone = phoneRef.current;
+    if (!track || !stageEl || !phone) return;
 
     // Matches the `lg` breakpoint the pinned stage is gated on.
     const stage = window.matchMedia("(min-width: 64rem)");
@@ -96,20 +104,18 @@ export function FooterReveal() {
 
     const read = () => {
       frame = 0;
-      const vh = window.innerHeight;
-      let light: boolean;
-      if (stage.matches) {
-        const top = track.getBoundingClientRect().top;
-        // The stage's own width is what `cqw` is measured against — the
-        // window's, less the scrollbar.
-        const width = stageEl.clientWidth;
-        setView({ scrolled: -top, vh, width });
-        const { h } = windowSize(clamp01(-top / (OPEN_VH * vh)));
-        const edge = Math.max(0, (vh - (h / 100) * width) / 2);
-        light = top <= 0 && edge <= NAV_CLEAR_PX;
-      } else {
-        light = flow.getBoundingClientRect().top <= NAV_CLEAR_PX;
-      }
+      // The stage's own size: its width is what `cqw` is measured against —
+      // the window's, less the scrollbar — and its height the screen's as CSS
+      // has it, which on a phone is not always the window's.
+      const vh = stageEl.clientHeight || window.innerHeight;
+      const width = stageEl.clientWidth;
+      const wide = stage.matches;
+      const top = track.getBoundingClientRect().top;
+      setView({ scrolled: -top, vh, width, wide, phoneH: phone.offsetHeight });
+      const open = clamp01(-top / (OPEN_VH * vh));
+      const h = wide ? (windowSize(open).h / 100) * width : mix(PILL_H_PX, vh, open);
+      const edge = Math.max(0, (vh - h) / 2);
+      const light = top <= 0 && edge <= NAV_CLEAR_PX;
       // The nav reads this to turn white over the navy — see globals.css.
       if (light) root.dataset.navTone = "light";
       else delete root.dataset.navTone;
@@ -120,11 +126,15 @@ export function FooterReveal() {
     };
 
     read();
+    // The phone's frame is as tall as what it holds.
+    const resize = new ResizeObserver(onScroll);
+    resize.observe(phone);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     stage.addEventListener("change", onScroll);
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      resize.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       stage.removeEventListener("change", onScroll);
@@ -132,7 +142,7 @@ export function FooterReveal() {
     };
   }, []);
 
-  const { scrolled, vh, width } = view;
+  const { scrolled, vh, width, wide, phoneH } = view;
   const measured = vh > 0;
   const cqw = (n: number) => (n / 100) * width;
 
@@ -147,7 +157,21 @@ export function FooterReveal() {
   const titleTop = vh - rise + cqw(TITLE_TOP_CQW);
   const titleIn = measured ? clamp01((vh - titleTop) / (TITLE_SPAN * vh)) : 0;
 
-  const words = footer.heading.split(" ");
+  // The same on a phone, in px: the frame is as tall as it needs to be.
+  const phoneRise = Math.min(Math.max(scrolled, 0), Math.max(phoneH, vh));
+  const phoneTitleIn = measured
+    ? clamp01((phoneRise - TITLE_TOP_PX) / (TITLE_SPAN * vh))
+    : 0;
+
+  const clipPath =
+    wide || !measured
+      ? [
+          "inset(",
+          `max(0px, calc((100% - ${h}cqw) / 2))`,
+          `calc((100% - ${w}cqw) / 2)`,
+          `round ${(1 - open) * (PILL_W_CQW / 2)}cqw)`,
+        ].join(" ")
+      : `inset(${(vh - mix(PILL_H_PX, vh, open)) / 2}px ${(width - mix(PILL_W_PX, width, open)) / 2}px round ${(1 - open) * (PILL_W_PX / 2)}px)`;
 
   return (
     <section id="contact" aria-label="Contact">
@@ -155,8 +179,8 @@ export function FooterReveal() {
           through it. */}
       <div
         ref={trackRef}
-        className="relative hidden lg:block"
-        style={{ height: `calc(100vh + max(${FRAME_CQW}cqw, 100vh))` }}
+        className="relative h-[calc(100vh+max(var(--phone-h),100vh))] lg:h-[calc(100vh+max(81.528cqw,100vh))]"
+        style={{ "--phone-h": `${phoneH}px` } as CSSProperties}
       >
         <div
           ref={stageRef}
@@ -166,20 +190,13 @@ export function FooterReveal() {
               centred on the screen; the `max()` is the height cap. */}
           <div
             className="absolute inset-0 overflow-hidden bg-navy text-white"
-            style={{
-              clipPath: [
-                "inset(",
-                `max(0px, calc((100% - ${h}cqw) / 2))`,
-                `calc((100% - ${w}cqw) / 2)`,
-                `round ${(1 - open) * (PILL_W_CQW / 2)}cqw)`,
-              ].join(" "),
-            }}
+            style={{ clipPath }}
           >
             {/* The frame starts a full screen down — out of sight until the
                 section pins — and climbs from there. It is never shorter than
                 the screen, so the bottom bar always ends on the bottom edge. */}
             <div
-              className="absolute inset-x-0 top-0"
+              className="absolute inset-x-0 top-0 hidden lg:block"
               style={{
                 height: `max(${FRAME_CQW}cqw, 100vh)`,
                 transform: `translateY(calc(100vh - ${rise}px))`,
@@ -187,23 +204,7 @@ export function FooterReveal() {
             >
               <div className="absolute top-[10.764cqw] left-1/2 flex w-[63.125%] -translate-x-1/2 flex-col items-center gap-[2.778cqw]">
                 <h2 className="text-center font-display text-[5.556cqw] leading-[4.722cqw]">
-                  {words.map((word, i) => {
-                    const t = stagger(titleIn, i, words.length);
-                    return (
-                      <span key={i}>
-                        <span
-                          className="inline-block"
-                          style={{
-                            opacity: t,
-                            filter: t < 1 ? `blur(${(1 - t) * BLUR_EM}em)` : "none",
-                          }}
-                        >
-                          {word}
-                        </span>
-                        {i < words.length - 1 ? " " : null}
-                      </span>
-                    );
-                  })}
+                  <Heading titleIn={titleIn} />
                 </h2>
 
                 {/* Comes up as the heading's last words land. */}
@@ -237,34 +238,65 @@ export function FooterReveal() {
 
               <BottomBar className="absolute inset-x-0 bottom-0 p-[1.667cqw] text-[1.111cqw]" />
             </div>
+
+            {/* The phone's frame: the footer stacked, starting a screen
+                down and climbing through the window with the page. */}
+            <div
+              ref={phoneRef}
+              className="absolute inset-x-0 top-0 flex min-h-screen flex-col px-4 pt-32 pb-6 lg:hidden"
+              style={{ transform: measured ? `translateY(${vh - phoneRise}px)` : "translateY(100vh)" }}
+            >
+              <h2 className="text-center font-display text-[clamp(28px,10vw,40px)] leading-[0.95]">
+                <Heading titleIn={phoneTitleIn} />
+              </h2>
+              <BookCall
+                className="mx-auto mt-8 h-11 gap-2 px-5 text-[16px]"
+                style={{ opacity: clamp01(phoneTitleIn * 1.5 - 0.5) }}
+              />
+              <div className="mt-10 flex flex-col gap-8">
+                {footer.contacts.map((contact) => (
+                  <Contact
+                    key={contact.label}
+                    {...contact}
+                    className="gap-2"
+                    labelClassName="text-[16px]"
+                    valueClassName="text-center text-[16px] [overflow-wrap:anywhere]"
+                  />
+                ))}
+              </div>
+              <FooterLettering
+                label={footer.lettering}
+                className="-mx-4 mt-16 block aspect-[1510/303.3] w-[calc(100%+2rem)]"
+              />
+              <BottomBar className="mt-auto flex-col gap-6 pt-12 text-[14px]" />
+            </div>
           </div>
         </div>
       </div>
-
-      <div ref={flowRef} className="bg-navy px-4 pt-32 pb-6 text-white lg:hidden">
-        <h2 className="text-center font-display text-[clamp(28px,10vw,40px)] leading-[0.95]">
-          {footer.heading}
-        </h2>
-        <BookCall className="mx-auto mt-8 h-11 gap-2 px-5 text-[16px]" />
-        <div className="mt-10 flex flex-col gap-8">
-          {footer.contacts.map((contact) => (
-            <Contact
-              key={contact.label}
-              {...contact}
-              className="gap-2"
-              labelClassName="text-[16px]"
-              valueClassName="text-center text-[16px] [overflow-wrap:anywhere]"
-            />
-          ))}
-        </div>
-        <FooterLettering
-          label={footer.lettering}
-          className="-mx-4 mt-16 block aspect-[1510/303.3] w-[calc(100%+2rem)]"
-        />
-        <BottomBar className="mt-12 flex-col gap-6 text-[14px]" />
-      </div>
     </section>
   );
+}
+
+/** The heading, a word at a time coming into focus as it rises. */
+function Heading({ titleIn }: { titleIn: number }) {
+  const words = footer.heading.split(" ");
+  return words.map((word, i) => {
+    const t = stagger(titleIn, i, words.length);
+    return (
+      <span key={i}>
+        <span
+          className="inline-block"
+          style={{
+            opacity: t,
+            filter: t < 1 ? `blur(${(1 - t) * BLUR_EM}em)` : "none",
+          }}
+        >
+          {word}
+        </span>
+        {i < words.length - 1 ? " " : null}
+      </span>
+    );
+  });
 }
 
 /**

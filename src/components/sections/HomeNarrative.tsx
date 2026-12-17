@@ -687,7 +687,7 @@ function FlowFallback() {
         {workStories.map((story) => (
           <li key={story.slug}>
             <Link href={`/work/${story.slug}`} className="block">
-              <span className="relative block aspect-[750/504] overflow-hidden rounded-[12px] bg-[#f8f7f2]">
+              <span className="relative block aspect-[750/504] overflow-hidden bg-[#f8f7f2]">
                 <Image src={story.hero} alt="" fill sizes="100vw" quality={90} className="object-cover" />
               </span>
               <span className="mt-3 flex items-baseline justify-between gap-4">
