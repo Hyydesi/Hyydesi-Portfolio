@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { STAGE } from "@/components/stage";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Experience, experiences } from "@/data/site";
 
@@ -29,9 +28,7 @@ import { type Experience, experiences } from "@/data/site";
  * for if it comes back; nothing calls it now.
  *
  * Below `lg` the cards simply stack, each with its picture the card's full
- * width over the words, and no number; on a tablet the picture stands at the
- * card's left with the number and the words beside it, so three or four jobs
- * are in view at once.
+ * width over the words, and no number.
  *
  * Home carries the same section inside its pinned sequence, where nothing
  * scrolls but the page: there the box is driven instead — `progress` (0 → 1)
@@ -93,7 +90,7 @@ export function InfoExperiences({
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
-    const stage = window.matchMedia(STAGE);
+    const stage = window.matchMedia("(min-width: 64rem)");
     let current = 0;
 
     // Each card's distance from the top of the box as it scrolls, which keeps
@@ -353,8 +350,8 @@ function Closed({ job, index }: { job: Experience; index: number }) {
   const { city, mode } = split(job.place);
   const [from, to] = job.dates.split(" – ");
   return (
-    <span className="flex flex-col justify-between gap-6 px-4 py-6 tab:min-h-[272px] tab:pr-6 tab:pl-[280px] lg:h-[14.861cqw] lg:gap-0 lg:px-[1.111cqw] lg:py-[1.667cqw]">
-      <span className="font-mono text-[14px] leading-[24px] text-grey max-md:hidden lg:text-[max(1.111cqw,var(--type-min,0px))] lg:leading-[1.667cqw]">
+    <span className="flex flex-col justify-between gap-6 px-4 py-6 lg:h-[14.861cqw] lg:gap-0 lg:px-[1.111cqw] lg:py-[1.667cqw]">
+      <span className="font-mono text-[14px] leading-[24px] text-grey max-lg:hidden lg:text-[1.111cqw] lg:leading-[1.667cqw]">
         {String(index + 1).padStart(2, "0")}
       </span>
 
@@ -363,31 +360,31 @@ function Closed({ job, index }: { job: Experience; index: number }) {
       <span
         data-standing
         aria-hidden
-        className="relative block aspect-square w-full overflow-hidden bg-[#d9d9d9] tab:absolute tab:top-4 tab:left-4 tab:w-[240px] lg:absolute lg:top-[calc(var(--picture-top)-var(--card-top,0px))] lg:left-1/2 lg:w-[13.889cqw] lg:-translate-x-1/2"
+        className="relative block aspect-square w-full overflow-hidden bg-[#d9d9d9] lg:absolute lg:top-[calc(var(--picture-top)-var(--card-top,0px))] lg:left-1/2 lg:w-[13.889cqw] lg:-translate-x-1/2"
         style={{ ["--picture-top" as string]: PICTURE_TOP }}
       >
-        <Image src={job.image} alt="" fill sizes="(min-width: 744px) 240px, 100vw" className="object-cover" />
+        <Image src={job.image} alt="" fill sizes="(min-width: 64rem) 14vw, 100vw" className="object-cover" />
       </span>
 
       <span className="flex flex-col gap-4 lg:flex-row lg:items-end lg:gap-0">
         <span
-          className={`font-sans text-[24px] leading-[28px] font-bold tab:text-[32px] tab:leading-[36px] lg:w-[21.111cqw] lg:shrink-0 lg:text-[2.222cqw] lg:leading-[2.222cqw] ${TONE}`}
+          className={`font-sans text-[24px] leading-[28px] font-bold lg:w-[21.111cqw] lg:shrink-0 lg:text-[2.222cqw] lg:leading-[2.222cqw] ${TONE}`}
         >
           {job.company}
         </span>
         <span className="flex items-end justify-between gap-6 lg:ml-auto lg:gap-[1.111cqw]">
           <span
-            className={`flex flex-col gap-1 font-sans text-[14px] leading-[24px] tab:text-[16px] lg:w-[15.625cqw] lg:gap-[0.278cqw] lg:text-[max(0.972cqw,var(--type-min,0px))] lg:leading-[1.667cqw] ${TONE}`}
+            className={`flex flex-col gap-1 font-sans text-[14px] leading-[24px] lg:w-[15.625cqw] lg:gap-[0.278cqw] lg:text-[0.972cqw] lg:leading-[1.667cqw] ${TONE}`}
           >
             {/* Tighter than the lines under it, and set a little apart from them. */}
-            <span className="mb-1 text-[16px] leading-[20px] font-bold tab:text-[18px] tab:leading-[24px] lg:mb-[0.556cqw] lg:text-[max(1.111cqw,var(--type-min,0px))] lg:leading-[1.389cqw]">
+            <span className="mb-1 text-[16px] leading-[20px] font-bold lg:mb-[0.556cqw] lg:text-[1.111cqw] lg:leading-[1.389cqw]">
               {unorphan(job.role)}
             </span>
             <span className="font-medium">{city}</span>
             {mode ? <span className="font-medium">{mode}</span> : null}
           </span>
           <span
-            className={`text-right font-sans text-[14px] leading-[20px] font-semibold tab:text-[16px] tab:leading-[24px] tab:whitespace-nowrap lg:w-[6.528cqw] lg:shrink-0 lg:text-[max(0.972cqw,var(--type-min,0px))] lg:leading-[1.389cqw] ${TONE}`}
+            className={`text-right font-sans text-[14px] leading-[20px] font-semibold lg:w-[6.528cqw] lg:shrink-0 lg:text-[0.972cqw] lg:leading-[1.389cqw] ${TONE}`}
           >
             <span className="block">{from}</span>
             {to ? <span className="block">{to}</span> : null}
@@ -435,7 +432,7 @@ function Opened({ job }: { job: Experience }) {
           <span className="font-sans text-[24px] leading-[28px] font-bold text-strong lg:text-[2.222cqw] lg:leading-[1.667cqw]">
             {job.company}
           </span>
-          <span className="flex flex-col gap-2 font-sans text-[12px] font-medium lg:gap-[0.556cqw] lg:text-[max(0.833cqw,var(--type-min,0px))]">
+          <span className="flex flex-col gap-2 font-sans text-[12px] font-medium lg:gap-[0.556cqw] lg:text-[0.833cqw]">
             {rows.map(([label, value], r) => (
               <span
                 key={label}
@@ -449,7 +446,7 @@ function Opened({ job }: { job: Experience }) {
             ))}
           </span>
         </span>
-        <span className="flex list-disc flex-col gap-1 pl-5 font-sans text-[13px] leading-[19px] text-strong lg:gap-[0.278cqw] lg:pl-[1.354cqw] lg:text-[max(0.903cqw,var(--type-min,0px))] lg:leading-[1.319cqw]">
+        <span className="flex list-disc flex-col gap-1 pl-5 font-sans text-[13px] leading-[19px] text-strong lg:gap-[0.278cqw] lg:pl-[1.354cqw] lg:text-[0.903cqw] lg:leading-[1.319cqw]">
           {job.points.map((point) => (
             <span key={point} className="list-item">
               {unorphan(point)}

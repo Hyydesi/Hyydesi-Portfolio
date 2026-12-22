@@ -36,16 +36,16 @@ export function InfoSkills({ className = STAGE_BOX }: { className?: string } = {
     <div className={`flex flex-col gap-10 lg:gap-[4.167cqw] ${className}`}>
       <p
         ref={lineRef}
-        className="font-sans text-[24px] leading-[1.15] font-medium tracking-[-0.02em] text-graphite tab:text-[36px] lg:w-[89.216%] lg:indent-[5.417cqw] lg:text-[2.222cqw]"
+        className="font-sans text-[24px] leading-[1.15] font-medium tracking-[-0.02em] text-graphite lg:w-[89.216%] lg:indent-[5.417cqw] lg:text-[2.222cqw]"
       >
         <ScrollRevealText text={skills.intro} variant="sweep" />
       </p>
 
       {/* The columns are as wide as Figma draws them, 252, 216 and 290, 80 apart. */}
-      <div className="flex flex-col gap-8 tab:grid tab:grid-cols-[auto_auto_auto] tab:justify-between tab:gap-3 lg:grid lg:grid-cols-[17.5cqw_15cqw_20.139cqw] lg:gap-[5.556cqw]">
+      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[17.5cqw_15cqw_20.139cqw] lg:gap-[5.556cqw]">
         {skills.groups.map((group, column) => (
           <div key={group.title} className="flex flex-col gap-4 lg:gap-[1.667cqw]">
-            <h3 className="font-sans text-[16px] leading-[24px] font-bold text-ink tab:text-[18px] lg:text-[max(1.111cqw,var(--type-min,0px))] lg:leading-[1.667cqw]">
+            <h3 className="font-sans text-[16px] leading-[24px] font-bold text-ink lg:text-[1.111cqw] lg:leading-[1.667cqw]">
               {group.title}
             </h3>
             <ul className="flex flex-col items-start gap-1.5 lg:gap-[0.417cqw]">
@@ -75,7 +75,7 @@ function Tag({ text, play, delay }: { text: string; play: boolean; delay: number
     <li className="relative">
       <ScrambleOnHover
         text={text}
-        className="block bg-rule px-2 py-0.5 font-sans text-[14px] leading-[24px] whitespace-nowrap text-ink lg:px-[0.556cqw] lg:py-[0.139cqw] lg:text-[max(0.972cqw,var(--type-min,0px))] lg:leading-[1.667cqw]"
+        className="block bg-rule px-2 py-0.5 font-sans text-[14px] leading-[24px] whitespace-nowrap text-ink lg:px-[0.556cqw] lg:py-[0.139cqw] lg:text-[0.972cqw] lg:leading-[1.667cqw]"
         style={play ? { animation: `block-text ${BLOCK_MS}ms linear ${delay}ms both` } : { opacity: 0 }}
       />
       <span

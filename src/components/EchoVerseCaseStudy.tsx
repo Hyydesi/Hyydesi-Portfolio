@@ -26,7 +26,7 @@ const HEADING = { fontSize: atLeast(u(40), 24), lineHeight: 1.2 };
 const READ = { fontSize: atLeast(u(24), 16), lineHeight: 1.4 };
 
 /** Text that, below `lg`, drops its Figma width and runs the window's. */
-const WRAP = "max-lg:!w-auto max-lg:px-5 tab:px-[4.167cqw]";
+const WRAP = "max-lg:!w-auto max-lg:px-5";
 
 const POSTS: readonly [number, number] = [1392, 652];
 const WALL: readonly [number, number] = [1392, 5112];

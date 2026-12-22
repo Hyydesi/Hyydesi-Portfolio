@@ -133,13 +133,13 @@ export function HeroArt({
           />
         </div>
       ) : null}
-      {/* On a phone or a tablet the paragraph sits over the lower half of the
-          picture and the device, so a dark ground rises from the foot under it to keep it
+      {/* On a phone the paragraph sits over the lower half of the picture and
+          the device, so a dark ground rises from the foot under it to keep it
           readable. */}
       {frame === "page" ? (
         <div
           aria-hidden
-          className="absolute inset-x-0 bottom-0 h-[55%] lg:hidden"
+          className="absolute inset-x-0 bottom-0 h-[55%] md:hidden"
           style={{
             background:
               "linear-gradient(to top, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.45) 45%, transparent)",

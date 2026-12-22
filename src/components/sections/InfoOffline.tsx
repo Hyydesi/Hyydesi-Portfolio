@@ -1,6 +1,5 @@
 "use client";
 
-import { PHONE } from "@/components/stage";
 import { useEffect, useRef, useState } from "react";
 import { DiscCarousel } from "@/components/DiscCarousel";
 import { SwapText } from "@/components/SwapText";
@@ -61,16 +60,6 @@ export function InfoOffline({
 }) {
   const [own, setOwn] = useState(0);
   const [scrub, setScrub] = useState<number | null>(null);
-  // Below the stage, whether there is a tablet's width: the discs smaller
-  // against it, so the ones either side show.
-  const [tablet, setTablet] = useState(false);
-  useEffect(() => {
-    const phone = window.matchMedia(PHONE);
-    const read = () => setTablet(!phone.matches);
-    read();
-    phone.addEventListener("change", read);
-    return () => phone.removeEventListener("change", read);
-  }, []);
   // Scrolled all the way round, back to photography: the page is put back
   // at the start of the held screen, which shows the same, so scrolling on
   // goes round again. (Nothing follows this section on the page.)
@@ -145,7 +134,7 @@ export function InfoOffline({
           <h2 className="font-display text-[1.667cqw] leading-normal tracking-[-0.04em] uppercase">
             {offline.intro.heading}
           </h2>
-          <p className="font-text text-[max(1.111cqw,var(--type-min,0px))] leading-[1.389cqw]">
+          <p className="font-text text-[1.111cqw] leading-[1.389cqw]">
             {offline.intro.body}
           </p>
         </div>
@@ -157,11 +146,11 @@ export function InfoOffline({
         </p>
         {/* Its last line on the name's baseline, so a longer one grows upwards
             beside the disc rather than down over the icons. */}
-        <p className="pointer-events-none absolute bottom-[calc(50%-14.931cqw)] left-[calc(50%+23.681cqw)] w-[21.389cqw] overflow-hidden font-text text-[max(1.111cqw,var(--type-min,0px))] leading-[1.389cqw] text-[#7e7e7e]">
+        <p className="pointer-events-none absolute bottom-[calc(50%-14.931cqw)] left-[calc(50%+23.681cqw)] w-[21.389cqw] overflow-hidden font-text text-[1.111cqw] leading-[1.389cqw] text-[#7e7e7e]">
           <SwapText by="line" align="end" text={hobby.line} />
         </p>
         {/* "Next", under the intro's left edge, and the icons to the right of the middle (Figma 947:30160, 947:30146). */}
-        <div className="absolute bottom-[1.875cqw] left-[24.861cqw]">{nextUp("gap-[0.556cqw] text-[max(1.111cqw,var(--type-min,0px))]")}</div>
+        <div className="absolute bottom-[1.875cqw] left-[24.861cqw]">{nextUp("gap-[0.556cqw] text-[1.111cqw]")}</div>
         <div className="absolute bottom-[1.736cqw] left-[calc(50%+1.458cqw)]">
           <DockRow wide active={active} onPick={seek} />
         </div>
@@ -169,36 +158,36 @@ export function InfoOffline({
     );
 
   return (
-    /* A phone or a tablet: the same, in a column. */
-    <div className="flex flex-col gap-6 tab:gap-8">
-      <div className="flex flex-col gap-2 text-strong tab:max-w-[520px]">
-        <h2 className="font-display text-[24px] leading-normal tab:text-[36px] tracking-[-0.04em] uppercase">
+    /* A phone: the same, in a column. */
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2 text-strong">
+        <h2 className="font-display text-[24px] leading-normal tracking-[-0.04em] uppercase">
           {offline.intro.heading}
         </h2>
-        <p className="font-text text-[16px] leading-[20px] tab:text-[18px] tab:leading-[26px]">
+        <p className="font-text text-[16px] leading-[20px]">
           {offline.intro.body}
         </p>
       </div>
       <DiscCarousel
         discs={discs}
         value={value}
-        size={tablet ? 0.46 : 0.62}
+        size={0.62}
         onPick={seek}
         onDrag={dragTo}
         onDragEnd={dropAt}
         label={`Hobbies as discs: ${offline.hobbies.map((h) => h.name).join(", ")}`}
-        className="relative -mx-3 aspect-square tab:-mx-6 tab:aspect-[8/5]"
+        className="relative -mx-3 aspect-square"
       />
       <div className="flex flex-col items-center gap-2 text-center">
-        <p className="font-[family-name:var(--font-dinh-tuong)] text-[24px] leading-[1.3] font-bold text-strong tab:text-[32px]">
+        <p className="font-[family-name:var(--font-dinh-tuong)] text-[24px] leading-[1.3] font-bold text-strong">
           <SwapText by="letter" text={`/${hobby.name}`} className="justify-items-center" />
         </p>
-        <p className="font-text text-[16px] leading-[24px] text-[#7e7e7e] tab:max-w-[480px] tab:text-[18px] tab:leading-[26px]">
+        <p className="font-text text-[16px] leading-[24px] text-[#7e7e7e]">
           <SwapText by="line" text={hobby.line} />
         </p>
       </div>
       <DockRow wide={false} active={active} onPick={seek} />
-      {nextUp("tap gap-2 self-start text-[16px] tab:self-center tab:text-[18px]")}
+      {nextUp("gap-2 text-[16px]")}
     </div>
   );
 }
@@ -287,7 +276,7 @@ function DockRow({ wide, active, onPick }: { wide: boolean; active: number; onPi
   return (
     <ul
       ref={row}
-      className={`relative flex items-center ${wide ? "" : "no-scrollbar -mx-3 overflow-x-auto px-6 pt-12 pb-4 tab:mx-auto tab:max-w-full"}`}
+      className={`relative flex items-center ${wide ? "" : "no-scrollbar -mx-3 overflow-x-auto px-6 pt-12 pb-4"}`}
       style={{ gap: px(DOCK.gap) }}
       onPointerMove={
         wide
@@ -349,7 +338,7 @@ function DockRow({ wide, active, onPick }: { wide: boolean; active: number; onPi
                 aria-hidden
                 className={`pointer-events-none absolute left-1/2 bg-white whitespace-nowrap text-strong transition-opacity duration-200 ${
                   wide
-                    ? "bottom-[calc(100%+0.625cqw)] p-[0.278cqw] font-text text-[max(0.972cqw,var(--type-min,0px))] leading-none"
+                    ? "bottom-[calc(100%+0.625cqw)] p-[0.278cqw] font-text text-[0.972cqw] leading-none"
                     : "bottom-[calc(100%+6px)] p-1 font-text text-[12px] leading-none"
                 } ${i === named ? "opacity-100" : "opacity-0"}`}
                 style={{ translate: "-50% 0" }}

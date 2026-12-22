@@ -105,12 +105,12 @@ export function ProductModal({
         // As large as the window allows: up to 1480 wide, and no wider than
         // keeps the plate (573.18:374) within the window's height.
         style={{ maxWidth: "min(1480px, calc((100vh - 4rem) * 1.5326 + 372px))" }}
-        className={`relative flex w-full flex-col gap-3 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] lg:flex-row ${
+        className={`relative flex w-full flex-col gap-3 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex-row ${
           shown ? "translate-y-0 scale-100" : "translate-y-3 scale-[0.98]"
         }`}
       >
         {/* The plate, large. */}
-        <div className="relative isolate aspect-[573.18/374] w-full min-w-0 self-start overflow-hidden bg-[#f8f8f8] lg:w-auto lg:flex-1">
+        <div className="relative isolate aspect-[573.18/374] w-full min-w-0 self-start overflow-hidden bg-[#f8f8f8] md:w-auto md:flex-1">
           {flow.video ? (
             <LoopVideo
               key={flow.video.src}
@@ -132,7 +132,7 @@ export function ProductModal({
           ) : null}
           <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3 font-text text-[13px] leading-[13px] text-strong uppercase">
             <p className="bg-white px-3 py-2 tabular-nums">{place}</p>
-            <div className="flex gap-1 tab:gap-3">
+            <div className="flex gap-1">
               <Arrow label="Previous flow" flip onClick={() => step(-1)} />
               <Arrow label="Next flow" onClick={() => step(1)} />
             </div>
@@ -140,7 +140,7 @@ export function ProductModal({
         </div>
 
         {/* The card. */}
-        <aside className="flex w-full shrink-0 flex-col gap-5 bg-white p-6 lg:w-[360px]">
+        <aside className="flex w-full shrink-0 flex-col gap-5 bg-white p-6 md:w-[360px]">
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
               <h2 className="font-sans text-[18px] leading-[1.2] font-semibold text-strong">{name}</h2>
@@ -151,7 +151,7 @@ export function ProductModal({
               type="button"
               aria-label="Close"
               onClick={onClose}
-              className="tap grid size-9 shrink-0 place-items-center rounded-full bg-[#eeeeee] text-strong transition-colors hover:bg-[#e2e2e2]"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-[#eeeeee] text-strong transition-colors hover:bg-[#e2e2e2]"
             >
               <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>
                 <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
@@ -208,7 +208,7 @@ function Arrow({ label, flip, onClick }: { label: string; flip?: boolean; onClic
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="tap grid size-8 place-items-center bg-white text-strong transition-colors hover:bg-[#eeeeee]"
+      className="grid size-8 place-items-center bg-white text-strong transition-colors hover:bg-[#eeeeee]"
     >
       <svg
         viewBox="0 0 16 16"

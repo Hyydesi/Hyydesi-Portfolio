@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { STAGE } from "@/components/stage";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { experiencesIntro, infoAbout, site } from "@/data/site";
@@ -44,8 +43,7 @@ import { MarkImage } from "@/components/MarkImage";
  *
  * Laid out on Figma's 1440×800 frame: across the width in `cqw`, things
  * placed from the top or the foot as Figma has them. Below `lg` it stacks in
- * flow, with no hold and no drop; a tablet sets the figure and the panel side
- * by side under the name.
+ * flow, with no hold and no drop.
  */
 
 /**
@@ -127,7 +125,7 @@ export function InfoHero() {
   const [wide, setWide] = useState(false);
   const [raw, setRaw] = useState(0);
   useEffect(() => {
-    const query = window.matchMedia(STAGE);
+    const query = window.matchMedia("(min-width: 64rem)");
     const update = () => {
       setWide(query.matches);
       const track = trackRef.current;
@@ -211,7 +209,7 @@ export function InfoHero() {
     const root = stageRef.current;
     const layer = dropRef.current;
     if (!root || !layer) return;
-    if (!window.matchMedia(`${STAGE} and (hover: hover) and (pointer: fine)`).matches) return;
+    if (!window.matchMedia("(min-width: 64rem) and (hover: hover) and (pointer: fine)").matches) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let last: { x: number; y: number } | null = null;
@@ -307,13 +305,13 @@ export function InfoHero() {
         <section
           ref={stageRef}
           aria-label="About Hyydesi"
-          className="relative flex flex-col gap-8 overflow-hidden bg-canvas px-3 pt-4 pb-10 tab:grid tab:grid-cols-2 tab:items-center tab:gap-x-8 tab:gap-y-14 tab:px-6 tab:pt-[104px] tab:pb-16 lg:sticky lg:top-0 lg:block lg:h-screen lg:p-0 lg:[container-type:inline-size]"
+          className="relative flex flex-col gap-8 overflow-hidden bg-canvas px-3 pt-4 pb-10 lg:sticky lg:top-0 lg:block lg:h-screen lg:p-0 lg:[container-type:inline-size]"
         >
           {/* The wordmark, in the flow on a phone; on the stage it is in the rail. */}
-          <Wordmark className="order-1 tab:fixed! tab:top-[17px] tab:left-6 tab:z-40 lg:hidden" centred={0} />
+          <Wordmark className="order-1 lg:hidden" centred={0} />
 
           <p
-            className="font-text text-[18px] leading-[1.4] text-[#626262] max-lg:order-3 tab:col-span-2 tab:max-w-[640px] tab:text-[24px] tab:leading-[1.4] lg:absolute lg:top-[1.111cqw] lg:left-[45.625cqw] lg:w-[33.542cqw] lg:text-[1.389cqw] lg:leading-[1.944cqw]"
+            className="font-text text-[18px] leading-[1.4] text-[#626262] max-lg:order-3 lg:absolute lg:top-[1.111cqw] lg:left-[45.625cqw] lg:w-[33.542cqw] lg:text-[1.389cqw] lg:leading-[1.944cqw]"
             style={leave("-2cqw")}
           >
             <Intro />
@@ -321,7 +319,7 @@ export function InfoHero() {
 
           {/* The figure turning in its ring (809:30247), in the middle. */}
           <div
-            className="relative mx-auto aspect-[425.705/459] w-[260px] max-lg:order-6 tab:w-full lg:absolute lg:top-[8.889cqw] lg:left-1/2 lg:w-[29.563cqw] lg:-translate-x-1/2"
+            className="relative mx-auto aspect-[425.705/459] w-[260px] max-lg:order-6 lg:absolute lg:top-[8.889cqw] lg:left-1/2 lg:w-[29.563cqw] lg:-translate-x-1/2"
             style={wide ? { opacity: figureIn, scale: String(0.92 + 0.08 * figureIn) } : undefined}
           >
             <Image
@@ -348,12 +346,12 @@ export function InfoHero() {
             style={wide ? { translate: `0 ${(1 - panelIn) * 100}vh` } : undefined}
           >
             <div className="flex flex-col gap-3 lg:gap-[0.833cqw]">
-              <p className="font-text text-[16px] leading-normal text-[#969696] lg:text-[max(1.111cqw,var(--type-min,0px))]">Areas of expertise</p>
+              <p className="font-text text-[16px] leading-normal text-[#969696] lg:text-[1.111cqw]">Areas of expertise</p>
               <Chips names={infoAbout.expertise.flat()} />
             </div>
             <hr className="border-0 border-t border-[#dcdcdc]" />
             <div className="flex flex-col gap-3 lg:gap-[0.833cqw]">
-              <p className="font-text text-[16px] leading-normal text-[#969696] lg:text-[max(1.111cqw,var(--type-min,0px))]">Capabilities</p>
+              <p className="font-text text-[16px] leading-normal text-[#969696] lg:text-[1.111cqw]">Capabilities</p>
               <Capabilities />
             </div>
           </div>
@@ -379,10 +377,10 @@ export function InfoHero() {
             About Hyydesi
           </h1>
 
-          <div className="flex flex-col max-lg:order-2 tab:col-span-2 lg:absolute lg:bottom-[-0.099cqw] lg:left-[20.139cqw] lg:w-[59.732cqw]" style={leave("4cqw")}>
+          <div className="flex flex-col max-lg:order-2 lg:absolute lg:bottom-[-0.099cqw] lg:left-[20.139cqw] lg:w-[59.732cqw]" style={leave("4cqw")}>
             {/* Drawn down close over the name's capitals: the name's line keeps
                 room above them for the marks on Ế, which sit at its other end. */}
-            <p className="-mb-2 font-sans text-[18px] leading-normal text-[#969696] tab:text-[22px] lg:-mb-[1.111cqw] lg:text-[1.667cqw]">
+            <p className="-mb-2 font-sans text-[18px] leading-normal text-[#969696] lg:-mb-[1.111cqw] lg:text-[1.667cqw]">
               Meaning of the name
             </p>
             {/* The name, turning on a loop into the one he goes by. */}
@@ -412,7 +410,7 @@ export function InfoHero() {
           used to start the About's line sits here instead, so the handoff from
           the sticky screen is unchanged and this band simply stands where the
           line used to begin. */}
-      <div className="relative px-3 pt-16 pb-16 tab:px-6 tab:pt-20 tab:pb-24 lg:mt-[calc(57.569vw-100vh)] lg:pr-0 lg:pb-[12vw] lg:pl-[35.417vw] lg:pt-[12vw]">
+      <div className="relative px-3 pt-16 pb-16 lg:mt-[calc(57.569vw-100vh)] lg:pr-0 lg:pb-[12vw] lg:pl-[35.417vw] lg:pt-[12vw]">
         {/* The size is set by the longer word, not by taste: starting at the
             story's own left edge leaves about 890px, and Technology fills it
             at 11.5cqw. Anything larger runs off the right of the page. */}
@@ -427,10 +425,10 @@ export function InfoHero() {
         ref={(el) => {
           sectionRefs.current[0] = el;
         }}
-        className="relative px-3 pb-36 font-text text-[24px] leading-[1.3] tab:px-6 tab:text-[max(32px,4.2vw)] font-bold tracking-[-0.02em] text-strong lg:pr-0 lg:pb-[36vh] lg:pl-[35.417vw] lg:text-[2.222vw] lg:leading-[2.917vw]"
+        className="relative px-3 pb-36 font-text text-[24px] leading-[1.3] font-bold tracking-[-0.02em] text-strong lg:pr-0 lg:pb-[36vh] lg:pl-[35.417vw] lg:text-[2.222vw] lg:leading-[2.917vw]"
       >
         {infoAbout.story.map((paragraph, i) => (
-          <p key={i} className={`[text-wrap:pretty] tab:[text-wrap:wrap] lg:w-[49.444vw] ${i ? "mt-[1.2em]" : ""}`}>
+          <p key={i} className={`[text-wrap:pretty] lg:w-[49.444vw] ${i ? "mt-[1.2em]" : ""}`}>
             <ScrollRevealText text={paragraph} variant="sweep" marks={infoAbout.storyMarks} />
           </p>
         ))}
@@ -443,10 +441,10 @@ export function InfoHero() {
           sectionRefs.current[1] = el;
         }}
         aria-label="Experience"
-        className="relative px-3 pb-24 tab:px-6 tab:pb-36 lg:h-[var(--exp)] lg:p-0"
+        className="relative px-3 pb-24 lg:h-[var(--exp)] lg:p-0"
         style={{ ["--exp" as string]: `${100 + EXPERIENCE_VH}vh` }}
       >
-        <h2 className="mb-6 font-sans text-[24px] leading-[1.35] font-bold tracking-[-0.02em] text-graphite tab:mb-8 tab:text-[36px] tab:leading-[1.15] tab:text-balance lg:hidden">
+        <h2 className="mb-6 font-sans text-[24px] leading-[1.35] font-bold tracking-[-0.02em] text-graphite lg:hidden">
           {experiencesIntro.heading}
         </h2>
         <div className="lg:sticky lg:top-0 lg:h-screen lg:[container-type:inline-size]">
@@ -464,7 +462,7 @@ export function InfoHero() {
           sectionRefs.current[2] = el;
         }}
         aria-label="Skills"
-        className="relative px-3 pb-24 tab:px-6 tab:pb-36 lg:px-0 lg:pt-[11vw] lg:pb-[9vw] lg:[container-type:inline-size]"
+        className="relative px-3 pb-24 lg:px-0 lg:pt-[11vw] lg:pb-[9vw] lg:[container-type:inline-size]"
       >
         <InfoSkills className="lg:ml-[24.236%] lg:w-[73.125%]" />
       </section>
@@ -474,7 +472,7 @@ export function InfoHero() {
           sectionRefs.current[3] = el;
         }}
         aria-label="Tools Use"
-        className="relative px-3 pb-36 tab:px-6 lg:min-h-screen lg:px-0 lg:pt-[7.7vw] lg:pb-[18vw] lg:[container-type:inline-size]"
+        className="relative px-3 pb-36 lg:min-h-screen lg:px-0 lg:pt-[7.7vw] lg:pb-[18vw] lg:[container-type:inline-size]"
       >
         <InfoTools wheel={false} className="lg:ml-[24.236%] lg:w-[73.125%]" />
       </section>
@@ -486,7 +484,7 @@ export function InfoHero() {
           sectionRefs.current[4] = el;
         }}
         aria-label="When not in Figma"
-        className="relative px-3 pb-36 tab:px-6 lg:h-[var(--off)] lg:p-0"
+        className="relative px-3 pb-36 lg:h-[var(--off)] lg:p-0"
         style={{ ["--off" as string]: `${100 + OFFLINE_VH}vh` }}
       >
         <div className="lg:sticky lg:top-0 lg:h-screen lg:[container-type:inline-size]">
@@ -561,7 +559,7 @@ function Rail({
           onClick={() => window.dispatchEvent(new Event(OPEN_MENU))}
           aria-label="Open menu"
           data-sound-quiet
-          className="tap group/menu btn-wipe flex h-6 w-[60px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase [--wipe-ink:white] [--wipe:#1c1c1c]"
+          className="group/menu btn-wipe flex h-6 w-[60px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase [--wipe-ink:white] [--wipe:#1c1c1c]"
         >
           <RollingWord text="Menu" />
         </button>
@@ -594,7 +592,7 @@ function Rail({
           above the title at the foot, wherever the window ends. */}
       <nav
         aria-label="Sections"
-        className="pointer-events-auto absolute flex w-[15.556cqw] flex-col gap-[0.139cqw] pointer-coarse:gap-[14px] font-text text-[max(1.111cqw,var(--type-min,0px))] leading-[1.25] text-strong"
+        className="pointer-events-auto absolute flex w-[15.556cqw] flex-col gap-[0.139cqw] font-text text-[1.111cqw] leading-[1.25] text-strong"
         style={{
           top: mix("1.111cqw", "calc(100% - 11.389cqw)", k),
           left: mix("1.111cqw", "1.806cqw", k),
@@ -608,7 +606,7 @@ function Rail({
               type="button"
               onClick={() => onPick(i)}
               aria-current={i === active ? "true" : undefined}
-              className="w-fit text-left transition-opacity duration-300 hover:opacity-100 pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:-inset-x-3 pointer-coarse:after:-inset-y-[7px]"
+              className="w-fit text-left transition-opacity duration-300 hover:opacity-100"
               style={{ opacity: i === active ? 1 : 0.4 - 0.18 * k }}
             >
               {section.label}
@@ -679,7 +677,7 @@ function Chips({ names }: { names: string[] }) {
         <li key={name}>
           <ScrambleOnHover
             text={name}
-            className="block bg-rule px-2 py-0.5 font-sans text-[14px] leading-[24px] whitespace-nowrap text-ink tab:px-2.5 tab:py-1 tab:text-[16px] lg:px-[0.556cqw] lg:py-[0.139cqw] lg:text-[max(0.972cqw,var(--type-min,0px))] lg:leading-[1.667cqw]"
+            className="block bg-rule px-2 py-0.5 font-sans text-[14px] leading-[24px] whitespace-nowrap text-ink lg:px-[0.556cqw] lg:py-[0.139cqw] lg:text-[0.972cqw] lg:leading-[1.667cqw]"
           />
         </li>
       ))}

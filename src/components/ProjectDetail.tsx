@@ -108,7 +108,7 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
                   href="/"
                   overProjects
                   aria-label="Back"
-                  className="tap group grid size-[max(2.778cqw,32px)] place-items-center"
+                  className="group grid size-[max(2.778cqw,32px)] place-items-center"
                 >
                   <Image
                     src="/assets/icon-arrow-right.svg"
@@ -128,10 +128,9 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
           </div>
         </ProjectTopBar>
 
-        {/* Figma 209:20874 — the facets, fixed across the middle of the window;
-            on a tablet, over the dark at the picture's foot, above the paragraph. */}
+        {/* Figma 209:20874 — the facets, fixed across the middle of the window. */}
         <ul
-          className="fixed inset-x-0 top-1/2 flex -translate-y-1/2 justify-between gap-4 font-text text-[max(1.389cqw,12px)] leading-normal uppercase tab:top-auto tab:bottom-[calc(9.333vh+152px)] tab:translate-y-0 tab:text-[16px]"
+          className="fixed inset-x-0 top-1/2 flex -translate-y-1/2 justify-between gap-4 font-text text-[max(1.389cqw,12px)] leading-normal uppercase"
           style={{ paddingInline: INSET }}
         >
           {detail.facets.map((facet, i) => (
@@ -153,12 +152,12 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
           end, it stays pinned while the case study rides up over it in turn. */}
       <PinnedSection
         data-project-writeup
-        className="flex min-h-screen flex-col gap-12 bg-canvas py-[max(8.333cqw,64px)] tab:justify-between tab:gap-20 lg:flex-row lg:items-start lg:gap-[6.944cqw]"
+        className="flex min-h-screen flex-col gap-12 bg-canvas py-[max(8.333cqw,64px)] lg:flex-row lg:items-start lg:gap-[6.944cqw]"
         style={{ paddingInline: INSET }}
       >
         {/* Held where it lands, at the section's top padding, while the facts
             run on beside it; once they end, the two leave together. */}
-        <div className="flex flex-1 flex-col gap-[max(2.222cqw,24px)] tab:flex-none tab:gap-9 lg:sticky lg:top-[max(8.333cqw,64px)]">
+        <div className="flex flex-1 flex-col gap-[max(2.222cqw,24px)] lg:sticky lg:top-[max(8.333cqw,64px)]">
           <div className="flex flex-col gap-[max(1.111cqw,12px)]">
             {detail.wordmark ? (
               // At its own height on the 1440 frame (32 for most; a little
@@ -195,7 +194,7 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
               </div>
             )}
             {detail.headline ? (
-              <h2 className="font-text text-[max(3.333cqw,30px)] leading-[1.1] text-strong capitalize tab:mt-4 tab:text-[max(44px,6cqw)] tab:leading-[1.05]">
+              <h2 className="font-text text-[max(3.333cqw,30px)] leading-[1.1] text-strong capitalize">
                 {detail.headline.map((line) => (
                   <span key={line} className="block">
                     {line}
@@ -206,12 +205,12 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
           </div>
           {/* As wide as the role under it, 663 on the 1440 frame — about the
               headline's own width, so the read keeps a comfortable measure. */}
-          <p className="font-text leading-[1.5] text-strong tab:max-w-[36em] lg:max-w-[46.042cqw]" style={{ fontSize: READ }}>
+          <p className="font-text leading-[1.5] text-strong lg:max-w-[46.042cqw]" style={{ fontSize: READ }}>
             {noWidow(detail.body)}
           </p>
           {detail.role ? (
             // Figma 342:42899 — 20 navy over the read, 663 wide.
-            <div className="flex flex-col gap-[max(0.833cqw,10px)] font-text tab:max-w-[42rem] lg:w-[46.042cqw]">
+            <div className="flex flex-col gap-[max(0.833cqw,10px)] font-text lg:w-[46.042cqw]">
               <h3 className="text-[max(1.389cqw,18px)] leading-none text-navy">My Role</h3>
               <p className="leading-[1.5] text-ink" style={{ fontSize: READ }}>
                 {noWidow(detail.role)}
@@ -229,7 +228,7 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
               href={link.href}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-[max(0.556cqw,8px)] self-start bg-graphite px-[max(1.111cqw,14px)] py-[max(0.556cqw,8px)] font-text text-[max(0.972cqw,13px)] tab:px-5 tab:py-4 tab:text-[16px] leading-none text-white uppercase transition-opacity hover:opacity-80"
+              className="flex items-center gap-[max(0.556cqw,8px)] self-start bg-graphite px-[max(1.111cqw,14px)] py-[max(0.556cqw,8px)] font-text text-[max(0.972cqw,13px)] leading-none text-white uppercase transition-opacity hover:opacity-80"
             >
               <span aria-hidden className="size-[max(0.347cqw,5px)] rounded-full bg-sand" />
               {link.label}
@@ -253,7 +252,7 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
               ].join(" ")}
               style={{ fontSize: READ }}
             >
-              <dt className="w-[max(10.417cqw,120px)] shrink-0 text-muted tab:w-[34%]">{fact.label}</dt>
+              <dt className="w-[max(10.417cqw,120px)] shrink-0 text-muted">{fact.label}</dt>
               <dd className="flex flex-col gap-[max(0.833cqw,8px)] font-semibold text-strong">
                 {fact.values.map((value) => (
                   <span key={value}>{value}</span>

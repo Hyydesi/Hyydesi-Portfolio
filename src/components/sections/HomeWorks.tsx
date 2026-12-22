@@ -260,7 +260,7 @@ export function HomeWorks({
                       }}
                     >
                       <span aria-hidden className="size-[0.347cqw] rounded-full bg-current" />
-                      <span className="font-text text-[max(0.972cqw,var(--type-min,0px))] leading-none whitespace-nowrap uppercase">
+                      <span className="font-text text-[0.972cqw] leading-none whitespace-nowrap uppercase">
                         View project
                       </span>
                     </Link>
@@ -311,7 +311,7 @@ export function HomeWorks({
 
         {/* The notes of whichever project the column has brought to the top. */}
         <div
-          className="absolute flex flex-col gap-[1.389cqw] font-sans text-[max(0.972cqw,var(--type-min,0px))] leading-[1.389cqw] font-medium"
+          className="absolute flex flex-col gap-[1.389cqw] font-sans text-[0.972cqw] leading-[1.389cqw] font-medium"
           style={{
             left: `${NOTES.x}%`,
             top: NOTES.top,
@@ -333,7 +333,7 @@ export function HomeWorks({
 
         {/* The roll call down the right edge, the project at the top picked out. */}
         <div
-          className="absolute flex flex-col gap-[0.139cqw] font-sans text-[max(1.111cqw,var(--type-min,0px))] leading-[1.528cqw] font-medium whitespace-nowrap"
+          className="absolute flex flex-col gap-[0.139cqw] font-sans text-[1.111cqw] leading-[1.528cqw] font-medium whitespace-nowrap"
           style={{ left: "88.056%", top: ROLL_TOP }}
         >
           {workNames.map((name) => (
@@ -353,7 +353,7 @@ export function HomeWorks({
           className="absolute flex flex-col gap-[1.389cqw]"
           style={{ left: "1.111%", top: "81.6%", width: "20%" }}
         >
-          <div className="flex items-center gap-[1.111cqw] font-sans text-[max(1.111cqw,var(--type-min,0px))] font-semibold text-strong uppercase">
+          <div className="flex items-center gap-[1.111cqw] font-sans text-[1.111cqw] font-semibold text-strong uppercase">
             <span>2024</span>
             <span className="h-px flex-1 bg-graphite" />
             <span>2026</span>
@@ -382,7 +382,7 @@ export function HomeWorks({
         >
           <span className="flex flex-1 items-center gap-[0.556cqw] bg-navy px-[1.111cqw] py-[0.556cqw]">
             <span aria-hidden className="size-[0.347cqw] rounded-full bg-white" />
-            <span className="font-text text-[max(0.972cqw,var(--type-min,0px))] leading-none whitespace-nowrap text-white uppercase">
+            <span className="font-text text-[0.972cqw] leading-none whitespace-nowrap text-white uppercase">
               View all
             </span>
           </span>

@@ -1,7 +1,6 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { STAGE } from "@/components/stage";
 import { FooterLettering } from "@/components/FooterLettering";
 import { footer, site } from "@/data/site";
 
@@ -29,8 +28,7 @@ import { footer, site } from "@/data/site";
  *
  * Below `lg` it opens the same way, from a pill of the same size, but the
  * window grows to the screen's width and height together, and what scrolls up
- * through it is the footer stacked for a phone, or set out for a tablet: the
- * contacts abreast, the lettering low, and the bottom bar in one row.
+ * through it is the footer stacked for a phone.
  */
 
 /** Scroll, as a share of the screen's height, over which the window opens. */
@@ -100,7 +98,7 @@ export function FooterReveal() {
     if (!track || !stageEl || !phone) return;
 
     // Matches the `lg` breakpoint the pinned stage is gated on.
-    const stage = window.matchMedia(STAGE);
+    const stage = window.matchMedia("(min-width: 64rem)");
     const root = document.documentElement;
     let frame = 0;
 
@@ -245,32 +243,32 @@ export function FooterReveal() {
                 down and climbing through the window with the page. */}
             <div
               ref={phoneRef}
-              className="absolute inset-x-0 top-0 flex min-h-screen flex-col px-4 pt-32 pb-6 tab:px-6 lg:hidden"
+              className="absolute inset-x-0 top-0 flex min-h-screen flex-col px-4 pt-32 pb-6 lg:hidden"
               style={{ transform: measured ? `translateY(${vh - phoneRise}px)` : "translateY(100vh)" }}
             >
-              <h2 className="text-center font-display text-[clamp(28px,10vw,40px)] leading-[0.95] tab:mx-auto tab:max-w-[9.5em] tab:text-[9vw] tab:leading-[0.9] tab:text-balance">
+              <h2 className="text-center font-display text-[clamp(28px,10vw,40px)] leading-[0.95]">
                 <Heading titleIn={phoneTitleIn} />
               </h2>
               <BookCall
-                className="mx-auto mt-8 h-11 gap-2 px-5 text-[16px] tab:mt-12 tab:h-14 tab:px-7 tab:text-[20px]"
+                className="mx-auto mt-8 h-11 gap-2 px-5 text-[16px]"
                 style={{ opacity: clamp01(phoneTitleIn * 1.5 - 0.5) }}
               />
-              <div className="mt-10 flex flex-col gap-8 tab:mt-20 tab:grid tab:grid-cols-3 tab:gap-4">
+              <div className="mt-10 flex flex-col gap-8">
                 {footer.contacts.map((contact) => (
                   <Contact
                     key={contact.label}
                     {...contact}
                     className="gap-2"
-                    labelClassName="text-[16px] tab:text-[18px]"
-                    valueClassName="text-center text-[16px] [overflow-wrap:anywhere] tab:text-[18px]"
+                    labelClassName="text-[16px]"
+                    valueClassName="text-center text-[16px] [overflow-wrap:anywhere]"
                   />
                 ))}
               </div>
               <FooterLettering
                 label={footer.lettering}
-                className="-mx-4 mt-16 block aspect-[1510/303.3] w-[calc(100%+2rem)] tab:-mx-6 tab:mt-auto tab:w-[calc(100%+3rem)]"
+                className="-mx-4 mt-16 block aspect-[1510/303.3] w-[calc(100%+2rem)]"
               />
-              <BottomBar className="mt-auto flex-col gap-6 pt-12 text-[14px] tab:mt-0 tab:flex-row tab:gap-4 tab:text-[16px]" />
+              <BottomBar className="mt-auto flex-col gap-6 pt-12 text-[14px]" />
             </div>
           </div>
         </div>
@@ -372,7 +370,7 @@ function BottomBar({ className }: { className: string }) {
       // sits in the true middle whatever the credit and the socials measure.
       className={`flex items-center justify-between font-sans leading-normal font-semibold uppercase lg:grid lg:grid-cols-[1fr_auto_1fr] ${className}`}
     >
-      <p className="opacity-60 max-md:text-center lg:justify-self-start">
+      <p className="opacity-60 max-lg:text-center lg:justify-self-start">
         {footer.credit.map((line) => (
           <span key={line} className="block">
             {line}
@@ -382,7 +380,7 @@ function BottomBar({ className }: { className: string }) {
       <button
         type="button"
         onClick={() => window.scrollTo({ top: 0 })}
-        className="tap uppercase transition-opacity duration-300 hover:opacity-70"
+        className="uppercase transition-opacity duration-300 hover:opacity-70"
       >
         Back to top
       </button>
@@ -393,7 +391,7 @@ function BottomBar({ className }: { className: string }) {
             href={social.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="tap transition-opacity duration-300 hover:opacity-70"
+            className="transition-opacity duration-300 hover:opacity-70"
           >
             {social.label}
           </a>

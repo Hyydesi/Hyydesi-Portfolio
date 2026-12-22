@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { PHONE } from "@/components/stage";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -301,7 +300,7 @@ export function MenuOverlay({
 
   useEffect(() => {
     if (open) {
-      const phone = window.matchMedia(PHONE).matches;
+      const phone = window.matchMedia("(max-width: 767px)").matches;
       const contentHeight = contentRef.current?.offsetHeight ?? 560;
       setSheetMode(phone);
       setLight(pathname === "/universe");
