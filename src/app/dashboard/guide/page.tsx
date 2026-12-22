@@ -306,8 +306,14 @@ export default function GuidePage() {
             <ul>
               <li>
                 <b>Từ data center:</b> “thành phố” là thị trấn nổi tiếng vì data center của Meta, Google, Amazon,
-                Microsoft (Prineville, Altoona, Luleå, Council Bluffs, Ashburn, Boardman…), trừ khi có thao tác rõ ràng
-                của người.
+                Microsoft (Prineville, Altoona, Luleå, Council Bluffs, Ashburn, Boardman…), trừ khi ở lại từ 10 giây và
+                có thao tác rõ ràng của người. Một cú bấm trong 1–2 giây không được tính là người.
+              </li>
+              <li>
+                <b>Một IP vào nhiều lần, thoát ngay:</b> cùng một IP có từ 3 lượt trở lên, lượt nào cũng là trình duyệt
+                “mới”, chỉ xem 1 trang và ở lại dưới 5 giây. Người thật quay lại thì được đếm là “lần 2”, “lần 3”; máy
+                quét thì xoá sạch trình duyệt sau mỗi lần chạy. Nếu IP đó còn có nhiều lượt bình thường (văn phòng, mạng
+                di động dùng chung) thì không áp dụng.
               </li>
               <li>
                 <b>Kiểm tra link của Facebook:</b> mở từ facebook.com nhưng không phải trong app Facebook, và không ai

@@ -200,6 +200,7 @@ export const BOT_REASONS: Record<BotReason, string> = {
   "link-preview": "Kiểm tra link của Facebook",
   burst: "Hàng loạt từ máy chủ Linux",
   swarm: "Hàng loạt cùng thiết bị, lướt qua",
+  repeat: "Một IP vào nhiều lần, thoát ngay",
   "no-interaction": "Không có thao tác nào",
 };
 const CONTACT = ["booking", "email", "social"];

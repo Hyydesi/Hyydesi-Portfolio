@@ -12,7 +12,7 @@ import type { PageView, Session } from "./types";
  * proof, so each rule pairs a sign of a machine with the absence of a person.
  */
 
-export type BotReason = "headless" | "datacenter" | "link-preview" | "burst" | "swarm" | "no-interaction";
+export type BotReason = "headless" | "datacenter" | "link-preview" | "burst" | "swarm" | "repeat" | "no-interaction";
 
 /**
  * Small towns that are known for their data centers, not their visitors: a
@@ -57,18 +57,25 @@ function touched(s: Session) {
   return s.pages.some((p) => p.firstInput !== undefined || p.moves.length > 0 || p.clicks.length > 0);
 }
 
-/** Enough input that a script would have to work at faking it. */
+/**
+ * Enough input, over enough time, that a script would have to work at faking
+ * it. A click alone is no proof: scanners click within a second of loading.
+ */
 function clearlyHuman(s: Session) {
   const moves = total(s, (p) => p.moves.length);
   const clicks = total(s, (p) => p.clicks.length);
   const scrolls = total(s, (p) => p.scrolls.length);
   const active = total(s, (p) => p.active);
   const input = s.pages.some((p) => p.firstInput !== undefined);
+  if (active < 3000) return false;
   return moves >= 10 || clicks >= 1 || (input && scrolls >= 3 && active >= 5000);
 }
 
-/** A glance: one page, a few seconds, nothing a script would have to fake. */
-const glance = (s: Session) => s.pages.length === 1 && total(s, (p) => p.active) < 5000 && !clearlyHuman(s);
+/** In and out: one page (or none), a few seconds. */
+const brief = (s: Session) => s.pages.length <= 1 && total(s, (p) => p.active) < 5000;
+
+/** A glance: brief, and nothing a script would have to fake. */
+const glance = (s: Session) => brief(s) && !clearlyHuman(s);
 
 const linuxDesktop = (s: Session) => s.device === "desktop" && s.os === "Linux";
 
@@ -92,6 +99,25 @@ function bursts(sessions: Session[]) {
 function swarms(sessions: Session[]) {
   const out = new Set<string>();
   markGroups(sessions.filter(glance), out, (s) => `${s.device}|${s.os}|${s.browser}|${s.ref}`, 3, 3 * 60_000);
+  return out;
+}
+
+/**
+ * One address coming back again and again, each time in and out within
+ * seconds and each time as a brand-new browser: a scanner that starts clean on
+ * every run. A person's browser is remembered, so theirs would count up
+ * instead. People can share an address (an office, a phone network), so nearly
+ * all of its visits have to look like this, and only those are marked.
+ */
+function repeats(sessions: Session[]) {
+  const byIp = new Map<string, Session[]>();
+  for (const s of sessions) if (s.ip) byIp.set(s.ip, [...(byIp.get(s.ip) ?? []), s]);
+  const out = new Set<string>();
+  for (const list of byIp.values()) {
+    const quick = list.filter((s) => brief(s) && s.n === 1);
+    const browsers = new Set(quick.map((s) => s.vid)).size;
+    if (browsers >= 3 && quick.length >= list.length * 0.8) for (const s of quick) out.add(s.sid);
+  }
   return out;
 }
 
@@ -123,6 +149,7 @@ export function classifyBots(sessions: Session[]) {
   const reasons = new Map<string, BotReason>();
   const together = bursts(sessions);
   const swarm = swarms(sessions);
+  const repeat = repeats(sessions);
   for (const s of sessions) {
     const person = touched(s);
     const sure = clearlyHuman(s);
@@ -130,12 +157,14 @@ export function classifyBots(sessions: Session[]) {
     const active = total(s, (p) => p.active);
     let reason: BotReason | null = null;
     if (s.hints?.length) reason = "headless";
-    else if (town && !sure) reason = "datacenter";
+    // From a data center, a few seconds with a click in them isn't a person.
+    else if (town && !(sure && active >= 10_000)) reason = "datacenter";
     // A link opened from Facebook outside Facebook's own app, with nobody
     // using it: Facebook's link checker. (Visits stored before the app was
     // recorded have no `app` and skip this.)
     else if (s.app === "" && /facebook\.com$/.test(s.ref) && !sure) reason = "link-preview";
     else if (linuxDesktop(s) && together.has(s.sid)) reason = "burst";
+    else if (repeat.has(s.sid)) reason = "repeat";
     else if (swarm.has(s.sid)) reason = "swarm";
     else if (!person && (together.has(s.sid) || linuxDesktop(s) || active < 3000)) reason = "no-interaction";
     if (reason) reasons.set(s.sid, reason);
