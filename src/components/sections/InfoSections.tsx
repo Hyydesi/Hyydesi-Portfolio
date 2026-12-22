@@ -12,6 +12,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { STAGE } from "@/components/stage";
 import { RevealText } from "@/components/Reveal";
 import { useIntroSettled } from "@/components/useIntroSettled";
 import { useDragScroll } from "@/components/useDragScroll";
@@ -200,7 +201,7 @@ export function InfoSections({
   }, [measure]);
 
   useEffect(() => {
-    const stage = window.matchMedia("(min-width: 64rem)");
+    const stage = window.matchMedia(STAGE);
     let last = 0;
     let travelled = 0;
     let spent = false;
@@ -342,7 +343,7 @@ export function InfoSections({
       frame = 0;
       // On hydration `stage` reads false for a render even on a wide window,
       // where every section sits at the top and the last would be "reached".
-      if (window.matchMedia("(min-width: 64rem)").matches) return;
+      if (window.matchMedia(STAGE).matches) return;
       const line = (indexRef.current?.getBoundingClientRect().bottom ?? 0) + 24;
       let reached: SectionId | null = null;
       for (const section of info.sections) {
@@ -607,11 +608,11 @@ function FootWord({
 function useStage() {
   return useSyncExternalStore(
     (onChange) => {
-      const query = window.matchMedia("(min-width: 64rem)");
+      const query = window.matchMedia(STAGE);
       query.addEventListener("change", onChange);
       return () => query.removeEventListener("change", onChange);
     },
-    () => window.matchMedia("(min-width: 64rem)").matches,
+    () => window.matchMedia(STAGE).matches,
     () => false,
   );
 }

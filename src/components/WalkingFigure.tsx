@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useStage } from "@/components/stage";
 import { CutoutVideo, cutoutSource } from "@/components/CutoutVideo";
 import { DanceCursor } from "@/components/DanceCursor";
 import { PixelReveal } from "@/components/PixelReveal";
@@ -100,6 +101,9 @@ export function WalkingFigure({ shift, revealAt = 0 }: { shift: number; revealAt
   const canvas = useRef<HTMLCanvasElement>(null);
   const frames = useRef<HTMLImageElement[]>([]);
   const [ready, setReady] = useState(false);
+  // Where the hero stages: there he walks, and its own cursor (HeroSketch)
+  // speaks for him.
+  const wide = useStage();
   const [still, setStill] = useState(false);
 
   // The frames are fetched once the page has settled, so they don't hold up
@@ -110,7 +114,7 @@ export function WalkingFigure({ shift, revealAt = 0 }: { shift: number; revealAt
       setStill(true);
       return;
     }
-    if (!window.matchMedia("(min-width: 64rem)").matches) return;
+    if (!wide) return;
     let left = FRAMES;
     let cancelled = false;
     let started = false;
@@ -136,7 +140,7 @@ export function WalkingFigure({ shift, revealAt = 0 }: { shift: number; revealAt
       window.clearTimeout(timer);
       window.removeEventListener("scroll", fetchFrames);
     };
-  }, []);
+  }, [wide]);
 
   // How far through the walk he is, chasing the shift at his own pace. He
   // sets off only once his frames are in, from wherever the scroll is then.
@@ -205,11 +209,8 @@ export function WalkingFigure({ shift, revealAt = 0 }: { shift: number; revealAt
   const [dancing, setDancing] = useState(false);
   const [over, setOver] = useState(false);
   const [fine, setFine] = useState(false);
-  // Where the hero stages, its own cursor (HeroSketch) speaks for him instead.
-  const [wide, setWide] = useState(false);
   useEffect(() => {
     setFine(window.matchMedia("(hover: hover) and (pointer: fine)").matches);
-    setWide(window.matchMedia("(min-width: 64rem)").matches);
   }, []);
   const atRest = !still && walk === 0 && shift === 0;
   // The clip's file is fetched the first time he's pointed at or pressed.

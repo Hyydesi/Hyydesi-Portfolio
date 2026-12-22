@@ -77,7 +77,7 @@ export function WorkCard({
           <div className="absolute inset-0" style={slide}>
             <ParallaxImage
               src={project.thumbTall}
-              sizes="(max-width: 1024px) 100vw, 50vw"
+              sizes="(min-width: 744px) 50vw, 100vw"
               priority={priority}
             >
               {project.hoverVideoTall ? (
@@ -89,13 +89,13 @@ export function WorkCard({
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-5 px-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-5 px-2 tab:gap-3 tab:px-0">
         <h2 className="font-display text-[24px] leading-[30px] tracking-[0.48px] text-strong normal-case">
           <BlockReveal text={project.title} play={intro} delay={delay + TITLE_AFTER_MS} />
         </h2>
         {/* The blurb with its tags close under it. */}
         <div className="flex flex-col gap-3">
-          <p className="font-sans text-[20px] leading-[28px] text-muted">{project.blurb}</p>
+          <p className="font-sans text-[20px] leading-[28px] text-muted tab:text-[17px] tab:leading-[25px]">{project.blurb}</p>
           <ul className="flex flex-wrap items-center gap-2">
             {[...project.tags, project.year].map((label) => (
               <Chip key={label} label={label} />

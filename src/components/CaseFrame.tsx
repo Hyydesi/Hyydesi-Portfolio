@@ -26,8 +26,11 @@ export const fluid = (a: number, b: number) => {
   return `${b < (a * 16) / 9 ? "min" : "max"}(${u(a)}, ${line})`;
 };
 
-/** Never below `min` pixels, so the type stays readable on a phone. */
-export const atLeast = (size: string, min: number) => `max(${size}, ${min}px)`;
+/**
+ * Never below `min` pixels, so the type stays readable on a phone; on a tablet,
+ * read from further off, the floor is a quarter higher (`--floor`, globals.css).
+ */
+export const atLeast = (size: string, min: number) => `max(${size}, calc(${min}px * var(--floor, 1)))`;
 
 /** x, y, width, height in a frame's own Figma pixels. */
 export type Box = readonly [number, number, number, number];

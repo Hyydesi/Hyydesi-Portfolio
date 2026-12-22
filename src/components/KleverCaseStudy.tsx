@@ -40,7 +40,7 @@ const GEIST = "font-[family-name:var(--font-geist)]";
 const GEIST_MONO = "font-[family-name:var(--font-geist-mono)]";
 
 /** The 1000 column, the window less a margin either side on a phone. */
-const COL = "mx-auto w-[calc(100%-32px)] lg:w-[69.444cqw]";
+const COL = "mx-auto w-[calc(100%-32px)] tab:w-[91.666cqw] lg:w-[69.444cqw]";
 
 /** `n` on the 1440 frame, never under `min` pixels. */
 const px = (n: number, min: number) => atLeast(u(n), min);

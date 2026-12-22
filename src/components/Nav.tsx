@@ -9,6 +9,7 @@ import { LocalTimeBadge } from "./LocalTimeBadge";
 import { PANEL_WIDTH } from "./MenuOverlay";
 import { HackyLink } from "./ScrambleText";
 import { SoundWave } from "./SoundWave";
+import { useMouseStage, useTablet } from "./stage";
 import { SquareCursor } from "./SquareCursor";
 import { isSilent, onMuted } from "./soundStore";
 import { MarkImage } from "@/components/MarkImage";
@@ -25,6 +26,9 @@ import { MarkImage } from "@/components/MarkImage";
  * the menu, the card growing out of the pill (MenuOverlay). While the menu is
  * up the nav stays compact, wherever it was opened from, and the circle moves
  * along to sit beside the card. Back at the top it all comes back.
+ *
+ * A tablet has the compact nav's sound and white Menu button from the start,
+ * in place of the links; only the clock gives way as the page moves.
  *
  * Figma only draws the 1440 frame. Narrower than `sm` there isn't room for the
  * clock and the role line, so those drop out — the overlay carries them.
@@ -54,8 +58,14 @@ export function Nav({
   /** Whether the menu is on screen, opening and closing included. */
   menuShown?: boolean;
 }) {
-  const tucked = useScrolledPast(tuckOnScroll);
-  const scrolled = useScrolledPast(!tuckOnScroll, COMPACT_AT);
+  // Only the desktop frame under a mouse tucks: a tablet, held either way,
+  // would be left without a menu, so there the nav goes compact on every page
+  // and the row rides under it.
+  const stage = useMouseStage();
+  const tablet = useTablet();
+  const tucks = tuckOnScroll && stage;
+  const tucked = useScrolledPast(tucks);
+  const scrolled = useScrolledPast(!tucks, COMPACT_AT);
   const compact = scrolled || menuShown;
   const tuck = tucked ? "pointer-events-none opacity-0" : "";
   // The top row's pieces, which the compact nav takes the place of.
@@ -70,7 +80,7 @@ export function Nav({
     <>
       <header
         data-site-nav
-        className={`fixed top-0 left-0 z-40 flex w-full items-start justify-between gap-8 p-4 ${
+        className={`fixed top-0 left-0 z-40 flex w-full items-start justify-between gap-8 p-4 lg:gap-4 xl:gap-8 tab:pointer-events-none tab:px-6 tab:pt-[17px] ${
           tucked ? "pointer-events-none" : ""
         }`}
         // The column the clock (and the role after it) stands on: Home's main
@@ -86,6 +96,8 @@ export function Nav({
           data-shown=""
           className="nav-strip md:hidden"
         />
+        {/* And on a tablet the same, once the page has moved under it. */}
+        <span aria-hidden data-shown={compact ? "" : undefined} className={`nav-strip hidden tab:block ${tuckOnScroll ? "lg:pointer-coarse:block" : ""}`} />
         {/* With the clock and the role out of the flow from `lg` up, the
             group still spans to the role's end (272 wide), so the sound toggle
             keeps its place in the row's equal gaps. */}
@@ -124,7 +136,7 @@ export function Nav({
               window it stands on the page's main column (`--nav-col`, above)
               rather than at the end of the logo's group. */}
             <LocalTimeBadge
-              className={`hidden shrink-0 pt-[3px] transition-opacity duration-300 sm:flex lg:absolute lg:top-4 lg:left-[var(--nav-col)] ${tuck} ${give}`}
+              className={`hidden shrink-0 pt-[3px] transition-opacity duration-300 sm:flex tab:ml-20 tab:pt-0 lg:absolute lg:top-4 lg:left-[var(--nav-col)] ${tuck} ${give}`}
             />
           </div>
 
@@ -134,7 +146,7 @@ export function Nav({
               stayed put while the clock moved with the window, and on a very
               wide one the clock ran into it. */}
           <p
-            className={`hidden font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap text-strong sm:block lg:absolute lg:top-4 lg:left-[calc(var(--nav-col)+180px)] xl:left-[calc(var(--nav-col)+340px)] ${tuck} ${give}`}
+            className={`hidden font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap text-strong lg:block lg:absolute lg:top-4 lg:left-[calc(var(--nav-col)+180px)] xl:left-[calc(var(--nav-col)+340px)] ${tuck} ${give}`}
             style={fade}
           >
             {navRole}
@@ -147,20 +159,21 @@ export function Nav({
             gives way to the bar's own, and comes back as that goes. */}
         <SoundControl
           silent={silent}
-          active={!compact && !tucked}
-          className={`hidden shrink-0 lg:flex ${tuck} ${compact ? "pointer-events-none" : ""}`}
+          active={!compact && !tucked && !tablet}
+          className={`tap hidden shrink-0 lg:flex ${tuck} ${compact ? "pointer-events-none" : ""}`}
           style={{ transition: "opacity 300ms ease, color 400ms ease", opacity: compact || tucked ? 0 : 1 }}
         />
 
         {/* No padding on this group (Figma 150:10311): the square sits on the
           bar's own 16px edge like everything else, and the links share a
           baseline with the role. */}
-        {/* On a phone these move into the pill at the foot (MobileBar). */}
+        {/* On a phone these move into the pill at the foot (MobileBar); on a
+            tablet the Menu button stands for them. */}
         <div
-          className={`flex shrink-0 items-center gap-6 max-md:hidden sm:gap-10 ${tuck} ${give}`}
+          className={`flex shrink-0 items-center gap-6 max-lg:hidden lg:gap-7 xl:gap-10 ${tuck} ${give}`}
           style={fade}
         >
-          <nav className="flex items-center gap-6 font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap text-ink uppercase sm:gap-10">
+          <nav className="flex items-center gap-6 font-sans text-[16px] leading-normal font-semibold tracking-[0.32px] whitespace-nowrap text-ink uppercase lg:gap-7 xl:gap-10">
             {compactNavLinks.map((link) => (
               <NavItem
                 key={link.label}
@@ -178,7 +191,7 @@ export function Nav({
             onClick={onOpenMenu}
             aria-label="Open menu"
             data-sound-quiet
-            className="group grid size-[24.253px] shrink-0 place-items-center"
+            className="tap group grid size-[24.253px] shrink-0 place-items-center"
           >
             <span
               data-menu-origin={scrolled ? undefined : ""}
@@ -201,8 +214,8 @@ export function Nav({
         </button>
       </header>
       <CompactBar
-        shown={compact}
-        scrolled={scrolled}
+        shown={compact || tablet}
+        scrolled={scrolled || tablet}
         menuShown={menuShown}
         silent={silent}
         onOpenMenu={onOpenMenu}
@@ -237,23 +250,28 @@ export function ProjectNav({ onOpenMenu, menuShown }: { onOpenMenu: () => void; 
 }
 
 /**
- * /info's nav, from `md` up: the compact nav's circle and pill, there from the
- * start in the page's top right corner, in place of the row of links the page
- * used to draw. It stands clear of the navy strip down the page's right edge
- * (1.667cqw of the page, which is all but the window's width).
+ * /info's nav on a tablet: the compact nav's sound and menu, there from the
+ * start in the page's top right corner. The page draws its own wordmark across
+ * from them; once it moves, the strip of the page's ground comes in behind
+ * the lot.
  */
 export function InfoNav({ onOpenMenu, menuShown }: { onOpenMenu: () => void; menuShown: boolean }) {
   const silent = useSyncExternalStore(onMuted, isSilent, () => false);
+  const moved = useScrolledPast(true);
   return (
-    <CompactBar
-      shown
-      scrolled
-      menuShown={menuShown}
-      silent={silent}
-      onOpenMenu={onOpenMenu}
-      slide
-      right="calc(1.667vw + 16px)"
-    />
+    <>
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-30 hidden tab:block">
+        <span data-shown={moved ? "" : undefined} className="nav-strip" />
+      </div>
+      <CompactBar
+        shown
+        scrolled
+        menuShown={menuShown}
+        silent={silent}
+        onOpenMenu={onOpenMenu}
+        slide
+      />
+    </>
   );
 }
 
@@ -347,7 +365,6 @@ function CompactBar({
   menuShown,
   silent,
   onOpenMenu,
-  right,
 }: {
   shown: boolean;
   scrolled: boolean;
@@ -355,8 +372,6 @@ function CompactBar({
   silent: boolean;
   onOpenMenu: () => void;
   slide?: boolean;
-  /** Its distance from the window's right edge, where 16 won't do. */
-  right?: string;
 }) {
   const menuRef = useRef<HTMLButtonElement>(null);
   const [menuWidth, setMenuWidth] = useState(60);
@@ -375,11 +390,10 @@ function CompactBar({
 
   return (
     <div
-      className={`fixed top-4 right-4 hidden items-center md:flex ${menuShown ? "z-[55]" : "z-40"} ${
+      className={`fixed top-4 right-4 hidden items-center md:flex tab:top-[14px] tab:right-6 ${menuShown ? "z-[55]" : "z-40"} ${
         shown ? "" : "pointer-events-none"
       }`}
       style={{
-        right,
         gap: GAP,
         translate: shown ? "0 0" : "0 calc(-100% - 32px)",
         transition: `translate ${TRAVEL}`,
@@ -390,6 +404,7 @@ function CompactBar({
         silent={silent}
         active={shown}
         onCard={menuShown}
+        className="tap"
         style={{ translate: `${shift}px 0`, transition: `translate ${TRAVEL}, color 400ms ease` }}
       />
 
@@ -400,7 +415,7 @@ function CompactBar({
         aria-label="Open menu"
         data-sound-quiet
         data-menu-origin={scrolled ? "" : undefined}
-        className="group/menu btn-wipe flex h-6 w-[60px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase [--wipe-ink:white] [--wipe:#1c1c1c]"
+        className="tap group/menu btn-wipe flex h-6 w-[60px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] tab:h-9 tab:w-[76px] tab:text-[16px] uppercase [--wipe-ink:white] [--wipe:#1c1c1c]"
         style={{
           // While the menu is up the card has taken its place; hidden, not
           // just clear, so it doesn't catch presses meant for the card.
@@ -456,7 +471,7 @@ export function SoundControl({
       className={`group/sound flex h-6 items-center gap-2 text-[#171717] ${fine ? "cursor-none" : ""} ${className}`}
       style={style}
     >
-      <RollingWord text="Sound:" className="font-sans text-[12px] leading-none font-semibold tracking-[0.24px] uppercase" />
+      <RollingWord text="Sound:" className="font-sans text-[12px] leading-none font-semibold tracking-[0.24px] uppercase tab:text-[14px]" />
       <SoundWave on={!silent} />
       {/* What a press will do: "On" while it is quiet, "Off" while it plays. */}
       <SquareCursor shown={fine && over && active} label={silent ? "On" : "Off"} />
@@ -652,7 +667,7 @@ function NavItem({
     <HackyLink
       href={href}
       label={label}
-      className={`transition-colors duration-300 ${hover}`}
+      className={`tap transition-colors duration-300 ${hover}`}
     />
   );
 }

@@ -88,7 +88,7 @@ export function WorkBrowser() {
       ) : view === "list" ? (
         <WorkList projects={visible} />
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-x-4 gap-y-10 lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-x-4 gap-y-10 tab:gap-y-14 md:grid-cols-2">
           {visible.map((project, i) => (
             <WorkCard
               key={project.slug}

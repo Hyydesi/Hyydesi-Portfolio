@@ -50,7 +50,7 @@ export function ProductBrowser() {
           so it simply fills it; a blank plate has its name in Unica 24 caps,
           170 wide, low on the left. */}
       {visible.length === 0 ? <EmptyState /> : null}
-      <ul className="grid grid-cols-1 gap-2 pt-5 md:grid-cols-2 [@media(hover:none)]:gap-y-6">
+      <ul className="grid grid-cols-1 gap-2 pt-5 md:grid-cols-2">
         {visible.map(({ title, video, image, fromTheTop, label }, i) => (
           <li key={video?.src ?? image ?? `${title}-${i}`} className="group">
             {/* Square-cornered, the shot filling the frame; pressed, it opens
@@ -95,7 +95,8 @@ export function ProductBrowser() {
                   the name on the left, the tags as grey pills on the right,
                   Unica 13 caps set solid, 12 in, so the bar is 49 tall over
                   25 pills. It waits above the plate and slides down into it
-                  while the plate is hovered. */}
+                  while the plate is hovered; where nothing hovers there is
+                  the picture alone, and its name when it is opened. */}
               {label ? (
                 <Label
                   label={label}
@@ -103,12 +104,6 @@ export function ProductBrowser() {
                 />
               ) : null}
             </div>
-            {/* Where nothing hovers (a phone), the bar would sit over the
-                phone in the picture for good, so it goes under the plate
-                instead. */}
-            {label ? (
-              <Label label={label} className="hidden pt-3 [@media(hover:none)]:flex" />
-            ) : null}
           </li>
         ))}
       </ul>

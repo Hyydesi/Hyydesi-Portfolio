@@ -571,12 +571,12 @@ export function ServiceCaption({
     return (
       <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 leading-[normal]">
         <p
-          className={`${anton.className} text-[26px] leading-none text-strong uppercase`}
+          className={`${anton.className} text-[26px] leading-none text-strong tab:text-[28px] uppercase`}
         >
           {service.title}
         </p>
         <p className="font-mono text-[16px] font-medium text-muted">{number}</p>
-        <ul className="flex flex-col gap-1 font-mono text-[13px] font-medium text-muted">
+        <ul className="flex flex-col gap-1 font-mono text-[13px] font-medium text-muted tab:text-[15px]">
           {service.items.map((item) => (
             <li key={item}>{item}</li>
           ))}

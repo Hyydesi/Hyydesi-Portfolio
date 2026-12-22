@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef } from "react";
+import { PHONE } from "@/components/stage";
 
 /**
  * A silent clip that loops while it is on screen and rests on its poster
@@ -19,7 +20,6 @@ import { type CSSProperties, useEffect, useRef } from "react";
  * stays on the poster.
  */
 /** Below this a phone is assumed, and a clip's `small` cut is enough. */
-const PHONE = "(max-width: 767px)";
 /** How much of a clip told from its first frame has to be in view before it starts. */
 const FROM_THE_TOP = 0.3;
 

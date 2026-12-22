@@ -6,6 +6,7 @@ import { GhostType, ghostTypeMs } from "@/components/GhostType";
 import { GlyphLottery } from "@/components/GlyphLottery";
 import { HeroName, STAGGER_MS, TURN_MS } from "@/components/HeroName";
 import { HeroSketch } from "@/components/HeroSketch";
+import { useStage } from "@/components/stage";
 import { TypeOn } from "@/components/TypeOn";
 import { useIntroSettled } from "@/components/useIntroSettled";
 import { WalkingFigure } from "@/components/WalkingFigure";
@@ -45,7 +46,10 @@ import { home } from "@/data/site";
  * the height and sits centred (`stage-fit`).
  *
  * Below `lg` it stacks in flow and nothing moves: the name in navy leading
- * the page, under the nav.
+ * the page, under the nav. A tablet has the width to set it as the desktop
+ * does — Hyydesi in the middle, over the foot of his name, the bio to his left
+ * and the figures to his right, both standing level with his boots — and all
+ * five lists in a row beneath.
  */
 
 /** The entrance's beats, in ms after the page is clear. */
@@ -69,12 +73,14 @@ const NARROW_COPY_AT = NAME_AT + 1300;
  * (Figma's "auto", about 1.2), not the looser 1.5 `leading-normal` gives, so
  * the lists run 13 a line as drawn.
  */
-const LIST = "font-sans text-[12px] leading-normal font-medium uppercase lg:text-[0.694cqw] lg:leading-[1.2]";
+const LIST = "font-sans text-[12px] leading-normal font-medium uppercase tab:text-[10px] tab:leading-[1.2] lg:text-[max(0.694cqw,var(--type-min,0px))] lg:leading-[1.2]";
 /**
  * The lists at the foot, set larger than Figma's 10 — 12 at 1440 — so they
  * read from across the room as the rest of the opening does.
  */
-const FOOT_LIST = "font-sans text-[12px] leading-normal font-medium uppercase lg:text-[0.833cqw] lg:leading-[1.2]";
+/** A listed link's reach under a finger: up to halfway to the ones above and below. */
+const REACH = "relative after:absolute after:-inset-x-2 after:-inset-y-0.5";
+const FOOT_LIST = "font-sans text-[12px] leading-normal font-medium uppercase tab:text-[10px] tab:leading-[1.2] lg:text-[max(0.833cqw,var(--type-min,0px))] lg:leading-[1.2]";
 
 /**
  * How much taller the window is than the 1440×750 frame, at its width: what
@@ -102,8 +108,7 @@ type Beat = "waiting" | "rolling" | "moving" | "placed";
 export function HomeHero({ shift = 0, lift = 0 }: { shift?: number; lift?: number }) {
   const settled = useIntroSettled();
   const [beat, setBeat] = useState<Beat>("waiting");
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => setNarrow(!window.matchMedia("(min-width: 64rem)").matches), []);
+  const narrow = !useStage();
   const copyAt = narrow ? NARROW_COPY_AT : COPY_AT;
   const climb = lift ? `translateY(${-lift * 100}vh)` : undefined;
 
@@ -135,7 +140,7 @@ export function HomeHero({ shift = 0, lift = 0 }: { shift?: number; lift?: numbe
     <section
       id="home"
       data-typing={settled ? "" : undefined}
-      className="relative flex w-full flex-col gap-12 px-4 pt-[150px] pb-16 max-md:pt-[64px] lg:block lg:h-screen lg:overflow-hidden lg:p-0 lg:stage-fit"
+      className="relative flex w-full flex-col gap-12 px-4 pt-[150px] pb-16 max-md:pt-[64px] tab:grid tab:grid-cols-[1fr_auto_1fr] tab:gap-x-6 tab:gap-y-14 tab:px-6 tab:pt-[100px] lg:block lg:h-screen lg:overflow-hidden lg:p-0 lg:stage-fit"
       style={{ ["--enter" as string]: `${copyAt}ms` }}
     >
       <div
@@ -144,7 +149,7 @@ export function HomeHero({ shift = 0, lift = 0 }: { shift?: number; lift?: numbe
       >
         {/* The name, on a phone: HYYDESI over PHAN in navy, centred, heading
             the page. */}
-        <div className="flex flex-col items-center gap-[1.5vw] text-navy max-lg:order-0 lg:hidden">
+        <div className="flex flex-col items-center gap-[1.5vw] text-navy max-lg:order-0 tab:col-span-3 lg:hidden">
           <HeroName word={heroName.first} label="Hyydesi" play={rolled} className="w-full" />
           <HeroName
             word={heroName.last}
@@ -198,7 +203,7 @@ export function HomeHero({ shift = 0, lift = 0 }: { shift?: number; lift?: numbe
  */
 function Figure({ shift, revealAt }: { shift: number; revealAt: number }) {
   return (
-    <div className="relative aspect-[380/1000] w-[min(30vw,160px)] max-lg:order-1 max-lg:mt-[calc(-48px-7.5vw)] max-lg:self-center lg:absolute lg:top-[11.528cqw] lg:left-[calc(50%-6.696cqw)] lg:w-[13.393cqw]">
+    <div className="relative aspect-[380/1000] w-[min(30vw,160px)] max-lg:order-1 max-lg:mt-[calc(-48px-7.5vw)] max-lg:self-center tab:col-start-2 tab:row-start-2 tab:mt-[calc(-56px-9vw)] tab:w-[27vw] lg:absolute lg:top-[11.528cqw] lg:left-[calc(50%-6.696cqw)] lg:w-[13.393cqw]">
       <span className="sr-only">
         Hyydesi Phan, illustrated head to toe, hands in his pockets and tipping his head: a beanie
         and glasses under a grey hood, a green bomber, wide black trousers and tan boots.
@@ -236,11 +241,11 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
       {/* The figures (Figma 808:22214: 317 wide at 901,110, 32 apart): each a
           figure in Inter Semibold 48/60 over a line of grey 16/22. */}
       <ul
-        className="flex flex-wrap gap-x-8 gap-y-6 max-lg:order-3 lg:absolute lg:top-[7.639cqw] lg:left-[62.569%] lg:w-[22.014cqw] lg:flex-col lg:flex-nowrap lg:gap-[2.222cqw]"
+        className="flex flex-wrap gap-x-8 gap-y-6 max-lg:order-3 tab:col-start-3 tab:row-start-2 tab:flex-col tab:self-end tab:pl-[2vw] lg:absolute lg:top-[7.639cqw] lg:left-[62.569%] lg:w-[22.014cqw] lg:flex-col lg:flex-nowrap lg:gap-[2.222cqw]"
         style={FADE}
       >
         {home.stats.map((stat, i) => (
-          <li key={stat.figure} className="flex w-[150px] flex-col gap-1 lg:w-full lg:gap-[0.278cqw]">
+          <li key={stat.figure} className="flex w-[150px] flex-col gap-1 tab:w-full lg:w-full lg:gap-[0.278cqw]">
             <p className="font-sans text-[40px] leading-[1.25] font-semibold text-strong lg:text-[3.333cqw] lg:leading-[4.167cqw]">
               {enter === null ? (
                 <span className="invisible">{stat.figure}</span>
@@ -254,7 +259,7 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
                 />
               )}
             </p>
-            <p className="font-sans text-[14px] leading-[1.467] font-normal text-[#6b6b6b] lg:text-[1.111cqw] lg:leading-[1.528cqw]">
+            <p className="font-sans text-[14px] leading-[1.467] font-normal text-[#6b6b6b] tab:max-w-[200px] tab:text-[16px] lg:text-[max(1.111cqw,var(--type-min,0px))] lg:leading-[1.528cqw]">
               <TypeOn text={stat.caption} at={FIGURES_AT + CAPTION_AFTER + i * FIGURE_STEP} step={14} />
             </p>
           </li>
@@ -265,16 +270,16 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
           20/29.4, 485 wide, the About tag in its first line; Figma leaves room
           for the tag with a run of spaces, which an indent does without
           depending on the width of a space. */}
-      <div className="relative max-lg:order-2 lg:absolute lg:top-[24.514cqw] lg:left-[4.028%] lg:w-[37.847cqw]" style={FADE}>
+      <div className="relative max-lg:order-2 tab:col-start-1 tab:row-start-2 tab:self-end lg:absolute lg:top-[24.514cqw] lg:left-[4.028%] lg:w-[37.847cqw]" style={FADE}>
         <p
-          className="enter-fade absolute top-[3px] left-0 flex w-[66px] justify-center bg-[rgb(211_179_148/0.3)] py-px lg:top-[0.104cqw] lg:w-[5.729cqw] lg:py-[0.095cqw]"
+          className="enter-fade absolute top-[3px] left-0 flex w-[66px] justify-center tab:top-px tab:w-[54px] bg-[rgb(211_179_148/0.3)] py-px lg:top-[0.104cqw] lg:w-[5.729cqw] lg:py-[0.095cqw]"
           style={{ ["--mask-at" as string]: "100ms" }}
         >
-          <span className="font-sans text-[13px] leading-normal font-bold tracking-[0.02em] text-[#a48160] uppercase lg:text-[1.146cqw]">
+          <span className="font-sans text-[13px] leading-normal font-bold tracking-[0.02em] text-[#a48160] uppercase tab:text-[11px] lg:text-[max(1.146cqw,var(--type-min,0px))]">
             <TypeOn text="About" at={150} />
           </span>
         </p>
-        <p className="font-text text-[20px] leading-[1.47] font-normal text-strong indent-[78px] lg:w-[33.681cqw] lg:text-[1.389cqw] lg:leading-[2.039cqw] lg:indent-[6.389cqw]">
+        <p className="font-text text-[20px] leading-[1.47] font-normal text-strong indent-[78px] tab:text-[16px] tab:leading-[1.25] tab:indent-[64px] lg:w-[33.681cqw] lg:text-[1.389cqw] lg:leading-[2.039cqw] lg:indent-[6.389cqw]">
           {/* Written like an editor taking an AI completion (GhostType). */}
           <GhostType
             text={home.bio.slice(0, BIO_CUT)}
@@ -291,7 +296,7 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
           foot, 50.069 down, less the room under that line's baseline), so a
           taller window takes them down with it. Left off a phone. */}
       <div
-        className="flex gap-10 max-lg:order-5 max-md:hidden lg:absolute lg:bottom-[calc(100%-50.277cqw-var(--tall))] lg:left-[4.028%] lg:gap-[5.556cqw]"
+        className="flex gap-10 max-lg:order-5 max-md:hidden tab:col-span-2 tab:col-start-1 tab:row-start-3 tab:gap-[4vw] lg:absolute lg:bottom-[calc(100%-50.277cqw-var(--tall))] lg:left-[4.028%] lg:gap-[5.556cqw]"
         style={FADE}
       >
         <List label="Services" items={home.services} at={250} type={FOOT_LIST} />
@@ -300,14 +305,14 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
           <p className={`${FOOT_LIST} tracking-[0.02em] text-faint`}>
             <TypeOn text="Media" at={650} />
           </p>
-          <ul className={`${FOOT_LIST} flex flex-col gap-px text-strong`}>
+          <ul className={`${FOOT_LIST} flex flex-col gap-px md:pointer-coarse:gap-1 text-strong`}>
             {home.media.map((item, i) => (
               <li key={item.label}>
                 <a
                   href={item.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="transition-colors duration-300 hover:text-navy"
+                  className={`${REACH} transition-colors duration-300 hover:text-navy`}
                 >
                   <TypeOn text={item.label} at={750 + i * 60} step={24} />
                 </a>
@@ -320,7 +325,7 @@ const Copy = memo(function Copy({ enter }: { enter: number | null }) {
       {/* Right (Figma 808:22193, at 1258,110 and 166 wide, set flush right):
           the featured projects and what Hyydesi is doing now, 60 apart. */}
       <div
-        className="flex flex-col gap-10 max-lg:order-7 max-md:hidden lg:absolute lg:top-[7.639cqw] lg:left-[87.361%] lg:w-[11.528%] lg:items-end lg:gap-[4.167cqw] lg:text-right"
+        className="flex flex-col gap-10 max-lg:order-7 max-md:hidden tab:col-start-3 tab:row-start-3 tab:flex-row tab:gap-5 tab:justify-self-end lg:absolute lg:top-[7.639cqw] lg:left-[87.361%] lg:w-[11.528%] lg:items-end lg:gap-[4.167cqw] lg:text-right"
         style={FADE}
       >
         <List label="Featured projects" items={home.featured} at={300} />
@@ -345,17 +350,17 @@ function List({
 }) {
   return (
     <div className={`flex flex-col gap-2 ${type === LIST ? "lg:gap-[0.556cqw]" : "lg:gap-[0.764cqw]"}`}>
-      <p className={`${type} tracking-[0.02em] text-faint`}>
+      <p className={`${type} tracking-[0.02em] whitespace-nowrap text-faint`}>
         <TypeOn text={label} at={at} />
       </p>
-      <ul className={`${type} flex flex-col gap-px whitespace-nowrap text-strong`}>
+      <ul className={`${type} flex flex-col gap-px md:pointer-coarse:gap-1 whitespace-nowrap text-strong`}>
         {items.map((item, i) => {
           const { label: text, href } = typeof item === "string" ? { label: item, href: undefined } : item;
           const typed = <TypeOn text={text} at={at + 100 + i * 70} step={22} />;
           return (
-            <li key={text}>
+            <li key={text} className="tab:whitespace-nowrap">
               {href ? (
-                <Link href={href} className="transition-colors duration-300 hover:text-navy">
+                <Link href={href} className={`${REACH} transition-colors duration-300 hover:text-navy`}>
                   {typed}
                 </Link>
               ) : (

@@ -13,6 +13,7 @@ import { notePageShown } from "./BackLink";
 import { InfoNav, MobileBar, Nav, ProjectNav } from "./Nav";
 import { PageTransition } from "./PageTransition";
 import { ScrollRail } from "./ScrollRail";
+import { useStage } from "./stage";
 import { SlideLayer } from "./SlideLayer";
 import { Tracker } from "./Tracker";
 import { UiSounds } from "./UiSounds";
@@ -29,14 +30,7 @@ export function SiteChrome() {
   // On a wide window the menu is the wheel (WheelMenu), full-window over the
   // blurred page, which leaves the nav where it is under it; on a narrower
   // one, the card that grows out of the nav (MenuOverlay).
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 1024px)");
-    const update = () => setWide(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
+  const wide = useStage();
   // A project page (Figma 209:20780) is drawn without the nav: its hero runs
   // edge to edge with the project's name and thumbnails where the nav would be.
   // The service pages live under /work/ too — they are the work list under

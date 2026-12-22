@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { STAGE } from "@/components/stage";
 import { AsciiDecode, AsciiSphere } from "@/components/AsciiArt";
 import { PixelBuild } from "@/components/PixelBuild";
 import type { Palette } from "@/components/PixelWipe";
@@ -108,7 +109,7 @@ export function InfoTools({
   useEffect(() => {
     const box = boxRef.current;
     if (!box || !wheel) return;
-    const stage = window.matchMedia("(min-width: 64rem)");
+    const stage = window.matchMedia(STAGE);
     const onWheel = (event: WheelEvent) => {
       if (!stage.matches || box.contains(event.target as Node) || box.closest("[inert]")) return;
       box.scrollBy({ top: event.deltaY });
@@ -126,7 +127,7 @@ export function InfoTools({
       <div className="flex flex-col gap-10 lg:gap-[4.167cqw] lg:pt-[1.458cqw] lg:pb-[8.333cqw]">
         <p
           ref={lineRef}
-          className="relative isolate font-sans text-[24px] leading-[1.15] font-medium tracking-[-0.02em] text-graphite lg:w-[89.216%] lg:indent-[7.083cqw] lg:text-[2.222cqw]"
+          className="relative isolate font-sans text-[24px] leading-[1.15] font-medium tracking-[-0.02em] text-graphite tab:text-[36px] lg:w-[89.216%] lg:indent-[7.083cqw] lg:text-[2.222cqw]"
         >
           <ScrollRevealText text={tools.intro} variant="sweep" />
           {/* Once made, the selection stays, pointing the way. */}
@@ -373,8 +374,8 @@ function ToolTile({
       onPointerEnter={(event) => event.pointerType === "mouse" && setHovered(true)}
       onPointerLeave={() => setHovered(false)}
     >
-      <div className="absolute inset-0 flex flex-col justify-between p-2.5 text-left lg:p-[0.749cqw]">
-        <p className={`${SMALL} flex flex-col gap-0.5 text-[11px] font-bold lg:gap-[0.187cqw] lg:text-[0.749cqw]`}>
+      <div className="absolute inset-0 flex flex-col justify-between p-2.5 text-left tab:p-4 lg:p-[0.749cqw]">
+        <p className={`${SMALL} flex flex-col gap-0.5 text-[11px] font-bold tab:text-[13px] lg:gap-[0.187cqw] lg:text-[max(0.749cqw,var(--type-min,0px))]`}>
           <span className="text-navy">{number}</span>
           <AsciiDecode
             text={tool.name}
@@ -415,7 +416,7 @@ function ToolTile({
           ) : null}
         </div>
 
-        <p className={`${SMALL} flex flex-col gap-0.5 text-[10px] text-grey lg:gap-[0.187cqw] lg:text-[0.656cqw]`}>
+        <p className={`${SMALL} flex flex-col gap-0.5 text-[10px] text-grey tab:text-[12px] lg:gap-[0.187cqw] lg:text-[max(0.656cqw,var(--type-min,0px))]`}>
           <AsciiDecode text={`${tool.level} level`} play={tapped} className="text-navy/70" doneClassName="" />
           <AsciiDecode text={`Using ${tool.use}`} play={tapped} className="text-navy/70" doneClassName="" />
         </p>

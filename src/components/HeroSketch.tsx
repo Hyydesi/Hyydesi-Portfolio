@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { STAGE } from "@/components/stage";
 import { createPortal } from "react-dom";
 
 /** Figma's multiplayer blue, and the site's sand for the cursor over the figure. */
@@ -86,7 +87,7 @@ export const HeroSketch = memo(function HeroSketch() {
   const [label, setLabel] = useState(NAME);
 
   useEffect(() => {
-    const fits = window.matchMedia("(min-width: 64rem) and (hover: hover) and (pointer: fine)");
+    const fits = window.matchMedia(`${STAGE} and (hover: hover) and (pointer: fine)`);
     const update = () => setOn(fits.matches);
     update();
     fits.addEventListener("change", update);

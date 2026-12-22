@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ShortEntry } from "@/data/projects";
 import { shortYears } from "@/data/projects";
 
@@ -30,6 +30,7 @@ export function ShortViewer({ entries }: { entries: ShortEntry[] }) {
   const entry = entries[entryIndex];
   const shots = entry.shots;
 
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const goToShot = useCallback((next: number) => {
     setShotIndex(next);
     setElapsed(0);
@@ -64,9 +65,10 @@ export function ShortViewer({ entries }: { entries: ShortEntry[] }) {
 
   return (
     <div
-      className="relative min-h-screen pt-[72px] pb-[136px]"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      className="relative min-h-screen pt-[72px] pb-[136px] tab:min-h-[calc(100svh-136px)] tab:pt-[88px] tab:pb-0"
+      // A mouse resting on it holds it; a finger, which never leaves, does not.
+      onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
     >
       {/* Timeline + project meta, pinned to the left gutter. */}
       <aside className="absolute top-[118px] left-6 hidden gap-20 xl:flex">
@@ -128,7 +130,7 @@ export function ShortViewer({ entries }: { entries: ShortEntry[] }) {
         ))}
       </aside>
 
-      <div className="relative mx-auto w-full max-w-[662px] px-6 xl:px-0">
+      <div className="relative mx-auto w-full max-w-[662px] px-6 tab:max-w-none xl:px-0">
         <div className="flex items-center justify-between pt-[19px]">
           <div className="flex items-center gap-3">
             <span className="relative size-12 shrink-0">
@@ -148,14 +150,14 @@ export function ShortViewer({ entries }: { entries: ShortEntry[] }) {
             <button
               type="button"
               onClick={() => step(-1)}
-              className="text-grey hover:text-graphite"
+              className="tap text-grey hover:text-graphite"
             >
               pre
             </button>
             <button
               type="button"
               onClick={() => step(1)}
-              className="text-graphite hover:text-navy"
+              className="tap text-graphite hover:text-navy"
             >
               Next
             </button>
@@ -183,14 +185,28 @@ export function ShortViewer({ entries }: { entries: ShortEntry[] }) {
           ))}
         </div>
 
-        <div className="relative mt-[21px] h-[415px] w-full overflow-hidden rounded-2xl bg-white">
+        <div
+          className="relative mt-[21px] h-[415px] w-full touch-pan-y overflow-hidden rounded-2xl bg-white tab:h-auto tab:aspect-[662/415]"
+          // A swipe across the shot turns to the next one, or back.
+          onTouchStart={(e) => {
+            swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          }}
+          onTouchEnd={(e) => {
+            const from = swipe.current;
+            swipe.current = null;
+            if (!from) return;
+            const dx = e.changedTouches[0].clientX - from.x;
+            const dy = e.changedTouches[0].clientY - from.y;
+            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+          }}
+        >
           {shots.map((shot, i) => (
             <Image
               key={shot}
               src={shot}
               alt={`${entry.name} — shot ${i + 1}`}
               fill
-              sizes="662px"
+              sizes="(min-width: 1024px) 662px, 100vw"
               priority={i === 0}
               className={[
                 "object-cover transition-opacity duration-500",
@@ -199,6 +215,39 @@ export function ShortViewer({ entries }: { entries: ShortEntry[] }) {
             />
           ))}
         </div>
+
+        {/* Under the shot on a tablet, what the wide window has in its gutters:
+            every shot as a thumbnail, and the project's facts. */}
+        <div className="mt-3 hidden gap-2 md:flex xl:hidden">
+          {shots.map((shot, i) => (
+            <button
+              key={shot}
+              type="button"
+              onClick={() => goToShot(i)}
+              aria-label={`Shot ${i + 1}`}
+              aria-current={i === shotIndex ? "true" : undefined}
+              className={`relative aspect-[662/415] min-w-0 flex-1 overflow-hidden rounded-lg bg-white transition-opacity ${
+                i === shotIndex ? "" : "opacity-50"
+              }`}
+            >
+              <Image src={shot} alt="" fill sizes="25vw" className="object-cover" />
+            </button>
+          ))}
+        </div>
+        <dl className="mt-10 hidden grid-cols-3 gap-4 font-mono text-[14px] tracking-[0.28px] uppercase tab:grid tab:text-[16px]">
+          {(
+            [
+              ["industry", entry.industry],
+              ["year", entry.year],
+              ["Client", entry.client],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className="flex flex-col gap-1 border-t border-grey/30 pt-3">
+              <dt className="text-grey">{label}</dt>
+              <dd className="font-bold text-graphite">{value}</dd>
+            </div>
+          ))}
+        </dl>
 
         {/* Vertical stepper, hung 43px off the right edge of the shot. */}
         <div className="absolute top-[105px] left-[calc(100%+43px)] hidden h-[415px] w-14 flex-col justify-center gap-2.5 xl:flex">
