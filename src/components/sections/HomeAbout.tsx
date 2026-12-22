@@ -221,7 +221,7 @@ export function AboutIntro({
       {/* Figma 793:23017: 542 wide, 593 down, Unica77 16/24 in grey, its
           figures in black. */}
       <p
-        className="absolute top-[41.181cqw] left-1/2 w-[37.639cqw] text-center font-text text-[1.111cqw] leading-[1.667cqw] text-balance text-[#7e7e7e]"
+        className="absolute top-[41.181cqw] left-1/2 w-[37.639cqw] text-center font-text text-[max(1.111cqw,var(--type-min,0px))] leading-[1.667cqw] text-balance text-[#7e7e7e]"
         style={{ opacity: body, transform: `translate(-50%, ${(1 - easeOut(body)) * 2}cqw)` }}
       >
         <Picked text={aboutIntro.body} marks={aboutIntro.marks} />
@@ -579,7 +579,7 @@ function Card({
         )}
       </span>
       {/* Figma 817:30855: Inter Medium 14 in the muted grey, 9 under. */}
-      <span className="pointer-events-none absolute top-full left-0 mt-[0.625cqw] font-sans text-[0.972cqw] font-medium whitespace-nowrap text-muted opacity-0 transition-[opacity,translate] duration-500 group-hover/piece:opacity-100 translate-y-[0.4cqw] group-hover/piece:translate-y-0">
+      <span className="pointer-events-none absolute top-full left-0 mt-[0.625cqw] font-sans text-[max(0.972cqw,var(--type-min,0px))] font-medium whitespace-nowrap text-muted opacity-0 transition-[opacity,translate] duration-500 group-hover/piece:opacity-100 translate-y-[0.4cqw] group-hover/piece:translate-y-0 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
         {piece.name}
       </span>
     </div>
@@ -712,7 +712,7 @@ export function AboutFlow() {
       <h2
         ref={ref}
         aria-label={aboutIntro.heading}
-        className="font-display text-[6.2vw] leading-[1.1] text-strong uppercase md:text-[36px]"
+        className="font-display text-[6.2vw] leading-[1.1] text-strong uppercase md:text-[5.6vw]"
       >
         {ROWS.map((row, i) => (
           <span key={i} aria-hidden className="block">
@@ -734,7 +734,7 @@ export function AboutFlow() {
         ))}
       </h2>
       <DriftRow />
-      <p className="mt-8 max-w-[542px] font-text text-[16px] leading-[24px] text-[#7e7e7e]">
+      <p className="mt-8 max-w-[542px] font-text text-[16px] leading-[24px] text-[#7e7e7e] tab:mt-12 tab:max-w-[600px] tab:text-[18px] tab:leading-[28px]">
         <Picked text={aboutIntro.body} marks={aboutIntro.marks} />
       </p>
     </div>

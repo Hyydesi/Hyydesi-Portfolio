@@ -40,9 +40,10 @@ const EYEBROW: CSSProperties = {
 const TITLE: CSSProperties = { fontSize: px(44, 30), lineHeight: 54 / 44 };
 /**
  * How wide the copy runs: 864 of the 1440 frame, about three fifths of the
- * window, so the larger type still keeps to a comfortable line.
+ * window, so the larger type still keeps to a comfortable line — and never held
+ * under 600, which on a tablet would leave half the page bare.
  */
-const MEASURE = u(864);
+const MEASURE = `max(${u(864)}, 600px)`;
 /** The line under a heading, 26 on 1.2 — up from Figma's 22/34. */
 const SUB: CSSProperties = { fontSize: px(26, 20), lineHeight: 1.2, maxWidth: MEASURE };
 /** The chapters' headings ("01 The pivot"), 30/40, in the bold cut. */

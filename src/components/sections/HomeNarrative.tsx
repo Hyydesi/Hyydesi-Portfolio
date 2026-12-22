@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { MOUSE_STAGE, STAGE } from "@/components/stage";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BLOCK_MS, BLOCK_STAGGER_MS, BlockReveal, riseAfterHeading } from "@/components/BlockReveal";
@@ -196,13 +197,15 @@ export function HomeNarrative() {
   // pictures is out — the wheel, a swipe and the keys that scroll go no
   // further, and anything that got past is brought back — and then lets go.
   // Only on the way down from above it: a page put back further on (by the
-  // back button) or going back up is never held.
+  // back button) or going back up is never held. Nor is one under a finger, here
+  // or through the services below: a fling carries on after it lets go, and
+  // stopping it would only feel stuck.
   const aboutOut = useRef(false);
   const onAboutSettled = useCallback((out: boolean) => {
     aboutOut.current = out;
   }, []);
   useEffect(() => {
-    const stage = window.matchMedia("(min-width: 64rem)");
+    const stage = window.matchMedia(MOUSE_STAGE);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const holdAt = () => {
       const track = trackRef.current;
@@ -269,7 +272,7 @@ export function HomeNarrative() {
   // gesture is spent. Past the last one, or above the introduction, the page
   // scrolls as usual.
   useEffect(() => {
-    const stage = window.matchMedia("(min-width: 64rem)");
+    const stage = window.matchMedia(MOUSE_STAGE);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const stops = () => {
       const track = trackRef.current;
@@ -398,7 +401,7 @@ export function HomeNarrative() {
     // Matches the `lg` breakpoint the pinned layers are gated on. Below it the
     // track is just the hero in flow, and reading scroll against it would run
     // the hero sideways on a phone.
-    const stage = window.matchMedia("(min-width: 64rem)");
+    const stage = window.matchMedia(STAGE);
     let frame = 0;
 
     const read = () => {
@@ -562,7 +565,7 @@ function ExperiencesHeading({ revealed, rolling }: { revealed: boolean; rolling:
           after={<RollingText text={experiencesIntro.heading} active={rolling} />}
         />
       </h2>
-      <p className="w-[19.792cqw] font-sans text-[0.972cqw] leading-[normal] font-medium">
+      <p className="w-[19.792cqw] font-sans text-[max(0.972cqw,var(--type-min,0px))] leading-[normal] font-medium">
         <BlockReveal
           text={experiencesIntro.body}
           play={revealed}
@@ -627,7 +630,12 @@ function NavVeil({ shown }: { shown: number }) {
           />
         );
       })}
-      <div className="absolute inset-0 bg-gradient-to-b from-canvas from-25% to-canvas/0" />
+      {/* The ground's own colour at no alpha, spelled out: Safari takes
+          `canvas/0` for clear black and drew a grey band across the page. */}
+      <div
+        className="absolute inset-0"
+        style={{ background: "linear-gradient(to bottom, #f0f0f0 25%, rgb(240 240 240 / 0))" }}
+      />
     </div>
   );
 }
@@ -635,22 +643,18 @@ function NavVeil({ shown }: { shown: number }) {
 /**
  * Below `lg` there is no stage to pin, so the same content simply stacks, and
  * the wipe and the works' column, which only exist as scrubbed movement, are
- * left out.
+ * left out. On a tablet each heading has its note beside it, and the services
+ * and the works run two across, the first of the works the full width.
  */
 function FlowFallback() {
   return (
-    <div className="px-4 py-20 lg:hidden">
+    <div className="px-4 py-20 tab:px-6 tab:py-28 lg:hidden">
       <AboutFlow />
 
       {/* The services, one under another, read down the page with the rest. */}
-      <div className="mt-24">
-        <h2 className="font-display text-[28px] leading-[1.05] text-strong">
-          <RollingText text={servicesIntro.heading} />
-        </h2>
-        <p className="mt-6 mb-10 max-w-[320px] font-sans text-[14px] leading-[normal] font-medium text-strong">
-          {servicesIntro.body}
-        </p>
-        <ul className="flex flex-col gap-12">
+      <div className="mt-24 tab:mt-36">
+        <FlowHeading heading={servicesIntro.heading} body={servicesIntro.body} />
+        <ul className="flex flex-col gap-12 tab:grid tab:grid-cols-2 tab:gap-x-4 tab:gap-y-14">
           {services.map((service, i) => (
             <li key={service.title}>
               <div className="aspect-video overflow-hidden bg-white">
@@ -672,23 +676,23 @@ function FlowFallback() {
         </ul>
       </div>
 
-      <div className="mt-24 flex flex-col items-center gap-4 text-center">
+      <div className="mt-24 flex flex-col items-center gap-4 text-center tab:mt-36">
         <p className="font-text text-[16px] leading-normal text-black uppercase">
           Selected works
         </p>
-        <h2 className="font-display text-[40px] leading-[0.85] text-strong">
+        <h2 className="font-display text-[40px] leading-[0.85] text-strong tab:max-w-[12em] tab:text-[7vw] tab:leading-[0.95] tab:text-balance">
           <RollingText text="A few years, a few products, a lot of learning" />
         </h2>
       </div>
 
       {/* The works, just each one's plate with its name under it and the year
           at the other end, opening onto the project's page. */}
-      <ul className="mt-12 flex flex-col gap-10">
-        {workStories.map((story) => (
-          <li key={story.slug}>
+      <ul className="mt-12 flex flex-col gap-10 tab:mt-16 tab:grid tab:grid-cols-2 tab:gap-x-4 tab:gap-y-12">
+        {workStories.map((story, i) => (
+          <li key={story.slug} className={i ? "" : "tab:col-span-2"}>
             <Link href={`/work/${story.slug}`} className="block">
               <span className="relative block aspect-[750/504] overflow-hidden bg-[#f8f7f2]">
-                <Image src={story.hero} alt="" fill sizes="100vw" quality={90} className="object-cover" />
+                <Image src={story.hero} alt="" fill sizes={i ? "(min-width: 744px) 50vw, 100vw" : "100vw"} quality={90} className="object-cover" />
               </span>
               <span className="mt-3 flex items-baseline justify-between gap-4">
                 <span className="font-display text-[24px] leading-[1.1] text-strong">{story.title}</span>
@@ -701,7 +705,7 @@ function FlowFallback() {
 
       {/* And the way through to all of it: the desktop's "View all", on white
           here, the whole width, with the arrow in its graphite square. */}
-      <Link href="/work" aria-label="View all projects" className="mt-12 flex h-11">
+      <Link href="/work" aria-label="View all projects" className="mt-12 flex h-11 tab:ml-auto tab:w-[240px]">
         <span className="flex flex-1 items-center gap-2 bg-white px-4">
           <span aria-hidden className="size-[5px] rounded-full bg-strong" />
           <span className="font-text text-[14px] leading-none text-strong uppercase">View all</span>
@@ -713,15 +717,24 @@ function FlowFallback() {
         </span>
       </Link>
 
-      <div className="mt-24">
-        <h2 className="font-display text-[28px] leading-[1.05] text-strong">
-          <RollingText text={experiencesIntro.heading} />
-        </h2>
-        <p className="mt-6 mb-10 max-w-[320px] font-sans text-[14px] leading-[normal] font-medium text-strong">
-          {experiencesIntro.body}
-        </p>
+      <div className="mt-24 tab:mt-36">
+        <FlowHeading heading={experiencesIntro.heading} body={experiencesIntro.body} />
         <InfoExperiences wheel={false} className="" />
       </div>
+    </div>
+  );
+}
+
+/** A heading in the flow with its note under it, or, on a tablet, beside it on the same foot. */
+function FlowHeading({ heading, body }: { heading: string; body: string }) {
+  return (
+    <div className="mb-10 tab:mb-12 tab:grid tab:grid-cols-[1.6fr_1fr] tab:items-end tab:gap-x-10">
+      <h2 className="font-display text-[28px] leading-[1.05] text-strong tab:text-[max(40px,5.2vw)] tab:leading-none tab:text-balance">
+        <RollingText text={heading} />
+      </h2>
+      <p className="mt-6 max-w-[320px] font-sans text-[14px] leading-[normal] font-medium text-strong tab:mt-0 tab:text-[16px]">
+        {body}
+      </p>
     </div>
   );
 }

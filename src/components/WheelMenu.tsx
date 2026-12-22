@@ -355,7 +355,7 @@ export function WheelMenu({
           type="button"
           onClick={onClose}
           data-sound-quiet
-          className="group/menu flex h-6 w-[66px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase"
+          className="tap group/menu flex h-6 w-[66px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase"
         >
           <RollingWord text="Close" />
         </button>

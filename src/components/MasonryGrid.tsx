@@ -14,8 +14,8 @@ import { EmptyState } from "@/components/EmptyState";
  * order, to whichever column is shortest so far, which is what keeps the
  * columns' feet close to level however the cuts fall.
  *
- * Two columns on a phone, three from `lg` (where the filter rail takes the
- * left), four from `xl`, five on very wide screens.
+ * Two columns on a phone, three on a tablet and on the desktop frame (where
+ * the filter rail takes the left), four from `xl`, five on very wide screens.
  */
 export type MasonryPlate = {
   key: string;
@@ -35,6 +35,7 @@ const COLUMNS: [minWidth: number, count: number, vw: number][] = [
   [1920, 5, 17],
   [1280, 4, 21],
   [1024, 3, 25],
+  [744, 3, 33],
   [0, 2, 50],
 ];
 

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { markIntroSeen } from "@/components/introSeen";
 import { NO_TRACK_KEY } from "@/components/Tracker";
-import type { DashboardData, HeatLayer, Kpis, VisitRow } from "@/lib/analytics/aggregate";
+import type { DashboardData, HeatLayer, Kpis, VisitRow, WeekFindings } from "@/lib/analytics/aggregate";
+import type { Totals } from "@/lib/analytics/totals";
 import { DEAD, RAGE } from "@/lib/analytics/types";
 import {
   BarList,
@@ -42,6 +43,8 @@ type Section = (typeof SECTIONS)[number][0];
 const DEVICES: Record<string, string> = { desktop: "Máy tính", mobile: "Điện thoại", tablet: "Máy tính bảng" };
 
 const one = (v: number) => v.toFixed(1);
+/** Visits a week needs before it has findings (MIN_N in aggregate.ts). */
+const MIN_VISITS = 5;
 
 function Delta({
   now,
@@ -336,14 +339,74 @@ function AttentionTab({ data }: { data: DashboardData }) {
   );
 }
 
-function OverviewTab({ data }: { data: DashboardData }) {
+/** The running total: the one block that ignores the range and the filters. */
+function AllTime({ totals, timeZone }: { totals: Totals; timeZone: string }) {
+  const since = totals.since
+    ? new Date(totals.since).toLocaleDateString("vi-VN", { timeZone, day: "2-digit", month: "2-digit", year: "numeric" })
+    : null;
+  const stats: [GlossaryKey, number][] = [
+    ["pageviews", totals.views],
+    ["visits", totals.visits],
+    ["visitors", totals.visitors],
+  ];
+  return (
+    <section className="card all-time">
+      <div>
+        <h2>
+          <Term k="allTime" />
+        </h2>
+        <p className="sub">{since ? `Từ ${since}, đã bỏ bot. Không đổi theo bộ lọc.` : "Chưa có lượt truy cập nào."}</p>
+      </div>
+      <dl>
+        {stats.map(([term, value]) => (
+          <div key={term}>
+            <dt>
+              <Term k={term} />
+            </dt>
+            <dd>{value.toLocaleString("vi-VN")}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** Opens on this week, or on last week while this one has too few visits to say anything. */
+function Findings({ weeks, timeZone }: { weeks: WeekFindings[]; timeZone: string }) {
+  const [now, before] = weeks;
+  const early = now.visits < MIN_VISITS && before.visits >= MIN_VISITS;
+  const [shown, setShown] = useState<"now" | "before">(early ? "before" : "now");
+  const week = shown === "now" ? now : before;
+  const day = (t: number) => new Date(t).toLocaleDateString("vi-VN", { timeZone, day: "2-digit", month: "2-digit" });
+  return (
+    <Card
+      term="findings"
+      sub={`${day(week.from)} – ${day(week.to)}, ${week.visits} lượt truy cập. Làm mới vào mỗi thứ Hai, việc cần xử lý trước nằm trên cùng.`}
+      span={12}
+      aside={
+        <Seg
+          label="Tuần"
+          value={shown}
+          onChange={setShown}
+          options={[
+            ["now", "Tuần này"],
+            ["before", "Tuần trước"],
+          ]}
+        />
+      }
+    >
+      {week.items.length ? <Insights items={week.items} /> : <div className="empty">Không có vấn đề nào nổi bật trong tuần</div>}
+    </Card>
+  );
+}
+
+function OverviewTab({ data, findings, allTime }: { data: DashboardData; findings: WeekFindings[]; allTime: Totals }) {
   return (
     <>
+      <AllTime totals={allTime} timeZone={data.timeZone} />
       <KpiGrid kpis={data.kpis} prev={data.prev} />
       <div className="dash-grid">
-        <Card term="findings" sub="Tính từ khoảng thời gian đang xem — việc cần xử lý trước nằm trên cùng" span={12}>
-          <Insights items={data.insights} />
-        </Card>
+        <Findings weeks={findings} timeZone={data.timeZone} />
         <Card term="funnel" sub="Mỗi bước chỉ đếm những lượt đã qua mọi bước phía trên" span={8}>
           <Funnel steps={data.funnel} />
         </Card>
@@ -684,7 +747,19 @@ function VisitsTab({
   );
 }
 
-export function Dashboard({ data, ranges, names: initialNames }: { data: DashboardData; ranges: number[]; names: Names }) {
+export function Dashboard({
+  data,
+  findings,
+  allTime,
+  ranges,
+  names: initialNames,
+}: {
+  data: DashboardData;
+  findings: WeekFindings[];
+  allTime: Totals;
+  ranges: number[];
+  names: Names;
+}) {
   const [section, setSection] = useState<Section>("overview");
   const [replay, setReplay] = useState<string | null>(null);
   const [names, setNames] = useState<Names>(initialNames);
@@ -827,7 +902,7 @@ export function Dashboard({ data, ranges, names: initialNames }: { data: Dashboa
           </div>
         </div>
 
-        {section === "overview" ? <OverviewTab data={data} /> : null}
+        {section === "overview" ? <OverviewTab data={data} findings={findings} allTime={allTime} /> : null}
         {section === "attention" ? <AttentionTab data={data} /> : null}
         {section === "journeys" ? <JourneysTab data={data} /> : null}
         {section === "friction" ? <FrictionTab data={data} /> : null}

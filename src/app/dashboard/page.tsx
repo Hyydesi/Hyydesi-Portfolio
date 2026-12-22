@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Dashboard } from "@/components/dashboard/Dashboard";
-import { aggregate } from "@/lib/analytics/aggregate";
+import { aggregate, weeklyFindings } from "@/lib/analytics/aggregate";
 import { store, storeKind } from "@/lib/analytics/store";
+import { totals } from "@/lib/analytics/totals";
 import { site } from "@/data/site";
 import "./dashboard.css";
 
@@ -45,5 +46,11 @@ export default async function DashboardPage({
     filters,
   });
 
-  return <Dashboard data={data} ranges={RANGES} names={names} />;
+  // The shortest range and the one before it already reach two weeks back,
+  // which is what both of these need.
+  const loaded = [...previous, ...sessions];
+  const findings = weeklyFindings(loaded, { to, timeZone: site.timeZone, storeKind, filters });
+  const allTime = await totals(loaded, from - span, to);
+
+  return <Dashboard data={data} findings={findings} allTime={allTime} ranges={RANGES} names={names} />;
 }

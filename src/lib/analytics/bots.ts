@@ -8,7 +8,8 @@ import type { PageView, Session } from "./types";
  * kept in the store but left out of every number on /dashboard.
  *
  * Worked out when the dashboard is read rather than when a visit is stored,
- * so a change here applies to every visit already kept. No single sign is
+ * so a change here applies to every visit already kept (raise RULES in
+ * totals.ts with it, for the all-time count). No single sign is
  * proof, so each rule pairs a sign of a machine with the absence of a person.
  */
 

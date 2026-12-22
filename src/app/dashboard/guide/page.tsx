@@ -21,8 +21,9 @@ const TABS: { name: string; what: string; parts: [string, string][] }[] = [
     name: "Tổng quan",
     what: "Bức tranh chung: có bao nhiêu người ghé, họ ở lại thế nào, bao nhiêu người liên hệ, và những vấn đề cần xử lý trước.",
     parts: [
+      ["Tổng từ trước đến nay", "Tổng số lượt xem trang, lượt truy cập và người xem kể từ lượt đầu tiên, đã bỏ bot. Không đổi theo khoảng thời gian hay bộ lọc."],
       ["12 ô chỉ số", "Mỗi ô là một chỉ số chính, kèm mũi tên so với kỳ trước có cùng độ dài (ví dụ 30 ngày này so với 30 ngày trước đó). Xanh là tốt lên, đỏ là xấu đi — với Tỉ lệ thoát, Thời gian đến thao tác đầu và Lượt gặp khó chịu thì giảm mới là tốt."],
-      ["Phát hiện", "Những vấn đề được tính tự động từ số liệu, xếp theo mức độ: Nghiêm trọng (✕) → Cảnh báo (!) → Ghi chú (i) → Tốt (✓). Chỉ xuất hiện khi có từ 5 lượt truy cập trở lên."],
+      ["Phát hiện", "Những vấn đề được tính tự động từ số liệu của từng tuần, xếp theo mức độ: Nghiêm trọng (✕) → Cảnh báo (!) → Ghi chú (i) → Tốt (✓). Danh sách bắt đầu lại vào 0 giờ mỗi thứ Hai, nên vấn đề đã sửa sẽ tự biến mất; bấm Tuần trước để so sánh. Khi tuần này chưa đủ 5 lượt truy cập, dashboard mở sẵn tuần trước."],
       ["Phễu đến liên hệ", "6 bước: Vào trang → Có tương tác → Xem Work → Mở case study → Đọc case study → Liên hệ. Mỗi bước chỉ đếm những lượt đã qua tất cả các bước phía trên, nên con số chỉ giảm dần. “−x% so với bước trên” là số người rơi rụng."],
       ["Mục tiêu", "Tỉ lệ lượt đã làm từng việc quan trọng ít nhất một lần: mở case study, đọc case study, bấm Book a call, email, mở mạng xã hội, mở resume."],
       ["Lượt truy cập mỗi ngày", "Xanh là người xem mới, cam là người xem quay lại. Rê chuột lên cột để xem số cụ thể."],
@@ -450,7 +451,8 @@ export default function GuidePage() {
               <li>
                 Khi chạy ở máy local, dữ liệu được lưu trong <code>.analytics/visits.json</code> (không đưa lên git). Trên
                 Vercel, dữ liệu được lưu trong Upstash Redis (biến <code>KV_REST_API_URL</code> /{" "}
-                <code>KV_REST_API_TOKEN</code>) và giữ 180 ngày.
+                <code>KV_REST_API_TOKEN</code>) và giữ 180 ngày. Riêng Tổng
+                từ trước đến nay được giữ lại mãi, dưới dạng số đếm và mã người xem của từng ngày.
               </li>
               <li>
                 Địa chỉ IP gốc không được lưu. Chỉ lưu quốc gia và thành phố suy ra từ nó, và một mã băm có khoá bí mật

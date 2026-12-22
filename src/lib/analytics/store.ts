@@ -1,5 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import type { DayTotal } from "./totals";
 import type { Session } from "./types";
 
 /**
@@ -14,6 +15,8 @@ const KEEP_DAYS = 180;
 const INDEX = "visits";
 /** Names the owner gave visitors and IPs: "v:<visitor id>" or "ip:<hash>" → name. */
 const NAMES = "names";
+/** Counts of days gone by, kept after their visits expire (totals.ts). */
+const DAYS = "days";
 const key = (sid: string) => `visit:${sid}`;
 
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
@@ -26,6 +29,10 @@ type Store = {
   names(): Promise<Record<string, string>>;
   /** An empty name removes it. */
   setName(key: string, name: string): Promise<void>;
+  /** When the oldest visit still kept began. */
+  firstAt(): Promise<number | null>;
+  dayTotals(): Promise<Record<string, DayTotal>>;
+  keepDayTotals(days: Record<string, DayTotal>): Promise<void>;
 };
 
 async function redis(commands: (string | number)[][]) {
@@ -74,10 +81,24 @@ const redisStore: Store = {
   async setName(key, name) {
     await redis([name ? ["HSET", NAMES, key, name] : ["HDEL", NAMES, key]]);
   },
+  async firstAt() {
+    const [row] = (await redis([["ZRANGE", INDEX, 0, 0, "WITHSCORES"]])) as [string[]];
+    return row?.length ? Number(row[1]) : null;
+  },
+  async dayTotals() {
+    const [flat] = (await redis([["HGETALL", DAYS]])) as [string[]];
+    const out: Record<string, DayTotal> = {};
+    for (let i = 0; i + 1 < (flat ?? []).length; i += 2) out[flat[i]] = JSON.parse(flat[i + 1]);
+    return out;
+  },
+  async keepDayTotals(days) {
+    await redis([["HSET", DAYS, ...Object.entries(days).flatMap(([day, total]) => [day, JSON.stringify(total)])]]);
+  },
 };
 
 const FILE = path.join(process.cwd(), ".analytics", "visits.json");
 const NAMES_FILE = path.join(process.cwd(), ".analytics", "names.json");
+const DAYS_FILE = path.join(process.cwd(), ".analytics", "days.json");
 
 async function readFile(): Promise<Record<string, Session>> {
   try {
@@ -120,6 +141,22 @@ const fileStore: Store = {
     else delete all[key];
     await fs.mkdir(path.dirname(NAMES_FILE), { recursive: true });
     await fs.writeFile(NAMES_FILE, JSON.stringify(all));
+  },
+  async firstAt() {
+    const starts = Object.values(await readFile()).map((s) => s.start);
+    return starts.length ? Math.min(...starts) : null;
+  },
+  async dayTotals() {
+    try {
+      return JSON.parse(await fs.readFile(DAYS_FILE, "utf8"));
+    } catch {
+      return {};
+    }
+  },
+  async keepDayTotals(days) {
+    const all = { ...(await this.dayTotals()), ...days };
+    await fs.mkdir(path.dirname(DAYS_FILE), { recursive: true });
+    await fs.writeFile(DAYS_FILE, JSON.stringify(all));
   },
 };
 

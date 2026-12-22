@@ -29,12 +29,12 @@ export function ProjectTopBar({ children }: { children: ReactNode }) {
   );
 }
 
-export const TITLE_CLASS = "font-display text-[max(2.778cqw,26px)] leading-normal";
+export const TITLE_CLASS = "font-display text-[max(2.778cqw,26px)] leading-normal tab:text-[36px] tab:leading-[1.2]";
 
 /** Every project as a thumbnail — this one outlined in white, the rest held back until the cursor is on them. */
 export function ProjectStrip({ story, still }: { story: WorkStory; still?: Still }) {
   return (
-    <nav aria-label="Projects" className="hidden items-center gap-[1.111cqw] sm:flex">
+    <nav aria-label="Projects" className="hidden items-center gap-[1.111cqw] tab:gap-1.5 sm:flex">
       {workStories.map((other, i) => {
         const current = other.slug === story.slug;
         return (
@@ -42,7 +42,7 @@ export function ProjectStrip({ story, still }: { story: WorkStory; still?: Still
             key={other.slug}
             delay={120 + i * 70}
             still={still}
-            className="h-[4.167cqw] w-[6.181cqw]"
+            className="h-[4.167cqw] w-[6.181cqw] tab:h-[44px] tab:w-[60px]"
           >
             <ProjectSwitch
               from={story}
@@ -80,7 +80,7 @@ export function ProjectFoot({ children }: { children: ReactNode }) {
 
 /** On a phone the paragraph takes the whole width, set smaller. */
 export const ABOUT_CLASS =
-  "max-w-[max(26.875cqw,280px)] text-[max(1.389cqw,16px)] leading-[1.4] max-md:max-w-none max-md:text-[14px] max-md:leading-[1.4]";
+  "max-w-[max(26.875cqw,280px)] text-[max(1.389cqw,16px)] leading-[1.4] tab:max-w-[440px] tab:text-[20px] max-md:max-w-none max-md:text-[14px] max-md:leading-[1.4]";
 
 /**
  * The prompt in the bottom-right corner, a coin: a round badge in a white

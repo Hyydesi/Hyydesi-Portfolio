@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { PHONE, useMouseStage } from "@/components/stage";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -24,9 +25,9 @@ import { useDragScroll } from "./useDragScroll";
  * narrowed so the work runs further across: wide enough still for the rail's
  * longest entry ("Personal Branding", to 165) with about 20 to spare — and the
  * rest for the work, from 184 in. Below `lg`
- * that folds — the rail becomes a wrapped row above the work and nothing
- * pins, because the nav is a different shape down there and a bar pinned at
- * 76px would land across the wordmark.
+ * that folds — the rail becomes a row above the work, on a tablet of its
+ * groups side by side with room for a finger on each choice, and only the
+ * service row pins, under the nav's strip.
  */
 
 /** Where the rail comes to rest (184:18289). The service row rests at the top. */
@@ -65,9 +66,9 @@ export function WorkShell({
 }) {
   return (
     <>
-      <section className="border-b border-grey/30 px-4 pb-4">
+      <section className="border-b border-grey/30 px-4 pb-4 tab:px-6">
         <div className="flex items-center justify-between gap-8 lg:pl-[168px]">
-          <h1 className="max-w-[400px] font-display text-[40px] leading-[44px] text-strong sm:text-[48px] sm:leading-[52px]">
+          <h1 className="max-w-[400px] font-display text-[40px] leading-[44px] text-strong sm:text-[48px] sm:leading-[52px] tab:max-w-none tab:text-[max(56px,7.4vw)] tab:leading-none">
             <BlockReveal text="All success stories" play={intro} />
           </h1>
           <p className="font-text text-[48px] leading-[74px] text-navy sm:text-[80px]">
@@ -76,12 +77,12 @@ export function WorkShell({
         </div>
       </section>
 
-      <div className="flex flex-col px-4 pt-4 lg:flex-row">
+      <div className="flex flex-col px-4 pt-4 tab:px-6 lg:flex-row">
         <aside
-          className="mb-10 shrink-0 pt-6 lg:mb-0 lg:sticky lg:w-[168px] lg:self-start"
+          className="mb-10 shrink-0 pt-6 tab:mb-4 tab:pt-2 lg:mb-0 lg:sticky lg:w-[168px] lg:self-start"
           style={{ top: RAIL_TOP - RAIL_PAD }}
         >
-          <div className="flex flex-row flex-wrap gap-x-12 gap-y-6 text-[14px] uppercase max-md:flex-nowrap max-md:gap-3 lg:flex-col lg:gap-10">
+          <div className="flex flex-row flex-wrap gap-x-12 gap-y-6 text-[14px] uppercase max-md:flex-nowrap max-md:gap-3 tab:gap-x-14 tab:gap-y-4 lg:flex-col lg:gap-10">
             {rail}
           </div>
         </aside>
@@ -111,15 +112,17 @@ export function WorkShell({
 function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
   const markerRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
+  const stage = useMouseStage();
   // The tab just pressed, filled at once while its page is on its way.
   const [pressed, setPressed] = useState<string | null>(null);
 
   useEffect(() => {
     const marker = markerRef.current;
     if (!pinned || !marker) return;
-    // On a phone it sticks 43px down, under the wordmark's strip, so it
-    // counts as stuck from there rather than from the window's top.
-    const offset = window.matchMedia("(max-width: 767px)").matches ? 43 : 0;
+    // Off the desktop frame it sticks under the wordmark's strip — 43 tall on
+    // a phone, 64 on a tablet — so it counts as stuck from there rather than
+    // from the window's top.
+    const offset = window.matchMedia(PHONE).matches ? 43 : stage ? 0 : 64;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry) setStuck(!entry.isIntersecting && entry.boundingClientRect.top < offset);
@@ -128,7 +131,7 @@ function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
     );
     observer.observe(marker);
     return () => observer.disconnect();
-  }, [pinned]);
+  }, [pinned, stage]);
 
   const glass = pinned && stuck;
   const rowRef = useDragScroll();
@@ -143,12 +146,12 @@ function ServiceBar({ service, pinned }: { service: string; pinned: boolean }) {
           "transition-[padding,background-color,border-color] duration-300",
           // On a phone it sticks under the strip behind the flat wordmark
           // (Nav's 43px), tighter, with a hairline under it while it rides there.
-          pinned ? "lg:sticky lg:top-0 max-md:sticky max-md:top-[43px]" : "",
+          pinned ? "lg:sticky lg:top-0 lg:pointer-coarse:top-[64px] tab:sticky tab:top-[64px] max-md:sticky max-md:top-[43px]" : "",
           // Out to the screen's edges, so its hairline runs the whole width.
-          "max-md:-mx-4 max-md:px-4",
+          "max-md:-mx-4 max-md:px-4 tab:-mx-6 tab:px-6 tab:py-4",
           glass ? "max-md:py-3 max-md:!border-rule" : "",
           glass
-            ? "border-transparent bg-canvas lg:border-rule"
+            ? "border-transparent bg-canvas tab:border-rule lg:border-rule"
             : "border-transparent bg-canvas",
         ].join(" ")}
       >
@@ -206,7 +209,7 @@ function ServiceItem({
 
   const body = (
     <>
-      <span className="w-[34px] max-md:hidden">[{number}]</span>
+      <span className="w-[34px] max-md:hidden tab:w-6">[{number}]</span>
       <span>{label}</span>
     </>
   );
@@ -216,13 +219,13 @@ function ServiceItem({
   // from the left (clip-path) when it is chosen and drawn back when not.
   const className = [
     "relative flex shrink-0 justify-between px-3 py-2 font-sans text-[14px] leading-[20px] font-bold whitespace-nowrap uppercase transition-colors duration-300 md:flex-1 md:bg-white",
-    "max-md:px-0 max-md:py-2 max-md:text-[14px] max-md:leading-normal",
+    "max-md:px-0 max-md:py-2 max-md:text-[14px] max-md:leading-normal tab:py-3 tab:text-[13px]",
     on ? "text-strong md:text-faint" : "text-faint",
   ].join(" ");
   const fill = (
     <span
       aria-hidden
-      className={`absolute inset-0 flex justify-between bg-graphite px-3 py-2 text-sand max-md:hidden ${
+      className={`absolute inset-0 flex justify-between bg-graphite px-3 py-2 text-sand max-md:hidden tab:py-3 ${
         sweeping ? "tab-sweep" : "transition-[clip-path] duration-300 ease-in"
       }`}
       style={{
@@ -300,9 +303,9 @@ export function FilterGroup<T extends string>({
         onChange={onChange}
         disabled={disabled}
       />
-      <div className="flex flex-col gap-4 text-[12px] max-md:hidden">
+      <div className="flex flex-col gap-4 text-[12px] max-md:hidden tab:gap-1 tab:text-[15px] lg:pointer-coarse:text-[14px]">
         <p className="font-text leading-none text-faint">{label}</p>
-        <div className="flex flex-row flex-wrap gap-4 lg:flex-col">
+        <div className="flex flex-row flex-wrap gap-4 tab:-mx-2 tab:gap-x-1 tab:gap-y-0 lg:flex-col">
           {options.map((option) => {
             const on = option === value;
             const off = disabled.includes(option);
@@ -314,7 +317,7 @@ export function FilterGroup<T extends string>({
                 disabled={off}
                 onClick={() => onChange(option)}
                 className={[
-                  "text-left uppercase transition-colors",
+                  "text-left uppercase transition-colors tab:flex tab:h-11 tab:items-center tab:px-2 lg:pointer-coarse:-my-2 lg:pointer-coarse:py-2",
                   on
                     ? "font-display leading-[18px] text-navy"
                     : off

@@ -173,6 +173,9 @@ export type DashboardData = {
   bots: { count: number; reasons: Count[] };
 };
 
+/** One calendar week's findings; `to` is the last moment counted. */
+export type WeekFindings = { from: number; to: number; visits: number; items: Insight[] };
+
 const BOUNCE_MS = 10_000;
 const UTURN_MS = 5_000;
 const READ_DEPTH = 0.75;
@@ -841,4 +844,46 @@ export function aggregate(
     },
     ...partial,
   };
+}
+
+/** Midnight on the Monday of the week `t` falls in, on the owner's clock. */
+function mondayOf(t: number, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+    hourCycle: "h23",
+  }).formatToParts(t);
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const midnight = Date.UTC(part("year"), part("month") - 1, part("day"));
+  const clock = midnight + ((part("hour") * 60 + part("minute")) * 60 + part("second")) * 1000;
+  const offset = clock - Math.floor(t / 1000) * 1000;
+  const sinceMonday = (new Date(midnight).getUTCDay() + 6) % 7;
+  return midnight - sinceMonday * 86_400_000 - offset;
+}
+
+/**
+ * The findings of this week and of the one before, newest first. By the week
+ * rather than by the range on screen, so a problem that has been fixed drops
+ * off the list on Monday instead of lingering for a month. `sessions` has to
+ * reach two weeks back.
+ */
+export function weeklyFindings(
+  sessions: Session[],
+  opts: { to: number; timeZone: string; storeKind: string; filters: Filters },
+): WeekFindings[] {
+  const monday = mondayOf(opts.to, opts.timeZone);
+  const before = monday - 7 * 86_400_000;
+  return [
+    { from: monday, to: opts.to },
+    { from: before, to: monday - 1 },
+  ].map(({ from, to }) => {
+    const week = sessions.filter((s) => s.start >= from && s.start <= to);
+    const data = aggregate(week, [], { ...opts, days: 7, from, to });
+    return { from, to, visits: data.kpis.visits, items: data.insights };
+  });
 }

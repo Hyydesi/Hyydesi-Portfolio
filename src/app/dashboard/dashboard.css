@@ -69,6 +69,8 @@
   max-width: 1240px;
   margin: 0 auto;
   display: grid;
+  /* Not auto: the tab strip scrolls inside the page instead of widening it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -166,6 +168,37 @@
 @media (max-width: 560px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* The all-time total: what it covers on the left, three numbers on the right. */
+.all-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+}
+.all-time .sub { margin-bottom: 0; }
+.all-time dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 48px;
+  margin: 0;
+}
+.all-time dt {
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.all-time dd {
+  margin: 2px 0 0;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 560px) {
+  .all-time dl { gap: 12px 24px; }
+  .all-time dd { font-size: 26px; }
+}
+
 .kpi .label {
   color: var(--ink-2);
   font-size: 12.5px;
@@ -436,6 +469,7 @@
 }
 .dash-sections {
   display: flex;
+  max-width: 100%;
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;

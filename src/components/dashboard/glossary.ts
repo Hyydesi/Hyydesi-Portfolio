@@ -56,9 +56,17 @@ export const GLOSSARY = {
   },
 
   // Overview
+  allTime: {
+    label: "Tổng từ trước đến nay",
+    tip: "Cộng tất cả từ lượt đầu tiên, đã bỏ bot. Không đổi theo khoảng thời gian hay bộ lọc đang chọn, và vẫn giữ nguyên khi dữ liệu chi tiết hết hạn lưu.",
+  },
+  pageviews: {
+    label: "Lượt xem trang",
+    tip: "Số lần một trang được mở. Một lượt truy cập xem 3 trang thì tính là 3.",
+  },
   findings: {
     label: "Phát hiện",
-    tip: "Những vấn đề được tính tự động từ số liệu, xếp từ nghiêm trọng nhất. Chỉ xuất hiện khi có từ 5 lượt truy cập trở lên.",
+    tip: "Những vấn đề được tính tự động từ số liệu của từng tuần, xếp từ nghiêm trọng nhất. Bắt đầu lại vào 0 giờ thứ Hai, nên lỗi đã sửa sẽ tự biến mất. Cần từ 5 lượt truy cập trong tuần.",
   },
   funnel: {
     label: "Phễu đến liên hệ",
