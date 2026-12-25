@@ -12,6 +12,7 @@ import { LoopVideo } from "./LoopVideo";
 import { RollingWord, SoundControl } from "./Nav";
 import { SocialIcons } from "./SocialIcons";
 import { isSilent, onMuted } from "./soundStore";
+import { useUpright } from "./stage";
 import { playUiSound } from "./UiSounds";
 import { MarkImage } from "@/components/MarkImage";
 
@@ -36,6 +37,11 @@ import { MarkImage } from "@/components/MarkImage";
  * Everything is laid out on Figma's 1440×800 frame in `--u`, a pixel of it
  * scaled to fit the window, and pinned to the window's edges and middle as
  * the frame is.
+ *
+ * On a tablet held upright it is laid out on a frame 700×1120, and the wheel
+ * stands alone in the middle: there is no room beside it for the list or for
+ * what the pick holds. Under a finger, held either way, a tap on a plate opens
+ * it, and a slide round the wheel only picks, as the pointer does.
  *
  * On a narrower window the card menu (MenuOverlay) is used instead.
  */
@@ -193,6 +199,7 @@ export function WheelMenu({
   // Whether the opening is over, after which a new pick's cards come at once.
   const [settled, setSettled] = useState(false);
   const silent = useSyncExternalStore(onMuted, isSilent, () => false);
+  const upright = useUpright();
   const wasOpen = useRef(false);
 
   useEffect(() => {
@@ -302,7 +309,13 @@ export function WheelMenu({
       aria-modal
       aria-label="Menu"
       className="fixed inset-0 z-50 overflow-hidden text-[#1c1c1c]"
-      style={{ ["--u" as string]: "min(calc(100vw / 1440), calc(100vh / 800))" } as CSSProperties}
+      style={
+        {
+          ["--u" as string]: upright
+            ? "min(calc(100vw / 700), calc(100dvh / 1120))"
+            : "min(calc(100vw / 1440), calc(100vh / 800))",
+        } as CSSProperties
+      }
     >
       {/* The page behind, blurred, dimmed a little out of colour as a game
           slows its world under the wheel, and lightened (830:31981) — further
@@ -312,7 +325,7 @@ export function WheelMenu({
       <div
         aria-hidden
         onClick={onClose}
-        className="absolute inset-0 bg-[#f3f3f3]/15 backdrop-blur-[20px] backdrop-saturate-50"
+        className="absolute inset-0 bg-[#f3f3f3]/15 backdrop-blur-[20px] backdrop-saturate-50 tab:in-data-[nav-tone=light]:bg-[#f3f3f3]/75"
         style={{
           opacity: shown ? 1 : 0,
           transition: shown ? `opacity 260ms ${OUT}` : `opacity ${CLOSE_MS}ms ${IN} 120ms`,
@@ -322,9 +335,9 @@ export function WheelMenu({
       {/* Top left (830:32073): the portrait, the name and the address. */}
       <div
         className="absolute flex items-center"
-        style={{ left: u(20), top: u(21), gap: u(20), ...enter(80, "0 -16px") }}
+        style={{ left: upright ? 24 : u(20), top: upright ? 14 : u(21), gap: upright ? u(14) : u(20), ...enter(80, "0 -16px") }}
       >
-        <div className="relative shrink-0 border-2 border-[#321ae0] bg-white" style={{ width: u(80), height: u(80) }}>
+        <div className="relative shrink-0 border-2 border-[#321ae0] bg-white" style={{ width: u(upright ? 72 : 80), height: u(upright ? 72 : 80) }}>
           <Image src="/assets/menu/avatar.webp" alt="" fill sizes="80px" className="object-cover" />
         </div>
         <div className="flex flex-col leading-[1.2]" style={{ gap: u(2), fontSize: u(20) }}>
@@ -336,7 +349,8 @@ export function WheelMenu({
       </div>
 
       {/* Top middle (830:32085): the wordmark lying flat, HYYDESI over PHAN,
-          home. */}
+          home. Upright there is no room for it beside the name. */}
+      {upright ? null : (
       <Link
         href="/"
         onClick={onClose}
@@ -347,15 +361,16 @@ export function WheelMenu({
         <FlatWord src="/assets/mark-hyydesi-vertical-dark.svg" width={83.37} height={11.017} left={0} top={0} />
         <FlatWord src="/assets/mark-phan-vertical-dark.svg" width={66.16} height={10.797} left={14.017} top={14.017} />
       </Link>
+      )}
 
       {/* Top right (830:32079): the sound, and Close where Menu was. */}
-      <div className="absolute top-[19px] right-5 flex items-center gap-5" style={enter(80, "0 -16px")}>
+      <div className="absolute top-[19px] right-5 flex items-center gap-5 tab:top-[14px] tab:right-6" style={enter(80, "0 -16px")}>
         <SoundControl silent={silent} active={shown} onCard />
         <button
           type="button"
           onClick={onClose}
           data-sound-quiet
-          className="tap group/menu flex h-6 w-[66px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase"
+          className="tap group/menu flex h-6 w-[66px] items-center justify-center bg-white font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase tab:h-9 tab:w-[76px] tab:text-[16px]"
         >
           <RollingWord text="Close" />
         </button>
@@ -368,6 +383,7 @@ export function WheelMenu({
           is ten rows tall so a row four from the middle still fits; at rest
           its fade is the original six-row one, and only the rows take the
           pointer, so the extra height covers nothing. */}
+      {upright ? null : (
       <nav
         aria-label="Menu"
         className="pointer-events-none absolute"
@@ -447,9 +463,21 @@ export function WheelMenu({
           })}
         </ul>
       </nav>
+      )}
 
       {/* The wheel (830:32007), in the middle of the window. */}
-      <div className="absolute top-1/2 left-1/2" style={{ width: u(S), height: u(S), translate: "-50% -50%" }}>
+      <div
+        className="absolute top-1/2 left-1/2"
+        style={{ width: u(S), height: u(S), translate: "-50% -50%" }}
+        // A finger keeps to the plate it came down on, so the one it has slid
+        // onto is looked up under it.
+        onPointerMove={(e) => {
+          if (e.pointerType === "mouse") return;
+          const under = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-plate]");
+          const key = under?.getAttribute("data-plate") as Key | null | undefined;
+          if (key && key !== active) pick(key);
+        }}
+      >
         {/* Its ground swells out of the middle first. */}
         <div
           aria-hidden
@@ -510,6 +538,7 @@ export function WheelMenu({
             className: "pointer-events-none absolute inset-0 outline-none",
             style: deploy,
             "aria-label": it.label,
+            "data-plate": key,
             ...HUD,
           };
           return it.ready ? (
@@ -670,6 +699,7 @@ export function WheelMenu({
 
       {/* The right-hand side: what the pick holds, its cards dropping in one
           by one from the top. */}
+      {upright ? null : (
       <div className="absolute" style={{ right: u(20), top: u(80), width: u(300) }}>
         <Panel at={settled ? CARDS_ON_PICK : CARDS_ON_OPEN} on={shown && active === "work"}>
           {(drop) => (
@@ -793,16 +823,17 @@ export function WheelMenu({
           )}
         </Panel>
       </div>
+      )}
 
       {/* Bottom left (830:32047): the socials. */}
-      <div className="absolute" style={{ left: u(22), bottom: u(26), ...enter(320, "0 16px") }}>
+      <div className="absolute" style={{ left: upright ? 24 : u(22), bottom: u(upright ? 32 : 26), ...enter(320, "0 16px") }}>
         <SocialIcons items={wheelMenuSocials} gap="gap-[calc(var(--u)*9.951)]" size={46.439} cardClassName="bg-[#353535]" />
       </div>
 
       {/* Bottom right (830:32040): get in touch, side by side. */}
       <div
         className="absolute flex"
-        style={{ right: u(20), bottom: u(26), width: u(364), gap: u(8), ...enter(320, "0 16px") }}
+        style={{ right: upright ? 24 : u(20), bottom: u(26), width: u(364), gap: u(8), ...enter(320, "0 16px") }}
       >
         <a
           href={site.booking}

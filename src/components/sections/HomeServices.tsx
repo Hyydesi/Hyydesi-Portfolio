@@ -569,14 +569,14 @@ export function ServiceCaption({
   const number = String(index + 1).padStart(2, "0");
   if (compact) {
     return (
-      <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 leading-[normal]">
+      <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 leading-[normal] tab:gap-y-5">
         <p
           className={`${anton.className} text-[26px] leading-none text-strong tab:text-[28px] uppercase`}
         >
           {service.title}
         </p>
         <p className="font-mono text-[16px] font-medium text-muted">{number}</p>
-        <ul className="flex flex-col gap-1 font-mono text-[13px] font-medium text-muted tab:text-[15px]">
+        <ul className="flex flex-col gap-1 font-mono text-[13px] font-medium text-muted tab:gap-0 tab:text-[15px] tab:leading-[1.2]">
           {service.items.map((item) => (
             <li key={item}>{item}</li>
           ))}

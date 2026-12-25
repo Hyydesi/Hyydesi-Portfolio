@@ -13,7 +13,7 @@ import { notePageShown } from "./BackLink";
 import { InfoNav, MobileBar, Nav, ProjectNav } from "./Nav";
 import { PageTransition } from "./PageTransition";
 import { ScrollRail } from "./ScrollRail";
-import { useStage } from "./stage";
+import { useStage, useUpright } from "./stage";
 import { SlideLayer } from "./SlideLayer";
 import { Tracker } from "./Tracker";
 import { UiSounds } from "./UiSounds";
@@ -27,10 +27,13 @@ export function SiteChrome() {
   // Opening and closing included: the nav stays compact for as long as the
   // menu is on screen at all.
   const [menuShown, setMenuShown] = useState(false);
-  // On a wide window the menu is the wheel (WheelMenu), full-window over the
+  // On a wide window, and on a tablet held upright, the menu is the wheel
+  // (WheelMenu), full-window over the
   // blurred page, which leaves the nav where it is under it; on a narrower
   // one, the card that grows out of the nav (MenuOverlay).
-  const wide = useStage();
+  const stage = useStage();
+  const upright = useUpright();
+  const wide = stage || upright;
   // A project page (Figma 209:20780) is drawn without the nav: its hero runs
   // edge to edge with the project's name and thumbnails where the nav would be.
   // The service pages live under /work/ too — they are the work list under
@@ -75,7 +78,7 @@ export function SiteChrome() {
           they still have the pill at the foot (MobileBar), the way around the
           site from anywhere on it. */}
       {onProject || onInfo ? <MobileBar onOpenMenu={() => setMenuOpen(true)} /> : null}
-      {/* A project page has no nav until the reader heads back up it. */}
+      {/* A project page has no nav until the reader is past its hero. */}
       {onProject ? <ProjectNav onOpenMenu={() => setMenuOpen(true)} menuShown={menuShown} /> : null}
       {/* On the stage /info's index runs right across the top (Figma
           596:26965), where the pill would stand, so there it gives way. */}

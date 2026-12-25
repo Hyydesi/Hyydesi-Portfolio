@@ -184,15 +184,18 @@ export function BackLine({
 export function BackLink({
   href,
   overProjects = false,
+  readAgain,
   ...props
 }: ComponentProps<typeof Link> & {
   href: string;
   /** Step back over any projects gone through on the way to this one. */
   overProjects?: boolean;
+  /** For a link that outlives the page it is on: what is behind is read again whenever this changes. */
+  readAgain?: unknown;
 }) {
   // Read after mounting: the server has no history to know it from.
   const [previous, setPrevious] = useState<{ path: string; steps: number } | null>(null);
-  useEffect(() => setPrevious(behind(overProjects)), [overProjects]);
+  useEffect(() => setPrevious(behind(overProjects)), [overProjects, readAgain]);
   return (
     <Link
       href={previous?.path ?? href}

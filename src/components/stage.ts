@@ -42,3 +42,7 @@ export const useMouseStage = () => useQuery(MOUSE_STAGE);
 
 /** Whether the window has the tablet's layout. Taken not to until it is known. */
 export const useTablet = () => useQuery(TABLET, false);
+
+/** The tablet's layout in a window no wider than it is tall: an iPad held upright. */
+export const UPRIGHT = `${TABLET} and (max-aspect-ratio: 1/1)`;
+export const useUpright = () => useQuery(UPRIGHT, false);

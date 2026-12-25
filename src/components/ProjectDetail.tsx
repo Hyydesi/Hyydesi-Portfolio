@@ -153,7 +153,7 @@ export function ProjectDetail({ story }: { story: WorkStory }) {
           end, it stays pinned while the case study rides up over it in turn. */}
       <PinnedSection
         data-project-writeup
-        className="flex min-h-screen flex-col gap-12 bg-canvas py-[max(8.333cqw,64px)] tab:justify-between tab:gap-20 lg:flex-row lg:items-start lg:gap-[6.944cqw]"
+        className="flex min-h-screen flex-col gap-12 bg-canvas py-[max(8.333cqw,64px)] tab:justify-between tab:gap-20 tab:pt-28 lg:flex-row lg:items-start lg:gap-[6.944cqw]"
         style={{ paddingInline: INSET }}
       >
         {/* Held where it lands, at the section's top padding, while the facts

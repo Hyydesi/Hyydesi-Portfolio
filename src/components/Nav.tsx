@@ -13,6 +13,7 @@ import { useMouseStage, useTablet } from "./stage";
 import { SquareCursor } from "./SquareCursor";
 import { isSilent, onMuted } from "./soundStore";
 import { MarkImage } from "@/components/MarkImage";
+import { BackLink } from "./BackLink";
 
 /**
  * The navigation (Figma 150:10275). Pinned and transparent: the vertical
@@ -226,26 +227,51 @@ export function Nav({
 }
 
 /**
- * A project page's nav, from `md` up: the compact nav's circle and pill on
- * their own, where "Back to work" (Figma 209:21371) used to be and on its
- * terms. It stays out of the way while the reader is reading on: it only
- * slides down into view when they scroll back up with the write-up's white
- * already under it, and slides back up out of it as soon as they scroll down
- * again, or up onto the hero, whose pictures it would cover. It stays while
- * the menu is up.
+ * A project page's nav, from `md` up: a bar of the page's own ground right
+ * across the top, the way back on its left and the compact nav's sound and
+ * menu on its right. The hero draws its own way back, so the bar waits until
+ * the write-up has come up under it, then slides down and stays for the rest
+ * of the page; it goes again on the way back up onto the hero, whose pictures
+ * it would cover.
  */
 export function ProjectNav({ onOpenMenu, menuShown }: { onOpenMenu: () => void; menuShown: boolean }) {
-  const back = useShownOnTheWayBack();
+  const reading = useWriteupReached();
   const silent = useSyncExternalStore(onMuted, isSilent, () => false);
   return (
-    <CompactBar
-      shown={back || menuShown}
-      scrolled={back}
-      menuShown={menuShown}
-      silent={silent}
-      onOpenMenu={onOpenMenu}
-      slide
-    />
+    <>
+      <div
+        className={`fixed inset-x-0 top-0 z-40 hidden h-14 items-center bg-canvas px-4 shadow-[0_1px_0_var(--color-rule)] md:flex tab:h-16 tab:px-6 ${
+          reading ? "" : "pointer-events-none"
+        }`}
+        style={{
+          translate: reading ? "0 0" : "0 calc(-100% - 1px)",
+          visibility: reading ? "visible" : "hidden",
+          transition: `translate ${TRAVEL}, visibility 0s linear ${reading ? 0 : TRAVEL_MS}ms`,
+        }}
+        inert={!reading}
+      >
+        {/* The Menu button's twin, an arrow ahead of the word. */}
+        <BackLink
+          href="/"
+          overProjects
+          readAgain={reading}
+          className="tap group/menu btn-wipe flex h-6 items-center justify-center gap-1.5 bg-white px-2.5 font-sans text-[14px] leading-none font-semibold tracking-[0.28px] text-[#353535] uppercase [--wipe-ink:white] [--wipe:#1c1c1c] tab:h-9 tab:gap-2 tab:px-3.5 tab:text-[16px]"
+        >
+          <svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" className="size-3 tab:size-3.5">
+            <path d="M11 6H1.5M5.5 1.5 1 6l4.5 4.5" />
+          </svg>
+          <RollingWord text="Back" />
+        </BackLink>
+      </div>
+      <CompactBar
+        shown={reading || menuShown}
+        scrolled={reading}
+        menuShown={menuShown}
+        silent={silent}
+        onOpenMenu={onOpenMenu}
+        slide
+      />
+    </>
   );
 }
 
@@ -276,48 +302,32 @@ export function InfoNav({ onOpenMenu, menuShown }: { onOpenMenu: () => void; men
 }
 
 /**
- * How far down the window the bar reaches (16 off the top, 47 tall, and a
- * little to spare): the write-up's top has to be above this before it shows,
- * so the bar only ever sits on the write-up's ground, never on the hero's
- * pictures.
+ * How far down the window the project bar reaches, or a little less: the
+ * write-up's top has to be above this before it shows, so the bar only ever
+ * sits on the write-up's ground, never on the hero's pictures.
  */
-const BAR_FOOT = 72;
+const BAR_FOOT = 48;
 
 /**
- * True while the reader is scrolling back up a project page with its
- * write-up already up under the bar.
+ * True from where a project's write-up has come up under the bar to the foot
+ * of the page.
  *
  * The chrome outlives the page — going from one project to the next keeps it
  * mounted — so it starts over hidden on each page, and looks the write-up up
  * afresh each time rather than holding on to the first page's, which, taken
  * off the page, measures at the window's top and would read as scrolled past.
  */
-function useShownOnTheWayBack() {
-  const [shown, setShown] = useState(false);
+function useWriteupReached() {
+  const [reached, setReached] = useState(false);
   const path = usePathname();
 
   useEffect(() => {
-    setShown(false);
-    // Clamped, so a bounce past either end of the page isn't read as a turn.
-    const scrolled = () =>
-      Math.min(Math.max(window.scrollY, 0), document.documentElement.scrollHeight - window.innerHeight);
-    let last = scrolled();
+    setReached(false);
     let frame = 0;
     const update = () => {
       frame = 0;
       const writeup = document.querySelector("main [data-project-writeup]");
-      const past = !!writeup && writeup.getBoundingClientRect().top < BAR_FOOT;
-      // Back on the hero it goes at once, whichever way the page is moving.
-      if (!past) {
-        last = scrolled();
-        setShown(false);
-        return;
-      }
-      const y = scrolled();
-      const delta = y - last;
-      if (Math.abs(delta) < TURN_PX) return;
-      last = y;
-      setShown(delta < 0);
+      setReached(!!writeup && writeup.getBoundingClientRect().top < BAR_FOOT);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -330,7 +340,7 @@ function useShownOnTheWayBack() {
     };
   }, [path]);
 
-  return shown;
+  return reached;
 }
 
 /**

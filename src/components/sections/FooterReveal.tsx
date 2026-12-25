@@ -30,7 +30,7 @@ import { footer, site } from "@/data/site";
  * Below `lg` it opens the same way, from a pill of the same size, but the
  * window grows to the screen's width and height together, and what scrolls up
  * through it is the footer stacked for a phone, or set out for a tablet: the
- * contacts abreast, the lettering low, and the bottom bar in one row.
+ * contacts one under another, the lettering low, and the bottom bar in one row.
  */
 
 /** Scroll, as a share of the screen's height, over which the window opens. */
@@ -255,14 +255,14 @@ export function FooterReveal() {
                 className="mx-auto mt-8 h-11 gap-2 px-5 text-[16px] tab:mt-12 tab:h-14 tab:px-7 tab:text-[20px]"
                 style={{ opacity: clamp01(phoneTitleIn * 1.5 - 0.5) }}
               />
-              <div className="mt-10 flex flex-col gap-8 tab:mt-20 tab:grid tab:grid-cols-3 tab:gap-4">
+              <div className="mt-10 flex flex-col gap-8 tab:mt-16 tab:mb-16">
                 {footer.contacts.map((contact) => (
                   <Contact
                     key={contact.label}
                     {...contact}
                     className="gap-2"
                     labelClassName="text-[16px] tab:text-[18px]"
-                    valueClassName="text-center text-[16px] [overflow-wrap:anywhere] tab:text-[18px]"
+                    valueClassName="text-center text-[16px] [overflow-wrap:anywhere] tab:text-[22px]"
                   />
                 ))}
               </div>
@@ -270,7 +270,7 @@ export function FooterReveal() {
                 label={footer.lettering}
                 className="-mx-4 mt-16 block aspect-[1510/303.3] w-[calc(100%+2rem)] tab:-mx-6 tab:mt-auto tab:w-[calc(100%+3rem)]"
               />
-              <BottomBar className="mt-auto flex-col gap-6 pt-12 text-[14px] tab:mt-0 tab:flex-row tab:gap-4 tab:text-[16px]" />
+              <BottomBar className="mt-auto flex-col gap-6 pt-12 text-[14px] tab:mt-0 tab:gap-4 tab:text-[16px]" />
             </div>
           </div>
         </div>
@@ -368,11 +368,11 @@ function Contact({
 function BottomBar({ className }: { className: string }) {
   return (
     <div
-      // From `lg`, three columns with the outer two equal, so Back to top
+      // From `md`, three columns with the outer two equal, so Back to top
       // sits in the true middle whatever the credit and the socials measure.
-      className={`flex items-center justify-between font-sans leading-normal font-semibold uppercase lg:grid lg:grid-cols-[1fr_auto_1fr] ${className}`}
+      className={`flex items-center justify-between font-sans leading-normal font-semibold uppercase md:grid md:grid-cols-[1fr_auto_1fr] ${className}`}
     >
-      <p className="opacity-60 max-md:text-center lg:justify-self-start">
+      <p className="opacity-60 max-md:text-center md:justify-self-start">
         {footer.credit.map((line) => (
           <span key={line} className="block">
             {line}
@@ -386,7 +386,7 @@ function BottomBar({ className }: { className: string }) {
       >
         Back to top
       </button>
-      <div className="flex items-center gap-[2.5cqw] max-lg:flex-wrap max-lg:justify-center max-lg:gap-x-6 max-lg:gap-y-2 lg:justify-self-end">
+      <div className="flex items-center gap-[2.5cqw] max-lg:flex-wrap max-lg:justify-center max-lg:gap-x-6 max-lg:gap-y-2 md:justify-self-end">
         {footer.socials.map((social) => (
           <a
             key={social.label}

@@ -67,8 +67,8 @@ export function WorkShell({
   return (
     <>
       <section className="border-b border-grey/30 px-4 pb-4 tab:px-6">
-        <div className="flex items-center justify-between gap-8 lg:pl-[168px]">
-          <h1 className="max-w-[400px] font-display text-[40px] leading-[44px] text-strong sm:text-[48px] sm:leading-[52px] tab:max-w-none tab:text-[max(56px,7.4vw)] tab:leading-none">
+        <div className="flex items-center justify-between gap-8 tab:gap-4 lg:pl-[168px]">
+          <h1 className="max-w-[400px] font-display text-[40px] leading-[44px] text-strong sm:text-[48px] sm:leading-[52px] tab:max-w-none tab:text-[max(56px,7.4vw)] tab:leading-none tab:whitespace-nowrap">
             <BlockReveal text="All success stories" play={intro} />
           </h1>
           <p className="font-text text-[48px] leading-[74px] text-navy sm:text-[80px]">
@@ -79,10 +79,10 @@ export function WorkShell({
 
       <div className="flex flex-col px-4 pt-4 tab:px-6 lg:flex-row">
         <aside
-          className="mb-10 shrink-0 pt-6 tab:mb-4 tab:pt-2 lg:mb-0 lg:sticky lg:w-[168px] lg:self-start"
+          className="mb-10 shrink-0 pt-6 tab:mb-0 tab:pt-1 lg:mb-0 lg:sticky lg:w-[168px] lg:self-start"
           style={{ top: RAIL_TOP - RAIL_PAD }}
         >
-          <div className="flex flex-row flex-wrap gap-x-12 gap-y-6 text-[14px] uppercase max-md:flex-nowrap max-md:gap-3 tab:gap-x-14 tab:gap-y-4 lg:flex-col lg:gap-10">
+          <div className="flex flex-row flex-wrap gap-x-12 gap-y-6 text-[14px] uppercase max-md:flex-nowrap max-md:gap-3 tab:gap-x-[clamp(60px,calc(60px+(100vw-744px)*0.35),120px)] tab:gap-y-0 lg:flex-col lg:gap-10">
             {rail}
           </div>
         </aside>
@@ -277,7 +277,7 @@ function ServiceItem({
  * only one set in the display face, which is what gives it both its weight
  * and its colour.
  *
- * On a phone the stack folds into a dropdown: the label over a white field
+ * On a tablet the label leads its choices on one line. On a phone the stack folds into a dropdown: the label over a white field
  * holding the choice, which opens onto the options under it.
  */
 export function FilterGroup<T extends string>({
@@ -303,9 +303,9 @@ export function FilterGroup<T extends string>({
         onChange={onChange}
         disabled={disabled}
       />
-      <div className="flex flex-col gap-4 text-[12px] max-md:hidden tab:gap-1 tab:text-[15px] lg:pointer-coarse:text-[14px]">
-        <p className="font-text leading-none text-faint">{label}</p>
-        <div className="flex flex-row flex-wrap gap-4 tab:-mx-2 tab:gap-x-1 tab:gap-y-0 lg:flex-col">
+      <div className="flex flex-col gap-4 text-[12px] max-md:hidden tab:flex-row tab:gap-4 tab:text-[15px] lg:pointer-coarse:text-[14px]">
+        <p className="font-text leading-none text-faint tab:flex tab:h-11 tab:shrink-0 tab:items-center">{label}</p>
+        <div className="flex flex-row flex-wrap gap-4 tab:-mx-2 tab:gap-0 lg:flex-col">
           {options.map((option) => {
             const on = option === value;
             const off = disabled.includes(option);

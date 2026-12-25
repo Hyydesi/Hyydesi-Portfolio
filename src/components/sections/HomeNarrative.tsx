@@ -686,7 +686,8 @@ function FlowFallback() {
       </div>
 
       {/* The works, just each one's plate with its name under it and the year
-          at the other end, opening onto the project's page. */}
+          at the other end — on a tablet, right after it — opening onto the
+          project's page. */}
       <ul className="mt-12 flex flex-col gap-10 tab:mt-16 tab:grid tab:grid-cols-2 tab:gap-x-4 tab:gap-y-12">
         {workStories.map((story, i) => (
           <li key={story.slug} className={i ? "" : "tab:col-span-2"}>
@@ -694,7 +695,7 @@ function FlowFallback() {
               <span className="relative block aspect-[750/504] overflow-hidden bg-[#f8f7f2]">
                 <Image src={story.hero} alt="" fill sizes={i ? "(min-width: 744px) 50vw, 100vw" : "100vw"} quality={90} className="object-cover" />
               </span>
-              <span className="mt-3 flex items-baseline justify-between gap-4">
+              <span className="mt-3 flex items-baseline justify-between gap-4 tab:justify-start tab:gap-3">
                 <span className="font-display text-[24px] leading-[1.1] text-strong">{story.title}</span>
                 <span className="font-sans text-[16px] leading-none font-medium text-strong">{story.year}</span>
               </span>

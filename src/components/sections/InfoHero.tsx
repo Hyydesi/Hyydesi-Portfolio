@@ -344,7 +344,7 @@ export function InfoHero() {
 
           {/* The panel on the right (823:31093), sliding up from below. */}
           <div
-            className="flex flex-col gap-[30px] max-lg:order-7 lg:absolute lg:top-[9.236cqw] lg:left-[73.472cqw] lg:w-[22.778cqw] lg:gap-[2.083cqw]"
+            className="flex flex-col gap-[30px] max-lg:order-7 tab:w-[max(38.4vw,320px)] tab:max-w-full tab:justify-self-end lg:absolute lg:top-[9.236cqw] lg:left-[73.472cqw] lg:w-[22.778cqw] lg:gap-[2.083cqw]"
             style={wide ? { translate: `0 ${(1 - panelIn) * 100}vh` } : undefined}
           >
             <div className="flex flex-col gap-3 lg:gap-[0.833cqw]">

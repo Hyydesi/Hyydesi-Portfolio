@@ -282,12 +282,14 @@ function DockRow({ wide, active, onPick }: { wide: boolean; active: number; onPi
     };
   }, [wide]);
 
-  const px = (n: number) => (wide ? `calc(${n} * 100cqw / 1440)` : `${n * 0.75}px`);
+  // Off the stage a Figma px is three quarters of one on a phone, whose row
+  // scrolls, and on a tablet as much as fits the ten across the page.
+  const px = (n: number) => (wide ? `calc(${n} * 100cqw / 1440)` : `calc(${n} * var(--dock))`);
   const named = under === -1 ? active : under;
   return (
     <ul
       ref={row}
-      className={`relative flex items-center ${wide ? "" : "no-scrollbar -mx-3 overflow-x-auto px-6 pt-12 pb-4 tab:mx-auto tab:max-w-full"}`}
+      className={`relative flex items-center ${wide ? "" : "no-scrollbar -mx-3 overflow-x-auto px-6 pt-12 pb-4 [--dock:0.75px] tab:mx-auto tab:overflow-visible tab:px-0 tab:[--dock:min(1.4px,0.145vw)]"}`}
       style={{ gap: px(DOCK.gap) }}
       onPointerMove={
         wide
@@ -318,8 +320,10 @@ function DockRow({ wide, active, onPick }: { wide: boolean; active: number; onPi
               onClick={() => onPick(i)}
               aria-label={h.name}
               aria-current={on ? "true" : undefined}
-              className="relative block transition-[width,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              style={{ width: px(size), height: px(size) }}
+              // Under a finger each reaches halfway to the next, and above and
+              // below, so there is nowhere along the row a tap falls through.
+              className="relative block transition-[width,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-coarse:after:absolute pointer-coarse:after:inset-x-[calc(var(--reach)*-1)] pointer-coarse:after:-inset-y-4"
+              style={{ width: px(size), height: px(size), ["--reach" as string]: px(DOCK.gap / 2) }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -350,7 +354,7 @@ function DockRow({ wide, active, onPick }: { wide: boolean; active: number; onPi
                 className={`pointer-events-none absolute left-1/2 bg-white whitespace-nowrap text-strong transition-opacity duration-200 ${
                   wide
                     ? "bottom-[calc(100%+0.625cqw)] p-[0.278cqw] font-text text-[max(0.972cqw,var(--type-min,0px))] leading-none"
-                    : "bottom-[calc(100%+6px)] p-1 font-text text-[12px] leading-none"
+                    : "bottom-[calc(100%+6px)] p-1 font-text text-[12px] leading-none tab:p-1.5 tab:text-[15px]"
                 } ${i === named ? "opacity-100" : "opacity-0"}`}
                 style={{ translate: "-50% 0" }}
               >
